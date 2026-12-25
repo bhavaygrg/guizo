@@ -189,10 +189,17 @@ fn read_hosts(host: &str) -> io::Result<Vec<u8>> {
     }
 }
 
+/// `localhost`, or a name under it. RFC 6761 has a resolver keep these from the name servers, whose answer
+/// could lead to another machine.
 #[partial]
 #[never_panics]
 fn is_localhost(host: &str) -> bool {
-    host.eq_ignore_ascii_case("localhost")
+    let name = host.strip_suffix('.').unwrap_or(host);
+    let last = match name.rsplit_once('.') {
+        Some((_, last)) => last,
+        None => name,
+    };
+    last.eq_ignore_ascii_case("localhost")
 }
 
 /// A line of `/etc/hosts` is an address, its names, and perhaps a comment.

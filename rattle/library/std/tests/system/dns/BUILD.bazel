@@ -5,6 +5,15 @@ load("//tests:defs.bzl", "program_test")
 
 # The outputs were written by hand.
 program_test(
+    name = "localhost",
+    srcs = ["localhost.rt"],
+    interpret = False,
+    output = "localhost.txt",
+    proved = False,
+    deps = ["//library/std"],
+)
+
+program_test(
     name = "messages",
     srcs = [
         "messages.rt",
