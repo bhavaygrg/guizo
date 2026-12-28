@@ -273,6 +273,13 @@ newest = "programs"
 at = "mistakes.file"
 adds = '^guizo/programs/(?:print_matching_lines|coilregex)/'
 
+[[figure]]
+id = "versions_mistakes"
+name = "mistakes in the library for version numbers that were refused"
+newest = "programs"
+at = "mistakes.file"
+adds = '^guizo/programs/versions/'
+
 # The rest
 
 [[figure]]
