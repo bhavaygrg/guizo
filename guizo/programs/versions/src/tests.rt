@@ -70,8 +70,18 @@ fn check_written(text: &[u8]) {
     let Some(size) = write(version, &mut out) else {
         panic!()
     };
-    assert!(&out[..size] == text);
-    assert!(write(version, &mut out[..text.len() - 1]).is_none());
+    // `get` and `checked_sub`, so that no proof has to say that an index fits.
+    let Some(written) = out.get(..size) else {
+        panic!()
+    };
+    assert!(written == text);
+    let Some(less) = text.len().checked_sub(1) else {
+        panic!()
+    };
+    let Some(short) = out.get_mut(..less) else {
+        panic!()
+    };
+    assert!(write(version, short).is_none());
 }
 
 #[test]
