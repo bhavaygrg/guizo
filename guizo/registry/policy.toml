@@ -529,10 +529,14 @@ reason = "Correction derive-order of guizo/registry/corrections.toml: its tests.
 paths = [
   "rattle/compiler/syntax/expand/src/built_in/format.rt",
   "rattle/library/third_party/rust/core/src/macros.rt",
-  "rattle/library/third_party/rust/std/src/macros.rt",
 ]
 kind = "modified"
 reason = "Correction macro-names of guizo/registry/corrections.toml: the macros of the library bind the names that Rust's own bind, and borrow what only a format string names."
+
+[[divergence]]
+path = "rattle/library/third_party/rust/std/src/macros.rt"
+kind = "modified"
+reason = "Correction macro-names of guizo/registry/corrections.toml: the macros of the library bind the names that Rust's own bind, and borrow what only a format string names. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place."
 
 [[divergence]]
 paths = [
@@ -1140,7 +1144,7 @@ reason = "Corrections named-impl-lifetimes and own-nth of guizo/registry/correct
 [[divergence]]
 path = "rattle/docs/REFERENCE.md"
 kind = "modified"
-reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken."
+reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/src/walk/patterns/constants.rt"
@@ -1453,10 +1457,14 @@ paths = [
   "rattle/compiler/cli/src/lib.rt",
   "rattle/compiler/driver/files/specs/Allows.antt",
   "rattle/compiler/driver/files/src/lib.rt",
-  "rattle/library/std/specs/Allows.antt",
 ]
 kind = "modified"
 reason = "Correction edited-sources of guizo/registry/corrections.toml: a step reads its files again before it answers."
+
+[[divergence]]
+path = "rattle/library/std/specs/Allows.antt"
+kind = "modified"
+reason = "Correction edited-sources of guizo/registry/corrections.toml: a step reads its files again before it answers. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while."
 
 [[divergence]]
 path = "rattle/compiler/driver/files/src/disk.rt"
@@ -1596,13 +1604,17 @@ paths = [
   "rattle/compiler/cli/rattle/src/sources.rt",
   "rattle/compiler/cli/src/messages.rt",
   "rattle/library/std/BUILD.bazel",
-  "rattle/library/std/README.md",
   "rattle/library/std/src/os.rt",
   "rattle/library/std/src/os/unix.rt",
   "rattle/library/third_party/rust/std/src/process.rt",
 ]
 kind = "modified"
 reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`."
+
+[[divergence]]
+path = "rattle/library/std/README.md"
+kind = "modified"
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place. By oxura and AlxcBTW, of the Rattle Foundation, commits 42103c354574dafec5a92a30d1fb042101c5ef52 and 38bd80393302c7f580a4d30dc050f4019eaa27f9: a borrowed Vec of any allocator lends its elements, and AsMutSlice has a contract."
 
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
@@ -1982,7 +1994,7 @@ reason = "Correction E288 of guizo/registry/corrections.toml: a module that lies
 [[divergence]]
 path = "x86-model/x86-run/confine.c"
 kind = "modified"
-reason = "Pull request 333 of this repository, by arry043, who first proposed it upstream as pull request 180: x86-run takes an address of length zero as no address."
+reason = "Pull request 333 of this repository, by arry043, who first proposed it upstream as pull request 180: x86-run takes an address of length zero as no address. By AlxcBTW, of the Rattle Foundation, commits 89b76ca9bb684d63669807caae1110f71a5b3c25, 1e6c66bb002ce338e170ff84127e769990c15b42 and 8a1fa65cd052b08d84f570d8316b0ec3b7691678 there: a request that only a terminal understands is answered without asking Linux."
 
 [[divergence]]
 path = "antt/crates/antt-core/tests/core/honest.rs"
