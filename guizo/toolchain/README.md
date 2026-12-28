@@ -51,7 +51,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo bazel CHECKOUT` | Prepares a checkout of Guizo, so that Bazel there neither builds the compiler nor proves the library again. It downloads the recorded proofs, a file of its own |
 | `guizo version` | Says which build this is |
 
-`PROGRAM` is a source file, or a folder with `src/main.rt` and, where it has them, `specs/`, `lemmas/` and `proofs/`. `guizo --help` lists the options. The compiler itself is `~/.guizo/bin/rattle`. `~/.guizo/examples/hello.rt` is a program without a contract.
+`PROGRAM` is a source file, or a folder with `src/main.rt` and, where it has them, `specs/`, `lemmas/` and `proofs/`. `guizo --help` lists the options. The compiler itself is `~/.guizo/bin/rattle`. `~/.guizo/examples/hello.rt` is a program without a [contract](../docs/GLOSSARY.md#contract).
 
 A crate has the name of its file or folder, and its proofs import what they are about by that name. When you copy a program to a folder with another name, give `guizo` the name that the proofs use, with `--name`.
 
@@ -80,10 +80,10 @@ guizo run --proved change
 
 This makes a folder with a program that gives change, proves it, and prints 750. Its promise is that nothing is kept: the price and the change add up to what was paid.
 
-- Take the line with `requires` out of `change/src/main.rt`. `guizo check change` then names the subtraction, because it can go below zero.
+- Take the line with [`requires`](../docs/GLOSSARY.md#requires) out of `change/src/main.rt`. `guizo check change` then names the subtraction, because it can go below zero.
 - Put the line back, and pay 1000 in `main` and not 2000. Now it names the call, because `main` has to show that enough was paid.
 
-`check` names every goal that is open, and says how to answer one in `proofs/`. It is quicker than `prove`, which gives the verdict. The words that a contract uses go in `specs/`: `~/.guizo/examples/installments` has some. These teach the rest:
+`check` names every [goal](../docs/GLOSSARY.md#goal) that is open, and says how to answer one in `proofs/`. It is quicker than `prove`, which gives the [verdict](../docs/GLOSSARY.md#verdict). The words that a contract uses go in `specs/`: `~/.guizo/examples/installments` has some. These teach the rest:
 
 - [The guide](https://github.com/guizo-lang/guizo/blob/main/rattle/docs/GUIDE.md) to the language, and [the reference](https://github.com/guizo-lang/guizo/blob/main/rattle/docs/REFERENCE.md) with its details.
 - [The primer](https://github.com/guizo-lang/guizo/blob/main/antt/docs/primer.md) on AnTT, the proof assistant that contracts and proofs are written in.

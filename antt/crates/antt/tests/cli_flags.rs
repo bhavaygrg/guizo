@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: correction 41 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: corrections records-folder and version-help of guizo/registry/corrections.toml.
 //! Where a flag may stand and which command takes it, through the built binary. The flags' own
 //! effects are tested elsewhere; this pins the reading of the command line.
 
@@ -77,6 +78,40 @@ fn a_flag_twice_or_unknown_is_a_usage_error() {
         let named = format!("antt: `{flag}` is not a flag that `antt check` takes");
         let first = err.lines().next().unwrap_or_default();
         assert!(first.starts_with(&named), "{args:?}: {first}");
+    }
+}
+
+#[test]
+fn recheck_links_needs_a_records_folder() {
+    let flag = "--recheck-links";
+    let missing = |args: &[&str]| {
+        let o = antt(args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&o.stderr).trim(),
+            "antt: --recheck-links needs DIR, the folder of records",
+            "{args:?}"
+        );
+    };
+    for cmd in ["check", "print", "nf", "type", "report"] {
+        missing(&[cmd, flag]);
+    }
+    let core = church();
+    // --interfaces is taken first, wherever it stands.
+    missing(&["check", &core, "--interfaces", flag]);
+    missing(&["check", &core, flag, "--interfaces"]);
+    for args in [
+        &["info", &core, flag][..],
+        &["check", &core, flag, "records", flag],
+    ] {
+        let o = antt(args);
+        assert!(is_usage_error(&o), "{args:?}: {o:?}");
+        assert!(String::from_utf8_lossy(&o.stderr).contains("`--recheck-links` is not a flag"));
+    }
+    // A directory name can itself look like a flag.
+    for dir in ["-records", "--no-cache"] {
+        let o = antt(&["check", &core, flag, dir]);
+        assert_eq!(o.status.code(), Some(0), "{dir}: {o:?}");
     }
 }
 
@@ -283,6 +318,26 @@ fn a_word_that_is_no_command_is_named() {
         assert_eq!(o.status.code(), Some(0), "{args:?}: {out}");
         assert!(out.starts_with("usage: antt check"), "{args:?}");
     }
+}
+
+/// A help word after `--version` prints the whole usage text, as it does before it: `--version` is no command, so it has no help of its own.
+#[test]
+fn a_help_word_after_version_prints_the_usage() {
+    for args in [
+        &["--version", "--help"][..],
+        &["--version", "-h"][..],
+        &["--version", "extra", "--help"][..],
+    ] {
+        let o = antt(args);
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(0), "{args:?}: {err}");
+        assert!(o.stdout.starts_with(b"usage: antt check"), "{args:?}");
+        assert!(err.is_empty(), "{args:?}: {err}");
+    }
+    // (with no help word, what follows `--version` is still an error)
+    let o = antt(&["--version", "extra"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(o.stdout.is_empty());
 }
 
 /// Which command takes which flag. Each command is given one flag and a file that does not exist: a

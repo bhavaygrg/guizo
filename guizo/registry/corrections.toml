@@ -1011,6 +1011,7 @@ from = ["https://github.com/openrattleorg/rattle/commit/4e4cd4d6e73d2b660648e476
 patch_ids = ["cd6670656521ab055afc96a7e6bdb144a904fe0d"]
 commit = "fd0c5895c3aa701740950615b55ff942cb11363f"
 tests = "-p antt-lsp --lib"
+under = ["lsp-file-scheme"]
 fails = ["tests::uris_and_paths"]
 
 [[correction]]
@@ -1044,6 +1045,7 @@ from = ["https://github.com/openrattleorg/rattle/commit/82f23f7ffdabc824f470fffa
 patch_ids = ["16e68f731df9c9b659344a5841d93b20124f0fc8"]
 commit = "b3dd5f03ac0eba3413f69e698567f22ca8625c81"
 tests = "-p antt --test cli_flags a_word_that_is_no_command_is_named"
+under = ["version-help"]
 fails = ["a_word_that_is_no_command_is_named"]
 
 [[correction]]

@@ -129,9 +129,11 @@ class ProvenanceTest(unittest.TestCase):
         base |= {"t/c/check.sh": "diff said.txt -\n", "t/c/said.txt": "1\n"}
         base |= {"t/d/BUILD.bazel": "golden_test()\n", "t/d/stdout": "1\n"}
         base |= {"t/e/BUILD.bazel": "antt_library()\n", "t/e/antt-project.json": "{}\n"}
+        base |= {"t/g/check.sh": "diff h/report.txt -\n", "t/g/h/report.txt": "1\n"}
         for output, program in (("t/a.txt", "t/a.rt"), ("t/a.stdout", "t/a.rt"), ("t/f.stderr", "t/f.rs"), ("t/b/expected.txt", "t/b/src/main.rt"),
                                 ("t/c/said.txt", "t/c/check.sh"), ("t/d/stdout", "t/d/BUILD.bazel"),
-                                ("t/e/antt-project.json", "t/e/BUILD.bazel")):
+                                ("t/e/antt-project.json", "t/e/BUILD.bazel"),
+                                ("t/g/h/report.txt", "t/g/check.sh")):
             changes = {output: "modified", program: "modified"}
             told = {output: "2\n", program: f"fn a() {{}}\n// {MARKER}\n"}
             untold = told | {program: "fn a() { }\n"}
