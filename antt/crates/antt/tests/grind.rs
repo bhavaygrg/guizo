@@ -1,6 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction 1457 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction report-values of guizo/registry/corrections.toml.
 //! `grind` (spec §4.13, "`grind L`"), through the built binary, over the real libraries: what it proves, what it refutes, and what it says where it does neither.
 
 mod common;
@@ -2044,6 +2046,56 @@ u : (f : ℕ → ℕ) ({names} : ℕ) → 5 ≤ x13 → f ({sum}) + x0 ≡ {sum}
         words.contains(" at `f (") && words.contains("`x13` = `"),
         "{words}"
     );
+}
+
+/// Only all zeros refute these goals. The tactic hands over at most 24 rows.
+#[test]
+fn a_refusal_keeps_values_that_the_message_leaves_out() {
+    // Variables, pairs in the report, pairs in the message.
+    let cases = [(12, 12, 12), (13, 13, 13), (14, 14, 12), (25, 24, 12)];
+    let mut text = HEAD.to_owned();
+    for (n, _, _) in cases {
+        let vars: Vec<_> = (0..n).map(|i| format!("x{i}")).collect();
+        let (names, sum) = (vars.join(" "), vars.join(" + "));
+        text += &format!("g{n} : ({names} : ℕ) → 0 < {sum}\ng{n} {names} = grind arith\n\n");
+    }
+    let out = run("reported-values", &[("Lib.antt", &text)]);
+    assert_eq!(out.status.code(), Some(1));
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a report");
+    assert_eq!(doc["verdict"], "rejected:user");
+    let declarations = doc["declarations"].as_array().expect("declarations");
+    for (n, kept, shown) in cases {
+        let name = format!("g{n}");
+        let d = declarations
+            .iter()
+            .find(|d| d["name"] == name)
+            .expect(&name);
+        assert_eq!(d["status"], "rejected", "{name}");
+        let error = &d["errors"][0];
+        assert_eq!(error["matter"]["code"], "grind-goal-fails", "{error}");
+        let at = &error["matter"]["found"]["at"];
+        let values = at["values"].as_array().expect("values");
+        assert_eq!(values.len(), kept, "{name}");
+        assert_eq!(at["more"], n - kept, "{name}");
+        let printed = |term: &serde_json::Value| {
+            let i = term["term"].as_u64().expect("term index") as usize;
+            error["terms"][i]["text"].as_str().expect("term text")
+        };
+        for (i, pair) in values.iter().enumerate() {
+            assert_eq!(printed(&pair["term"]), format!("x{i}"), "{name}");
+            assert_eq!(printed(&pair["value"]), "0", "{name}");
+        }
+        let words = error["message"].as_str().expect("message");
+        assert_eq!(words.matches("` = `").count(), shown, "{words}");
+        if n > shown {
+            assert!(
+                words.contains(&format!("and {} more terms", n - shown)),
+                "{words}"
+            );
+        } else {
+            assert!(!words.contains("more terms"), "{words}");
+        }
+    }
 }
 
 /// A shut definition in the goal or in a hypothesis is tried on an `unfolding` line; in a signature, where no line serves, it is named.
@@ -10331,6 +10383,28 @@ fails = cc
 
 in-a-hypothesis : (g : ℕ → Option) (a b c d e f w : ℕ) → g a ≡ some b → g b ≡ some c → g c ≡ some d → g d ≡ some e → g e ≡ some f → five g a ≡ some w → Path ℕ w f
 in-a-hypothesis = cc
+"#,
+    );
+}
+
+/// `cc` looks again, with the steps of its last try, at a pair whose earlier look was broken off. Here the goal's two lines convert in about 23,000
+/// steps: more than the look of the late means is given, and less than the last try's.
+#[test]
+fn cc_looks_again_with_more_steps_at_a_pair_that_was_broken_off() {
+    passes(
+        "looked-at-again",
+        r#"from Prim.Native.Nat use ℕ, zero, suc
+from std.Path use ◌≡◌
+
+abbrev lp : ℕ → ℕ → ℕ
+lp zero acc = acc
+lp (suc n) acc = lp n (suc acc)
+
+H : (𝕀 → ℕ) → ℕ
+H l = zero
+
+lines : (a b : ℕ) (p : a ≡ b) → H (λ j. lp 300000 (lp 8000 (p j))) ≡ H (λ j. lp 300000 (lp 4000 (lp 4000 (p j))))
+lines a b p = cc
 "#,
     );
 }

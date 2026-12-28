@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: corrections R111 and E281 of guizo/registry/corrections.toml.
 
 //! Scope checking (spec §3): names to binding sites, application sequences and left-hand
 //! sides through mixfix resolution (§2.4), patterns recognized, implicit structure kept
@@ -899,6 +900,8 @@ pub struct Scoper<'a, 't> {
     names_of_refused_leaves: Vec<GlobalId>,
     /// those that have been read, each with what it brought ([`Self::globs_read`])
     globs_read: Vec<GlobRead>,
+    /// the names that a glob would have brought and did not, because the file declares them ([`Self::read_a_glob`])
+    declared_over_a_glob: crate::hash::TextSet<String>,
     /// what the paths of the text that were read so far met covered in other modules' tables ([`Covered::through`])
     covered_on_the_way: std::cell::RefCell<Vec<Covered>>,
     /// the same of the dotted name that the walk has just read, whose place its reader is still to say ([`Self::module_path_read`])
@@ -966,6 +969,10 @@ pub struct Scoper<'a, 't> {
     heads: Arc<crate::session::tree::Heads>,
     /// the first names of the header's `use` paths that were read among the libraries and are not written behind `package.` ([`Self::check_fresh`])
     read_as_libraries: Vec<Unmarked<'static>>,
+    /// modules brought into the header by a glob alone: unmarked spelling -> glob's shown path
+    glob_modules: TextMap<String, String>,
+    /// items brought into the header by a glob alone: unmarked spelling -> glob's shown path
+    glob_items: TextMap<String, String>,
     /// the first names of those that are written behind `package.`
     behind_package: Vec<Unmarked<'static>>,
     /// the budget of the thread this scoper runs on ([`Scoper::new`]). Every cycle of
@@ -1413,6 +1420,7 @@ impl<'a, 't> Scoper<'a, 't> {
             refused_leaves: Vec::new(),
             names_of_refused_leaves: Vec::new(),
             globs_read: Vec::new(),
+            declared_over_a_glob: Default::default(),
             covered_on_the_way: Default::default(),
             covered_by_the_walk: Default::default(),
             stopped_at_one_of_two: Default::default(),
@@ -1446,6 +1454,8 @@ impl<'a, 't> Scoper<'a, 't> {
             libraries: None,
             heads: Default::default(),
             read_as_libraries: Vec::new(),
+            glob_modules: TextMap::default(),
+            glob_items: TextMap::default(),
             behind_package: Vec::new(),
             stack,
             in_private: false,

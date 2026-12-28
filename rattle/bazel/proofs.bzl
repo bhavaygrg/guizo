@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: corrections lossy-casts, untyped-theorems and one-equals of guizo/registry/corrections.toml.
 
 """The actions that prove a crate, which run beside those that compile it.
 
@@ -92,6 +93,9 @@ def crate_words(ctx, library_below = []):
         words += ["--feature", "%s/%s" % (name, feature)]
     if not getattr(ctx.attr, "debug_assertions", True):
         words += ["--no-debug-assertions", name]
+    # With no proof, no proof says that the number of an `as` fits, so it keeps the low bits, as in Rust.
+    if not getattr(ctx.attr, "proved", True):
+        words += ["--lossy-casts", name]
     if getattr(ctx.attr, "crate_edition", ""):
         words += ["--edition", "%s/%s" % (name, ctx.attr.crate_edition)]
     for variable, value in getattr(ctx.attr, "crate_env", {}).items():
@@ -205,8 +209,15 @@ def if_io_tests(ctx, interfaces):
     """The options that end a harness's step at once, if its dependencies have no test for it."""
     return [word for file in interfaces for word in ["--if-io-tests", file.path]] if is_io_harness(ctx) else []
 
+def _antt_word(ctx, folder, file):
+    """The NAME=FILE word for a file of the logic. An `=` in either part would let the word be split in another place."""
+    name = antt_name(ctx, folder, file)
+    if "=" in name or "=" in file.path:
+        fail("a file of specs/, lemmas/ or proofs/ can't have `=` in its path: %s" % file.short_path)
+    return "%s=%s" % (name, file.path)
+
 def _antt_files(ctx, option, folder, files):
-    return [word for file in files for word in [option, "%s=%s" % (antt_name(ctx, folder, file), file.path)]]
+    return [word for file in files for word in [option, _antt_word(ctx, folder, file)]]
 
 def _run_crate_step(ctx, step, interfaces, codegen_interfaces, contracts, options, other_inputs, other_outputs = [], extension = None):
     arguments = ctx.actions.args()
@@ -257,9 +268,11 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
 
         # A harness reads the contracts, so its verdict needs a theorem that has their records.
         if ctx.attr.keeps_tests:
-            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs, extension = "linked-theorem")
+            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options + ["--then-typing"], passed + [passed_on, records] + proofs, extension = "linked-theorem")
     else:
+        # The typing step follows.
         options += ["--sliced"] if ctx.attr.sliced else []
+        options += ["--then-typing"]
         untyped = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs)
         arguments = ctx.actions.args().add_all(below, before_each = "--contracts").add(untyped)
         arguments.add_all(["--sliced"] if ctx.attr.sliced else [])

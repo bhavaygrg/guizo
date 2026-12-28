@@ -1,6 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: corrections 143, 1517, 41 and 276 of guizo/registry/corrections.toml. Require the record fields and their types before replacing an interface record.
 
+// Modified by the Guizo project: corrections colon-in-folder, records-folder, version-help and fmt-keeps-owner of guizo/registry/corrections.toml.
 //! `antt` — check a file of definitions, in the surface language (`.antt`, `antt-elab`) or the
 //! textual core format (`.core.antt`, `antt-text`; the extension alone decides), optionally
 //! print a definition's normal form or type. All kernel work runs on the kernel's large stack.
@@ -104,7 +106,7 @@
 //! antt tokens FILE           as JSON, what `antt info` shows at each token that the editor colors (docs/tooling.md)
 //! antt report FILE.antt      the check of a surface file as one JSON document (docs/elaborator s7 §7.1)
 //! antt report DIR            what `antt check DIR` checks, in the same way and with the same exit status, as one JSON document (docs/tooling.md);
-//!                            it takes -j as `antt check DIR` does; with --declared it also lists the names that each module under DIR declares
+//!                            it takes -j and --goals as `antt check DIR` does; with --declared it also lists the names that each module under DIR declares
 //! antt interface DIR FILE
 //!                            check the modules at DIR, and write what they show into FILE (docs/tooling.md)
 //! antt print --json FILE.oantt…|FILE.iantt…|DIR…
@@ -143,7 +145,7 @@ fn usage_text(registry: NativeRegistry) -> String {
     let mut s = String::from(
         "usage: antt check [--timings] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE|DIR | antt print [--standalone] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE [NAME] | antt print FILE.oantt | antt print --json [-j N] FILE.oantt…|FILE.iantt…|DIR… | antt print FILE.decls.oantt\n       \
          antt nf [--shared] [--whole] [--proofs] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME | antt type [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME\n       \
-         antt fmt [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
+         antt fmt [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--goals] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
          antt interface [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-axioms NAME,…] [--allow-native-ext EXT,…] DIR FILE\n       \
          antt help [COMMAND] | antt COMMAND --help | antt --version\n\
          Except for lsp, a command's flags may stand anywhere among its arguments, each at most once.\n\
@@ -190,6 +192,18 @@ fn usage_text(registry: NativeRegistry) -> String {
 /// A usage error: the text on stderr, exit 2.
 fn usage(registry: NativeRegistry) -> ExitCode {
     say(format_args!("{}", usage_text(registry)));
+    ExitCode::from(2)
+}
+
+/// A word that is no command, however it was asked about (`antt W --help`, `antt help W`): its name and the commands there are, in two lines on
+/// standard error, and not the whole usage text, which would say nothing of the mistake; exit 2.
+fn no_such_command(word: &str) -> ExitCode {
+    let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
+    say(format_args!("antt: `{word}` is not a command"));
+    say(format_args!(
+        "usage: antt COMMAND …, with COMMAND one of {} (`antt help` has every command and flag)",
+        commands.join(", ")
+    ));
     ExitCode::from(2)
 }
 
@@ -574,7 +588,8 @@ fn fmt(
                 refused = true;
                 continue;
             }
-            Ok(Err(e)) => {
+            Ok(Err(mut e)) => {
+                antt_elab::project::quote_nothing_through_a_link(&mut e.message, Some(path));
                 say(format_args!("{file}:{}", e.render(&src)));
                 match e.kind {
                     antt_elab::error::SyntaxErrorKind::ResourceLimit => at_a_limit = true,
@@ -611,21 +626,45 @@ fn fmt(
 }
 
 /// Puts `text` in the place of the file at `path` in one step, since another run may be reading that file for its fixities. A symlink's target is replaced, and the file's
-/// mode is kept. A file that may not be written is left alone.
+/// mode, owner and group are kept. A file that may not be written is left alone. A file with another name, or whose owner or group cannot be given to a new
+/// file, is written in place, so that it keeps them.
 fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     let path = std::fs::canonicalize(path)?;
     let old = std::fs::OpenOptions::new().append(true).open(&path)?;
-    let mut beside = path.clone().into_os_string();
+    let was = old.metadata()?;
+    #[cfg(unix)]
+    if std::os::unix::fs::MetadataExt::nlink(&was) > 1 {
+        return in_place(&path, text);
+    }
     let now = std::time::UNIX_EPOCH
         .elapsed()
         .map_or(0, |it| it.as_nanos());
-    beside.push(format!(".{}.{now:x}.fmt", std::process::id()));
+    // (a name of its own: one that adds to the file's name is too long where the file's is nearly so)
+    let beside = path.with_file_name(format!(".antt-fmt.{}.{now:x}", std::process::id()));
     let mut new = std::fs::File::create_new(&beside)?;
-    let written = (old.metadata())
-        .and_then(|old| new.set_permissions(old.permissions()))
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if std::os::unix::fs::fchown(&new, Some(was.uid()), Some(was.gid())).is_err() {
+            drop(new);
+            let _ = std::fs::remove_file(&beside);
+            return in_place(&path, text);
+        }
+    }
+    let written = (new.set_permissions(was.permissions()))
         .and_then(|()| std::io::Write::write_all(&mut new, text.as_bytes()))
         .and_then(|()| std::fs::rename(&beside, &path));
     written.inspect_err(|_| _ = std::fs::remove_file(&beside))
+}
+
+/// Writes `text` over the file at `path`, for [`replace`] where a new file would part it from its other names, its owner or its group.
+#[cfg(unix)]
+fn in_place(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(path)?;
+    std::io::Write::write_all(&mut file, text.as_bytes())
 }
 
 /// `antt check FILE.antt` on a surface file: elaborate it declaration by declaration through
@@ -1865,7 +1904,7 @@ fn run_project(
     }
 }
 
-/// Only the goals of the file that was given are shown; `check --goals` says otherwise.
+/// Only the given file shows goals by default. Both `check` and `report` take `--goals` for projects.
 fn options_under(limits: antt_terms::store::Limits) -> CheckOptions {
     CheckOptions {
         shows_goals: |_, _| false,
@@ -1889,14 +1928,83 @@ fn say_the_interfaces(table: &antt_elab::elab::Table) {
     }
 }
 
+/// Why `antt interface` may not write at `at`, if it may not. It replaces only its own output, which
+/// `ours` tells, and a link, which is replaced, not written through.
+fn in_the_way(at: &str, what: &str, ours: fn(&str) -> std::io::Result<bool>) -> Option<String> {
+    let meta = match std::fs::symlink_metadata(at) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => return Some(format!("{at}: {e}")),
+    };
+    let kind = meta.file_type();
+    if kind.is_symlink() {
+        return None;
+    }
+    match kind.is_file().then(|| ours(at)).transpose() {
+        Ok(Some(true)) => None,
+        Ok(_) => Some(format!(
+            "{at} is there already, and is no {what}, so nothing is written over it. Remove it, or choose another FILE."
+        )),
+        Err(e) => Some(format!("{at}: {e}")),
+    }
+}
+
+/// Whether the file at `at` begins as an interface does (`antt_formats::archive`, of any version).
+fn begins_as_an_interface(at: &str) -> std::io::Result<bool> {
+    use std::io::Read;
+    let begins = b"antt-interface ";
+    let mut first = Vec::new();
+    let file = std::fs::File::open(at)?;
+    file.take(begins.len() as u64).read_to_end(&mut first)?;
+    Ok(first == begins)
+}
+
+/// Whether the file at `at` is the record of an interface ([`antt_elab::interface::record`]): it has the fields, each of its type,
+/// that `--recheck-links` asks of one. Names alone don't tell: another tool's file may have a `root` too.
+fn is_a_record(at: &str) -> std::io::Result<bool> {
+    use std::collections::{BTreeMap, BTreeSet};
+    type Names = BTreeSet<String>;
+    type Lines = BTreeMap<String, (bool, Option<String>)>;
+    // (read only as far as it is JSON)
+    let file = std::io::BufReader::new(std::fs::File::open(at)?);
+    let record = serde_json::from_reader::<_, serde_json::Value>(file);
+    Ok(record.is_ok_and(|it| {
+        let fields = ["root", "wrote", "read", "checked", "lines"].map(|key| it[key].clone());
+        serde_json::from_value::<(String, String, Names, Names, Lines)>(fields.into()).is_ok()
+    }))
+}
+
 /// `antt interface DIR FILE`: checks the modules at DIR, and writes what they show into FILE ([`antt_elab::interface`]).
 fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
+    // (else the check would run for nothing, and leave a record in the working folder or beside the folder. A link
+    // to a folder is replaced, not written through.)
+    if to.is_empty() {
+        say(format_args!(
+            "antt: FILE is empty, so no interface is written. Choose a name like `lib.iantt`."
+        ));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
+    if to.ends_with('/') || std::fs::symlink_metadata(to).is_ok_and(|it| it.is_dir()) {
+        say(format_args!(
+            "antt: {to} names a folder, so no interface is written there. Choose a name like `lib.iantt`."
+        ));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
     // (a file system may ignore case)
     let name = to.to_ascii_lowercase();
     if name.ends_with(".antt") || name.ends_with("antt-project.json") {
         say(format_args!(
             "antt: {to} looks like a source or project file, so no interface is written over it. Choose a name like `lib.iantt`."
         ));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
+    let record_at = format!("{to}.record");
+    let taken = || {
+        in_the_way(to, "interface", begins_as_an_interface)
+            .or_else(|| in_the_way(&record_at, "record of an interface", is_a_record))
+    };
+    if let Some(why) = taken() {
+        say(format_args!("antt: {why}"));
         return ExitCode::from(CALLED_INCORRECTLY);
     }
     let (pf, only) = match of_a_folder(std::path::Path::new(dir)) {
@@ -1954,19 +2062,42 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     say_the_interfaces(&session.table);
     let met = session.table.interfaces().expect("it wrote one");
     let record = antt_elab::interface::record(&root, &bytes, met);
-    // (A check that has the old file open goes on reading that. And a link in either place is replaced, not written through.)
-    let put = |at: &str, bytes: &[u8]| {
+    // (Each is written beside its place, and both are moved there at the end. A check that has the old file open goes on reading that. And a link in either place is replaced, not written through.)
+    let beside = |at: &str, bytes: &[u8]| {
         let new = format!("{at}.{}.new", std::process::id());
         // (a run that was killed may have left it)
         let _ = std::fs::remove_file(&new);
         let mut file = std::fs::File::create_new(&new)?;
         (std::io::Write::write_all(&mut file, bytes))
-            .and_then(|()| std::fs::rename(&new, at))
             .inspect_err(|_| _ = std::fs::remove_file(&new))
+            .map(|()| new)
     };
-    match put(&format!("{to}.record"), &record).and_then(|()| put(to, &bytes)) {
+    let written = beside(&record_at, &record).and_then(|record_new| match beside(to, &bytes) {
+        Ok(new) => Ok([record_new, new]),
+        Err(e) => {
+            let _ = std::fs::remove_file(&record_new);
+            Err(e)
+        }
+    });
+    let news = match written {
+        Ok(news) => news,
+        Err(e) => {
+            say(format_args!("antt: {to}: {e}"));
+            return ExitCode::from(CALLED_INCORRECTLY);
+        }
+    };
+    let gone = || news.iter().for_each(|it| _ = std::fs::remove_file(it));
+    // (looked at again: the check and the writing may have taken a while, and something may stand there now)
+    if let Some(why) = taken() {
+        gone();
+        say(format_args!("antt: {why}"));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
+    let [record_new, new] = &news;
+    match std::fs::rename(record_new, &record_at).and_then(|()| std::fs::rename(new, to)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
+            gone();
             say(format_args!("antt: {to}: {e}"));
             ExitCode::from(CALLED_INCORRECTLY)
         }
@@ -3608,7 +3739,7 @@ fn front_ends<'a>(
 /// (`antt_elab::session::trust_over`); which modules' elaboration was taken from the cache; and
 /// the step and memory limits, when they are not the defaults.
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
-    use antt_elab::report::{goal_json, span_json};
+    use antt_elab::report::span_json;
     use serde_json::json;
     let src = match std::fs::read_to_string(file) {
         Ok(s) => s,
@@ -3738,7 +3869,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
                     "elab_micros": d.counters.elab_micros,
                     "kernel_micros": d.counters.kernel_micros,
                 },
-                "goals": d.goals.iter().map(|g| goal_json(g, &span)).collect::<Vec<_>>(),
+                "goals": goals_json(&d.goals, &span),
                 "obligations": obligations_json(&d.obligations, &span),
                 "errors": errors_json(&d.errors, &span),
                 "notes": notes_json(&d.noted, &span, Kinds::Named),
@@ -3863,7 +3994,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
         // the modules its imports made the session read (dependencies first): name, file, whether
         // each was wholly admitted, and what `antt check`'s text prints of it (`module_json`)
         "modules": (checked.modules.iter().zip(antt_elab::session::verdicts_among(&checked.modules)))
-            .map(|(m, verdict)| module_json(m, verdict, &holes, Kinds::Named))
+            .map(|(m, verdict)| module_json(m, verdict, &holes, Kinds::Named, false))
             .collect::<Vec<_>>(),
     });
     // (`clean` is false where either says something)
@@ -4014,6 +4145,17 @@ fn then_the_flags(j: &mut serde_json::Value, e: &antt_elab::elab::error::ElabErr
     }
 }
 
+/// A file and a project use the same goal records, including the context and boundary.
+fn goals_json(
+    goals: &[antt_elab::report::Goal],
+    span: &dyn Fn(antt_elab::span::Span) -> serde_json::Value,
+) -> Vec<serde_json::Value> {
+    goals
+        .iter()
+        .map(|g| antt_elab::report::goal_json(g, span))
+        .collect()
+}
+
 /// A declaration's errors as the report's JSON (s7 §7.2), spans located by `span`. The file's own
 /// declarations and an imported module's ([`module_json`]) are both built here, so that what the
 /// report says of one cannot drift from what it says of the other.
@@ -4135,17 +4277,19 @@ fn stopped_json(
     j
 }
 
-/// One entry of the report's `"modules"` list: a module the file's imports made the session read.
+/// One entry of the report's `"modules"` list, for a project or a file's imports.
 /// Its keys `"stopped"` and `"declaration_reports"` carry what `antt check`'s text prints of such a module's
 /// declarations ([`print_surface`]): the error that stopped it, and each declaration's errors,
-/// notes and undetermined implicits, located in ITS file. A hole's printed context is left to
-/// that module's own report: here a declaration's holes are a number. `verdict`: the module's, among the session's modules (`antt_elab::session::verdicts_among`). The entry
+/// notes and undetermined implicits, located in ITS file. Goals are counted in every report and
+/// shown for the requested modules under `report --goals DIR`.
+/// `verdict`: the module's, among the session's modules (`antt_elab::session::verdicts_among`). The entry
 /// says `accepted:with-holes` at best if a declaration rests on a hole or a refused body.
 fn module_json(
     m: &antt_elab::session::ModuleReport,
     verdict: antt_elab::session::Verdict,
     holes: &dyn Fn(antt_elab::session::HoleCounts) -> serde_json::Value,
     kinds: Kinds,
+    show_goals: bool,
 ) -> serde_json::Value {
     use antt_elab::session::{Status, Verdict};
     let verdict = match m.decls.iter().any(|d| !d.depends_on_holes.is_empty()) {
@@ -4161,14 +4305,20 @@ fn module_json(
     // is of a module loaded from its checked artifact: `reports_of`)
     let reports = reports_of(m);
     let declaration_reports: Vec<serde_json::Value> = (reports.iter())
-        .filter(|d| {
-            d.status != Status::Admitted
-                || !d.errors.is_empty()
-                || !d.noted_without_goals().is_empty()
-                || !d.obligations.is_empty()
-        })
-        .map(|d| {
-            serde_json::json!({
+        .filter_map(|d| {
+            let notes = if show_goals {
+                &d.noted
+            } else {
+                &d.noted_without_goals()
+            };
+            if d.status == Status::Admitted
+                && d.errors.is_empty()
+                && notes.is_empty()
+                && d.obligations.is_empty()
+            {
+                return None;
+            }
+            let mut row = serde_json::json!({
                 "name": d.name,
                 "kind": d.kind.name(),
                 "span": span(d.span),
@@ -4178,14 +4328,15 @@ fn module_json(
                 "assumed": d.assumed,
                 "clauses_unconfirmed": d.clauses_unconfirmed(),
                 "errors": errors_json(&d.errors, &span),
-                // (without those that explain nothing but the goals, which are only counted here)
-                "notes": notes_json(&d.noted_without_goals(), &span, kinds),
+                "notes": notes_json(notes, &span, kinds),
                 "obligations": obligations_json(&d.obligations, &span),
-                // a number, where the file's own declarations have the list `"goals"`: its length
-                // in that module's own report (a rejected declaration's leftover holes included,
-                // which the module's `"holes"` does not count)
+                // Includes a rejected declaration's leftover holes, which the module's "holes" omits.
                 "goal_count": d.goals.len(),
-            })
+            });
+            if show_goals {
+                row["goals"] = goals_json(&d.goals, &span).into();
+            }
+            Some(row)
         })
         .collect();
     let mut doc = serde_json::json!({
@@ -4318,6 +4469,7 @@ fn report_project(
     use serde_json::{Value, json};
     // (the limits are those that the run was given: a run that finds no module opens no session that has them)
     let (flagged, limits, allow_holes) = (opts.natives, opts.limits, opts.allow_holes);
+    let shown = opts.shows_goals;
     let run = match run_project(pf, &only, opts, jobs, &Here::now()) {
         Ok(run) => kept_till_exit(run),
         Err(code) => return code,
@@ -4377,7 +4529,7 @@ fn report_project(
         (session.modules.iter()).zip(antt_elab::session::verdicts_among(&session.modules)),
     );
     let modules = texts_side_by_side(&to_say, jobs.0, |&(m, verdict)| {
-        let mut j = module_json(m, verdict, &holes, Kinds::All);
+        let mut j = module_json(m, verdict, &holes, Kinds::All, shown(&m.name, m.asked_for));
         // the numbers of the module's own line. (Of a module that was taken from the cache there are reports only of what is not simply admitted:
         // how many it admitted is its file's word)
         let c = Counts::of(&reports_of(m));
@@ -4716,6 +4868,13 @@ fn info(
         ));
         ExitCode::from(2)
     };
+    // Only a colon in the last path component can introduce a position.
+    let name = spec
+        .rsplit_once(std::path::is_separator)
+        .map_or(spec, |(_, name)| name);
+    if !name.contains(':') {
+        return info_of_file(spec, json, no_cache, step_limit, natives, out);
+    }
     let stretch = a_stretch(spec);
     let mut parts = stretch.map_or(spec, |(from, _)| from).rsplitn(3, ':');
     let (col, line, file) = match (parts.next(), parts.next(), parts.next()) {
@@ -4723,10 +4882,6 @@ fn info(
             (Ok(l), Ok(c)) => (c, l, f.to_owned()),
             _ => return malformed(),
         },
-        // (no colon: a file)
-        (Some(f), None, None) if stretch.is_none() => {
-            return info_of_file(f, json, no_cache, step_limit, natives, out);
-        }
         _ => return malformed(),
     };
     if let Err(code) = natives_looked_at_with(&file, natives) {
@@ -5814,8 +5969,13 @@ fn take_flags(
     use antt_elab::interface::Taken;
     let is_told = !is(&["info", "tokens", "interface"]);
     let on_trust = is_told && take_flag(args, "--interfaces");
-    let links = args.iter().position(|a| a == "--recheck-links");
-    let links = links.filter(|k| is_told && k + 1 < args.len());
+    let links = args.iter().position(|a| is_told && a == "--recheck-links");
+    if links.is_some_and(|k| k + 1 == args.len()) {
+        say(format_args!(
+            "antt: --recheck-links needs DIR, the folder of records"
+        ));
+        return Err(ExitCode::from(2));
+    }
     let interfaces = match links.and_then(|k| args.drain(k..k + 2).next_back()) {
         Some(folder) => Taken::Linked(folder.into()),
         None if on_trust => Taken::Unlinked,
@@ -5841,7 +6001,7 @@ fn take_flags(
         proofs: is(&["nf"]) && take_flag(args, "--proofs"),
         standalone: is(&["print"]) && take_flag(args, "--standalone"),
         declared: is(&["report"]) && take_flag(args, "--declared"),
-        goals: is(&["check"]) && take_flag(args, "--goals"),
+        goals: is(&["check", "report"]) && take_flag(args, "--goals"),
         no_advice: is(&["check", "report"]) && take_flag(args, "--no-advice"),
     })
 }
@@ -5939,14 +6099,22 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         [cmd, rest @ ..] if rest.iter().any(|a| a == "--help" || a == "-h") => Some(cmd),
         _ => None,
     };
-    if let Some(help) = of.and_then(|cmd| help_for(cmd, registry)) {
-        out.line(format_args!("{help}"));
-        return out.ends(ExitCode::SUCCESS);
-    }
-    if matches!(
+    let help_first = matches!(
         args.first().map(String::as_str),
         Some("help" | "--help" | "-h")
-    ) {
+    );
+    if let Some(cmd) = of {
+        if let Some(help) = help_for(cmd, registry) {
+            out.line(format_args!("{help}"));
+            return out.ends(ExitCode::SUCCESS);
+        }
+        // (a word that is no command is what `antt CMD --help` reports, whichever way it was asked about: the whole usage text would hide it)
+        if help_first {
+            return no_such_command(cmd);
+        }
+    }
+    // (`--version` is no command and has no help of its own, so a help word after it asks for antt's)
+    if help_first || of.is_some_and(|cmd| cmd == "--version") {
         out.line(format_args!("{}", usage_text(registry)));
         return out.ends(ExitCode::SUCCESS);
     }
@@ -5985,13 +6153,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         return usage_error();
     };
     if !CHECKING.contains(&cmd.as_str()) {
-        let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
-        say(format_args!("antt: `{cmd}` is not a command"));
-        say(format_args!(
-            "usage: antt COMMAND …, with COMMAND one of {} (`antt help` has every command and flag)",
-            commands.join(", ")
-        ));
-        return ExitCode::from(2);
+        return no_such_command(&cmd);
     }
     let Flags {
         natives,
@@ -6066,6 +6228,11 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
     };
     // (a session is told of an arena only if one was asked for: the cache goes by that)
     let asked = arena_nodes.map(|_| arena);
+    // Ask for full goals before checking: a cached module may have only counts.
+    let shows_goals: fn(&str, bool) -> bool = match goals {
+        true => |_, asked_for| asked_for,
+        false => |_, _| false,
+    };
     if cmd == "report" {
         // (`--step-limit`, `--memory-limit` and `--allow-native-ext` leave the cache on: an artifact
         // states the limits it was made under and the extensions whose module its source imports, and
@@ -6086,6 +6253,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                                 &pf,
                                 only,
                                 CheckOptions {
+                                    shows_goals,
                                     allow_holes,
                                     interfaces,
                                     natives,
@@ -6187,10 +6355,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                     &pf,
                     only,
                     CheckOptions {
-                        shows_goals: match goals {
-                            true => |_, asked_for| asked_for,
-                            false => |_, _| false,
-                        },
+                        shows_goals,
                         allow_holes,
                         interfaces,
                         natives,

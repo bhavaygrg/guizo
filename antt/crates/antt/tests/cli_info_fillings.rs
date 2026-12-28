@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction colon-in-folder of guizo/registry/corrections.toml.
 
 //! `antt info`'s fillings, and `antt tokens`, through the built binary (docs/tooling.md, "What antt filled in"): the two
 //! ways to ask, the text and the JSON, `--step-limit`, and the exit statuses. What is printed for
@@ -108,6 +109,42 @@ fn asked_of_a_file_it_gives_every_blank_and_the_changes_that_write_them() {
             && text.contains("  T.antt:9:21: insert ` {A = ℕ}`\n"),
         "{text}"
     );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_colon_in_a_directory_is_part_of_the_path() {
+    let dir = fresh("colon");
+    let project = dir.join("run:1");
+    std::fs::create_dir(&project).expect("directory");
+    common::scratch_project(&project);
+    let file = "run:1/T.antt";
+    common::write(dir.join(file), TEXT).expect("written");
+    let point = "run:1/T.antt:9:18";
+    let range = "run:1/T.antt:9:17-9:27";
+    let malformed = "run:1/T.antt:9";
+    // Even if a file has the full query as its name, the suffix still means a position.
+    for spec in [point, range, malformed] {
+        std::fs::write(dir.join(spec), "").expect("shadow file");
+    }
+    let ask = |spec: &str| antt(&dir, &["info", "--json", "--no-cache", spec]);
+    let json = |spec: &str| {
+        let out = ask(spec);
+        assert_eq!(out.status.code(), Some(0), "{spec}: {out:?}");
+        let j: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON");
+        assert_eq!(j["file"], file, "{spec}");
+        j
+    };
+    assert_eq!(changed(TEXT, &json(file)["fillings"]), WRITTEN);
+    assert_eq!(json(point)["token"]["text"], "idf");
+    assert_eq!(
+        json(range)["term_ends"],
+        serde_json::json!({"line": 9, "column": 26})
+    );
+    let out = ask(malformed);
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("is none of FILE, FILE:LINE:COL"));
     std::fs::remove_dir_all(&dir).ok();
 }
 
