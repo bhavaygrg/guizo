@@ -20,7 +20,9 @@ CHECK = Path(__file__).resolve().parents[3] / "antt/mathlib/tools/check.py"
 def load():
     spec = importlib.util.spec_from_file_location("mathlib_check", CHECK)
     module = importlib.util.module_from_spec(spec)
-    with mock.patch.dict(os.environ, {"JOBS": "1"}), mock.patch("sys.argv", ["check.py"]):
+    # A cache beside check.py would be a file of Rattle that no register has, and `run.py check` refuses one.
+    with (mock.patch.dict(os.environ, {"JOBS": "1"}), mock.patch("sys.argv", ["check.py"]),
+          mock.patch("sys.dont_write_bytecode", True)):
         spec.loader.exec_module(module)
     return module
 
