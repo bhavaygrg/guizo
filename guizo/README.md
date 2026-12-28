@@ -4,6 +4,7 @@ Everything the fork adds lives here, in `.github/`, and in the community files a
 
 <!-- A list, because a table of these cells is wider than a phone. Each item starts with: Path. -->
 
+- **[learn/](learn/README.md)**<br>Eight short lessons for people who have never written a proof
 - **[AGENTS.md](AGENTS.md)**<br>Rules for anyone, human or agent, who changes this repository
 - **[docs/](docs/PROJECT_CHARTER.md)**<br>Charter, status, roadmap, decisions, policies
 - **[docs/GUARANTEES.md](docs/GUARANTEES.md)**<br>What is proved, tested, taken on trust and known to be false, on one page
