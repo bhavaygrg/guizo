@@ -49,7 +49,7 @@ guizo/cargo
 guizo/stack/no-panic, guizo/stack/datetime, guizo/stack/json, guizo/stack/csv, guizo/stack/toml,
 guizo/stack/compress, guizo/stack/image, guizo/stack/http, guizo/stack/http2, guizo/stack/server,
 guizo/stack/client, guizo/stack/files, guizo/stack/ws, guizo/stack/db, guizo/stack/orm, guizo/stack/ui,
-guizo/stack/ui-primitives, guizo/stack/ui-charts and guizo/stack/docs
+guizo/stack/ui-primitives, guizo/stack/ui-charts, guizo/stack/docs and guizo/stack/bindgen
   From the folder stack of Open Rattle (https://github.com/openrattleorg/rattle), under Apache-2.0, Copyright 2026
   Open Rattle contributors. The text of the license is in guizo/stack/LICENSE, and guizo/stack/README.md names who
   wrote each library. Open Rattle is a modified version of Rattle. It is not affiliated with or endorsed by

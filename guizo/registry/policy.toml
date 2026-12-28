@@ -246,7 +246,7 @@ reason = "Correction 1457 of guizo/registry/corrections.toml: a pair of terms is
 [[divergence]]
 path = "antt/crates/antt/tests/grind.rs"
 kind = "modified"
-reason = "Correction 1457 of guizo/registry/corrections.toml: its test was added."
+reason = "Correction 1457 of guizo/registry/corrections.toml: its test was added. Correction report-values of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "antt/crates/antt-tactics/src/matcher/marks.rs"
@@ -266,7 +266,7 @@ reason = "Correction 1458 of guizo/registry/corrections.toml: its test was added
 [[divergence]]
 path = "antt/crates/antt-cli/src/lib.rs"
 kind = "modified"
-reason = "Correction 143 of guizo/registry/corrections.toml: `antt interface` writes over nothing but an interface and its record. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction 41 of guizo/registry/corrections.toml: a word that is no command is named when help is asked for it. Correction 276 of guizo/registry/corrections.toml: `antt interface` refuses a file with no name, and a folder. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for. Correction 1707-interface-record of guizo/registry/corrections.toml, from Open Rattle pull request 2177 by Yang Jing: Require the record fields and their types before replacing an interface record."
+reason = "Correction 143 of guizo/registry/corrections.toml: `antt interface` writes over nothing but an interface and its record. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction 41 of guizo/registry/corrections.toml: a word that is no command is named when help is asked for it. Correction 276 of guizo/registry/corrections.toml: `antt interface` refuses a file with no name, and a folder. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for. Correction 1707-interface-record of guizo/registry/corrections.toml, from Open Rattle pull request 2177 by Yang Jing: Require the record fields and their types before replacing an interface record. Correction colon-in-folder of guizo/registry/corrections.toml: `antt info` reads a colon in a folder as part of the path. Correction records-folder of guizo/registry/corrections.toml: `--recheck-links` with no folder says that it needs one. Correction version-help of guizo/registry/corrections.toml: a help word after `--version` prints the usage text. Correction fmt-keeps-owner of guizo/registry/corrections.toml: `antt fmt` keeps the owner, the group and the other names of a file."
 
 [[divergence]]
 path = "antt/crates/antt-refiner/src/call.rs"
@@ -1228,17 +1228,17 @@ reason = "Correction 45 of guizo/registry/corrections.toml: a lone CR is a line 
 [[divergence]]
 path = "antt/crates/antt-lsp/src/server.rs"
 kind = "modified"
-reason = "Corrections 79 and 110 of guizo/registry/corrections.toml: a file is known by each address that names it, and is given by one without dot segments."
+reason = "Corrections 79 and 110 of guizo/registry/corrections.toml: a file is known by each address that names it, and is given by one without dot segments. Correction lsp-hover-format of guizo/registry/corrections.toml: a hover has the format that the editor prefers. Correction lsp-file-scheme of guizo/registry/corrections.toml: the scheme `file` counts in every case."
 
 [[divergence]]
 path = "antt/crates/antt-lsp/src/tests.rs"
 kind = "modified"
-reason = "Corrections 45, 79 and 110 of guizo/registry/corrections.toml: their tests."
+reason = "Corrections 45, 79 and 110 of guizo/registry/corrections.toml: their tests. Correction lsp-header-bound of guizo/registry/corrections.toml: its test. Correction lsp-hover-format of guizo/registry/corrections.toml: its tests. Correction lsp-file-scheme of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "antt/crates/antt/tests/cli_flags.rs"
 kind = "modified"
-reason = "Correction 41 of guizo/registry/corrections.toml: its test. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for."
+reason = "Correction 41 of guizo/registry/corrections.toml: its test. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for. Correction records-folder of guizo/registry/corrections.toml: its test. Correction version-help of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "rattle/compiler/resolve/src/names/lookup.rt"

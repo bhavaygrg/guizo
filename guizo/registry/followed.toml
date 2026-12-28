@@ -53,11 +53,18 @@ why = "A community fork of the same base that mends it every day. corrections.to
 repo = "rattle-foundation/rattle"
 why = "Another community project on the same base, outside the forge's network of forks. corrections.toml names the corrections that came from it."
 
+[[followed]]
+repo = "rattlelang/rattle"
+why = "A fork of the same base by Rishi Jindal, with small proved programs and tests that find what is wrong in the compiler. corrections.toml and policy.toml name what came from it."
+
 [[owner]]
 login = "openrattleorg"
 
 [[owner]]
 login = "rattle-foundation"
+
+[[owner]]
+login = "rattlelang"
 
 [[left]]
 repo = "rattle-foundation/rattle"
