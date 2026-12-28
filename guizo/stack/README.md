@@ -92,7 +92,7 @@ The crates that waited for `std::process::Command`, or for the type of a functio
 | `lsp` | It gives a `File` to a `Command` as its output, and the library takes none: [issue 316](https://github.com/cfigueiroa/guizo/issues/316). |
 | `jobs` | 2 of its 21 tests fail. One has a job that panics, and nothing can catch that. The other starts itself again with the words that the test program of `rustc` knows. |
 | `log`, `metrics`, `middleware` | 2, 2 and 1 of their tests fail, because nothing can catch a panic. They use `server`. |
-| `gpu` | [No `extern "system"`](missing/extern_system.rs) in v0.1.0-alpha.6. The sources of the compiler have it since, by zimkk, and the next one to download will. |
+| `gpu` | It waited for `extern "system"`, which the compiler to download has since v0.1.0-alpha.7, by zimkk. Nobody has tried it again yet. |
 | `foreign` | It is empty on Linux. |
 | `cbindgen`, `deploy`, `gpu-core` | They pass. They are for exporting to C, for cloud hosts and for `gpu`, and nothing here needs them yet. |
 
@@ -104,7 +104,6 @@ Each program in [`missing/`](missing) is the smallest one that shows something t
 
 <!-- A list, because a table of these cells is wider than a phone. Each item starts with: Program. -->
 
-- **[extern_system.rs](missing/extern_system.rs)**<br>**What Guizo says:** Not supported yet · **What Open Rattle did:** [Commit 57315e14](https://github.com/openrattleorg/rattle/commit/57315e1454214fe63cdead4605e56b8447a6c03c)
 - **[function_type_id.rs](missing/function_type_id.rs)**<br>**What Guizo says:** It builds, and two functions that name the same function get two ids<br>**What Open Rattle did:** [Commit e675a650](https://github.com/openrattleorg/rattle/commit/e675a6501864145c9c67866738bf25a109310b82) made these types `Any`, and says that two bodies do not share one yet
 - **[catch_unwind.rs](missing/catch_unwind.rs)**<br>**What Guizo says:** It builds, and the panic ends the program<br>**What Open Rattle did:** Nothing: a panic ends the program there too
 

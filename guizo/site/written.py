@@ -10,6 +10,7 @@
 - the pictures of that page that count nothing, from banner.py. The others it takes from the site.
 - the numbers in the pages of guizo/docs that figures.toml names.
 - guizo/docs/FEATURES.md, which says what works and what does not, from guizo/registry/features.toml.
+- the sizes and the times of each compiler to download, in guizo/docs/BENCHMARKS.md, from releases.py.
 
 So a correction, a record or a release changes them all without an edit by hand, and the page of the repository and
 the site cannot say two things.
@@ -25,7 +26,7 @@ sys.path[:0] = [str(SITE), str(SITE.parent / "tools")]
 
 import banner  # noqa: E402
 import build  # noqa: E402
-from guizo_tools import features, figures, ports, records, registry  # noqa: E402
+from guizo_tools import features, figures, ports, records, registry, releases  # noqa: E402
 
 PAGE = ".github/README.md"
 
@@ -66,6 +67,8 @@ def page(root: Path) -> str:
 def files(root: Path) -> dict[str, str]:
     """Each of the files as it has to be, by its path."""
     found = figures.refreshed(root, figures.load(root))
+    text = found.get(releases.PAGE) or (root / releases.PAGE).read_text(encoding="utf-8")
+    found[releases.PAGE] = releases.page(root, text)
     areas, rows, taken, addresses = listed(root)
     found |= {PAGE: page(root), features.PAGE: features.page(areas, rows, features.runs(root), taken, addresses)}
     return found | {f".github/{name}": drawn for name, drawn in banner.pictures().items() if not name.startswith(banner.COUNTING)}

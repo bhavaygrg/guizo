@@ -18,10 +18,10 @@ Most of this is not our work. Of the 113 that work, 83 came with Rattle, which A
 
 | Run | What it is |
 |---|---|
-| [original-tests](https://github.com/cfigueiroa/guizo/actions/runs/51967088682) | Rattle's own tests, with the compiler that the site offers. [Record](../measurements/original-tests-run-51967088682.json) |
+| [original-tests](https://github.com/cfigueiroa/guizo/actions/runs/52233933716) | Rattle's own tests, with the compiler that the site offers. [Record](../measurements/original-tests-run-52233933716.json) |
 | [antt-suite](https://github.com/cfigueiroa/guizo/actions/runs/52229622196) | The tests of AnTT, the checker. [Record](../measurements/antt-suite-run-52229622196.json) |
 | [programs](https://github.com/cfigueiroa/guizo/actions/runs/51729082800) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-51729082800.json) |
-| [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/51988350178) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-51988350178.json) |
+| [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
 | [stack](https://github.com/cfigueiroa/guizo/actions/runs/52255155887) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52255155887.json) |
 | [async](https://github.com/cfigueiroa/guizo/actions/runs/52208858147) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-52208858147.json) |
 | [cargo](https://github.com/cfigueiroa/guizo/actions/runs/51834811494) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-51834811494.json) |
@@ -140,7 +140,7 @@ Most of this is not our work. Of the 113 that work, 83 came with Rattle, which A
 - **A library for a program in Rust**: works<br>**Shown by:** [`//tests/ffi/rust/host:host_test`](../../rattle/tests/ffi/rust/host/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`#[repr(transparent)]`**: works<br>**Shown by:** [`//tests/ffi/transparent:transparent_test`](../../rattle/tests/ffi/transparent/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Functions in assembly, proved against a contract**: works<br>**Shown by:** [`//tests/programs/assembly:assembly_test`](../../rattle/tests/programs/assembly/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The processor needs AVX2.
-- **`repr(C)` on an enum without fields, and `extern "system"`**: partly<br>**Shown by:** [corrections.toml](../../guizo/registry/corrections.toml)<br>**From:** Guizo<br>They came in after v0.1.0-alpha.6, by zimkk, so the compiler to download refuses both. An enum with fields has no `repr(C)`.
+- **`repr(C)` on an enum without fields, and `extern "system"`**: partly<br>**Shown by:** [corrections.toml](../../guizo/registry/corrections.toml)<br>**From:** Guizo<br>They came in with v0.1.0-alpha.7, by zimkk. An enum with fields has no `repr(C)`.
 - **A proof of the machine code of a program that calls C**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>What the C promises is taken as an axiom, and the verdict names it.
 - **`#[link]` and statics in `extern` blocks**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 
