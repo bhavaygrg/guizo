@@ -6,9 +6,9 @@ One page for whoever is about to rely on Guizo. Each line says how it is known: 
 
 | What | How far it goes | More |
 |---|---|---|
-| A program that `guizo prove` accepts keeps its contract, for every input. | The contract says what was asked of it and no more. The proof is about the MIR that the compiler made of the source, and about what the executable does on a model of x86-64 and Linux. | [The programs with a proof](SECURITY_PROPERTIES.md#about-programs) |
+| A program that `guizo prove` accepts keeps its [contract](GLOSSARY.md#contract), for every input. | The contract says what was asked of it and no more. The proof is about the [MIR](GLOSSARY.md#mir) that the compiler made of the source, and about what the executable does on a model of x86-64 and Linux. | [The programs with a proof](SECURITY_PROPERTIES.md#about-programs) |
 | Such a program has no undefined behaviour. | As upstream states it, for a program without foreign code. | [Claims that are inherited](SECURITY_PROPERTIES.md#inherited-claims-not-re-checked-here) |
-| An unproved program is not taken for a proved one. | `guizo prove` writes nothing unless every goal is proved. It names each axiom that a proof uses, and refuses one that the caller did not allow with `--axiom`. `guizo build` checks no proof, and says so each time. | [The commands](../toolchain/README.md#use) |
+| An unproved program is not taken for a proved one. | `guizo prove` writes nothing unless every [goal](GLOSSARY.md#goal) is proved. It names each [axiom](GLOSSARY.md#axiom) that a proof uses, and refuses one that the caller did not allow with `--axiom`. `guizo build` checks no proof, and says so each time. | [The commands](../toolchain/README.md#use) |
 
 ## Tested, and not proved
 
@@ -18,7 +18,7 @@ A test shows what it looked at. Each of these can still be wrong elsewhere.
 |---|---|---|
 | The compiler is right. | Of the tests that the tree has for it, 4,535 passed and one failed, which shows a known difference from Rust. No theorem covers the executable. | [Its tests](TESTING.md#what-runs-when-someone-asks-for-the-original-tests) |
 | Each corrected fault stays corrected. | Every correction has a test that fails without it. The workflows ran each one with and without its correction, and run them again when the registry of corrections changes. | [The corrections](DIVERGENCES.md#current-divergences) |
-| The kernel of the checker accepts nothing that it should refuse. | A second kernel, proved in AnTT, was asked about 101,930 changed proof terms and agreed on all. It also checked the library again. | [The tests of other projects](TESTING.md#what-runs-each-week-from-the-tests-of-other-projects) |
+| The [kernel](GLOSSARY.md#kernel) of the checker accepts nothing that it should refuse. | A second kernel, proved in AnTT, was asked about 101,930 changed proof terms and agreed on all. It also checked the library again. | [The tests of other projects](TESTING.md#what-runs-each-week-from-the-tests-of-other-projects) |
 | The model is like the real machine. | Upstream's tests, often on an emulated processor. | [What upstream says](../../rattle/docs/THREAT_MODEL.md) |
 | The programs of this repository do what other programs do. | The same inputs were given to both. | [The programs](../programs/README.md) |
 
