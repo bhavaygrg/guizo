@@ -1067,7 +1067,7 @@ reason = "Correction 247 of guizo/registry/corrections.toml: its tests."
 [[divergence]]
 path = "rattle/tests/programs/variants.sh"
 kind = "modified"
-reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test."
+reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test. By AlxcBTW, of the Rattle Foundation, commit b2fc7e37428ce442c095d3fc86fef283144237b9: the variant that sends a box of the arena to a thread finds its line again."
 
 [[divergence]]
 path = "rattle/tests/library/iterators/BUILD.bazel"
