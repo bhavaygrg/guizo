@@ -22,4 +22,4 @@ paths = [
   "rattle/tests/dialect/volatile/src/main.rs",
 ]
 kind = "added"
-reason = "By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."
+reason = "By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract. By AlxcBTW, of the Rattle Foundation, commit 9bd1c8c3ed6becd63e28215166b681cc419b6753: the test runs compiled only."
