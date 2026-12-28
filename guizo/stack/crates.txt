@@ -4,6 +4,7 @@
 no-panic:no_panic:
 normalization:normalization:
 watch:watch:
+terminal:terminal:
 datetime:datetime:
 json:json:
 csv:csv:
@@ -23,3 +24,4 @@ orm:orm:db
 ui:ui:
 ui-primitives:ui_primitives:ui,datetime
 ui-charts:ui_charts:ui
+docs:docs:
