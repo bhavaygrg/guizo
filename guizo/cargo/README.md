@@ -21,7 +21,7 @@ This runs the tests of a program, times it, shows which lines ran, looks for inp
 That version does not have these commands, but its compiler can do what they need. Get this repository, go to the folder of your program, and call the command in the checkout:
 
 ```sh
-git clone --depth 1 https://github.com/cfigueiroa/guizo ~/guizo-checkout
+git clone --depth 1 https://github.com/guizo-lang/guizo ~/guizo-checkout
 cd change
 ~/guizo-checkout/guizo/cargo/cargo-guizo test
 ```
@@ -30,7 +30,7 @@ It takes the compiler of `~/.guizo`, or of the folder that `GUIZO_HOME` names. `
 
 ### Tests
 
-What follows is what the commands printed in [run 51832971161](https://github.com/cfigueiroa/guizo/actions/runs/51832971161), with the compiler of v0.1.0-alpha.4. The program is the one that `guizo new change` makes, with two tests at the end of `src/main.rt`:
+What follows is what the commands printed in [run 51832971161](https://github.com/guizo-lang/guizo/actions/runs/51832971161), with the compiler of v0.1.0-alpha.4. The program is the one that `guizo new change` makes, with two tests at the end of `src/main.rt`:
 
 ```rust
 #[cfg(test)]

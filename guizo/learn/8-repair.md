@@ -146,4 +146,4 @@ Not a repair: it changes something outside the function body.
 - Repair more of [the 35 programs](https://github.com/rattlelang/rattle/blob/5df780472f4eddcf3474e9d632e3d56067ed9c72/rattle/tests/repairs/README.md).
 - Write a program of your own with [the toolchain](../toolchain/README.md): `guizo new FOLDER` makes one to change.
 - Read [the guide to Rattle](../../rattle/docs/GUIDE.md), and [the AnTT primer](../../antt/docs/primer.md) when you need a detail.
-- Tell us where you got stuck: [open an issue](https://github.com/cfigueiroa/guizo/issues). That helps the next reader.
+- Tell us where you got stuck: [open an issue](https://github.com/guizo-lang/guizo/issues). That helps the next reader.

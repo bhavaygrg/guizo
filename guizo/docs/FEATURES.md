@@ -131,7 +131,7 @@ Most of this is not our work. Of the 115 that work, 83 came with Rattle, which A
 - **HTTP/2**: partly<br>**Shown by:** [`http2::tests::a_get_request_gets_its_response_over_one_connection`](../../guizo/stack/http2/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>The server's side of a connection, from bytes to bytes. It opens no socket. Tested, not proved.
 - **Serving a folder of files**: partly<br>**Shown by:** [`files::tests::files_are_served_over_a_real_socket_with_etag_range_and_conditions`](../../guizo/stack/files/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It answers a request that was read, with parts of a file and with an answer that says that nothing changed. The web server sends it. Tested, not proved.
 - **WebSocket**: partly<br>**Shown by:** [`ws::tests::handshake::a_client_opening_is_accepted_by_the_server_and_its_answer_by_the_client`](../../guizo/stack/ws/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Both sides of a connection, over any stream that reads and writes. It opens no socket. Tested, not proved.
-- **TLS and QUIC**: not yet<br>**Shown by:** [issue 22](https://github.com/cfigueiroa/guizo/issues/22)
+- **TLS and QUIC**: not yet<br>**Shown by:** [issue 22](https://github.com/guizo-lang/guizo/issues/22)
 
 ## C and Rust
 
@@ -201,7 +201,7 @@ Most of this is not our work. Of the 115 that work, 83 came with Rattle, which A
 - **An HTTP client**: partly<br>**Shown by:** [`client::tests::the_client_talks_to_the_stack_server`](../../guizo/stack/client/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 only. There is no TLS, so an address that starts with https is refused. Tested, not proved.
 - **Typed queries, with a table as a struct**: partly<br>**Shown by:** [`orm::tests::suite::the_embedded_database_passes_the_suite`](../../guizo/stack/orm/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It works with the database in one file, and not with PostgreSQL. Tested, not proved.
 - **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui::tests::rendered_html_parses_back_to_the_same_tree`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. Nothing of it runs in the browser or draws on a screen. Tested, not proved.
-- **Encryption**: not yet<br>**Shown by:** [issue 21](https://github.com/cfigueiroa/guizo/issues/21)
+- **Encryption**: not yet<br>**Shown by:** [issue 21](https://github.com/guizo-lang/guizo/issues/21)
 - **A web framework**: not yet<br>**Shown by:** Nothing of it is in the tree
 - **A client for PostgreSQL or Redis**: not yet<br>**Shown by:** Nothing of it is in the tree
 
@@ -210,5 +210,5 @@ Most of this is not our work. Of the 115 that work, 83 came with Rattle, which A
 - **Programs for Linux on x86-64**: works<br>**Shown by:** [`run-proved-crate`](../../guizo/toolchain/try.sh)<br>**From:** Guizo<br>The record of the run names the systems that it was tried on.
 - **AnTT, the checker, on Linux on ARM64**: partly<br>**Shown by:** [TESTING.md](../../guizo/docs/TESTING.md)<br>**From:** Guizo<br>The checker builds there, checks its library, and passes all of its tests. The compiler does not go there.
 - **AnTT, the checker, on macOS**: partly<br>**Shown by:** [ANTT_ON_A_MAC.md](../../guizo/docs/ANTT_ON_A_MAC.md)<br>**From:** Guizo<br>On Apple silicon it builds, checks its library and refuses a false statement. Most of its tests passed there, 47 failed, and some have not run there yet. The compiler does not go there.
-- **Programs for ARM64**: not yet<br>**Shown by:** [what says so](../../guizo/docs/GUARANTEES.md), [issue 27](https://github.com/cfigueiroa/guizo/issues/27)
+- **Programs for ARM64**: not yet<br>**Shown by:** [what says so](../../guizo/docs/GUARANTEES.md), [issue 27](https://github.com/guizo-lang/guizo/issues/27)
 - **Programs for Windows**: not yet<br>**Shown by:** [what says so](../../guizo/docs/KNOWN_LIMITATIONS.md)<br>The repository checks out there. The compiler does not run there.

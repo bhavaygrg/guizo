@@ -43,4 +43,4 @@ If one of these is wrong, a proof can be accepted and the program still be wrong
 
 ## Rule
 
-A page of this project that claims a property links to its proof, to its run or to the line that says who claims it. A claim without one is a defect: please [report it](https://github.com/cfigueiroa/guizo/issues).
+A page of this project that claims a property links to its proof, to its run or to the line that says who claims it. A claim without one is a defect: please [report it](https://github.com/guizo-lang/guizo/issues).

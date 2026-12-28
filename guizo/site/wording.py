@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from guizo_tools import lists  # noqa: E402
 
-FORGE = "https://github.com/cfigueiroa/guizo"
+FORGE = "https://github.com/guizo-lang/guizo"
 
 MONTHS = "January February March April May June July August September October November December".split()
 

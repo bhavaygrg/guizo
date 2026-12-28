@@ -6,15 +6,15 @@ Guizo is a young fork of Rattle, and a change from you is welcome, whether you w
 
 If you know Rust, write [an everyday program](guizo/everyday/README.md): 30 to 300 lines of ordinary Rust that do something you like. It takes a browser, and nothing to install: a machine with both compilers [opens there too](guizo/everyday/README.md#add-yours). The checks build it with `rustc` and with Guizo, and it stands on [the page of the programs](https://guizo-lang.org/programs/) with your name. If Guizo refuses it, you found a fault, and that is worth as much.
 
-Never proved anything? Take [an everyday program](https://github.com/cfigueiroa/guizo/labels/everyday%20program).
+Never proved anything? Take [an everyday program](https://github.com/guizo-lang/guizo/labels/everyday%20program).
 
 ## Your first pull request
 
-1. **Pick one thing.** A [good first issue](https://github.com/cfigueiroa/guizo/labels/good%20first%20issue) says what happens today, which files to change, and how to see that it is done. Write a comment there, so that nobody does it twice. A mistake that you found yourself is as good.
+1. **Pick one thing.** A [good first issue](https://github.com/guizo-lang/guizo/labels/good%20first%20issue) says what happens today, which files to change, and how to see that it is done. Write a comment there, so that nobody does it twice. A mistake that you found yourself is as good.
 2. **Get the project.** Fork it on GitHub, which these pages also call the forge, and put your fork's name in the third line. If you have a fork of Rattle already, there is nothing to fork: GitHub keeps one for both, so write `YOUR-NAME/rattle` there. The download is about 160 MB. On Windows, do this inside WSL.
 
    ```sh
-   git clone https://github.com/cfigueiroa/guizo
+   git clone https://github.com/guizo-lang/guizo
    cd guizo
    git remote add mine https://github.com/YOUR-NAME/guizo
    git switch -c my-change
@@ -35,9 +35,9 @@ Never proved anything? Take [an everyday program](https://github.com/cfigueiroa/
    python3 guizo/tools/run.py check
    ```
 
-5. **Push it, and open the pull request into `main` of `cfigueiroa/guizo`.** Open it at the address below, with your account, the name of your fork (`guizo` or `rattle`) and your branch in it. If your fork is one of Rattle, the address that `git push` prints leads to Rattle, which takes no contributions. And if GitHub refuses the push because it wants the `workflow` scope, run `gh auth refresh -h github.com -s workflow` and push again: Rattle has no workflows, so ours are new to your fork.
+5. **Push it, and open the pull request into `main` of `guizo-lang/guizo`.** Open it at the address below, with your account, the name of your fork (`guizo` or `rattle`) and your branch in it. If your fork is one of Rattle, the address that `git push` prints leads to Rattle, which takes no contributions. And if GitHub refuses the push because it wants the `workflow` scope, run `gh auth refresh -h github.com -s workflow` and push again: Rattle has no workflows, so ours are new to your fork.
 
-   `https://github.com/cfigueiroa/guizo/compare/main...YOUR-NAME:FORK:my-change?expand=1`
+   `https://github.com/guizo-lang/guizo/compare/main...YOUR-NAME:FORK:my-change?expand=1`
 
    Put the last line of the checks in the pull request. A person starts the public checks, which can take some hours, and reads the change. If something has to be different, you are told what and why.
 

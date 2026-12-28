@@ -68,7 +68,7 @@ trap 'rm -rf "$work"' EXIT
 trap 'exit 1' INT TERM
 
 if [ -z "${GUIZO_ARCHIVE:-}" ]; then
-  url=https://github.com/cfigueiroa/guizo/releases/download/$version/$archive
+  url=https://github.com/@REPOSITORY@/releases/download/$version/$archive
   archive=$work/$archive
   echo "Downloading $url"
   if have curl; then

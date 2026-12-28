@@ -24,7 +24,7 @@ from .trusted_base import followed
 
 FILE = "guizo/registry/features.toml"
 PAGE = "guizo/docs/FEATURES.md"
-FORGE = "https://github.com/cfigueiroa/guizo"
+FORGE = "https://github.com/guizo-lang/guizo"
 STATES = ("works", "partly", "not yet")
 # Where the files are that came with the fork, and where those of the fork are.
 BASE = ("rattle/", "antt/", "x86-model/")

@@ -51,7 +51,7 @@ fn split(total: u64, count: u64) -> Vec<u64>
 ```
 
 > [!WARNING]
-> This is an [alpha](https://github.com/cfigueiroa/guizo/releases). No person has audited it, and its checker [can still be fooled](../guizo/docs/KNOWN_LIMITATIONS.md) in seven known ways. Do not use it to protect anyone.
+> This is an [alpha](https://github.com/guizo-lang/guizo/releases). No person has audited it, and its checker [can still be fooled](../guizo/docs/KNOWN_LIMITATIONS.md) in seven known ways. Do not use it to protect anyone.
 > Most of the text and code of this fork was written by AI agents under the owner's direction, and [no second person reviews changes](../guizo/docs/THREAT_MODEL.md#not-mitigated-yet).
 
 ## Now break it
@@ -83,7 +83,7 @@ This makes a small program that gives change, with a promise and its proof, for 
 
 You know Rust? Write 30 to 300 lines that do something you like: a game, a parser, a report. It is ordinary Rust, with no contract and no proof. The checks build it with `rustc` and with Guizo, which has to prove first that it is safe on every input, if [what is taken on trust](../guizo/docs/GUARANTEES.md#taken-on-trust) is right. It stands on [the page of the programs](https://guizo-lang.org/programs/#everyday) with your name. If Guizo refuses it, you found a fault, and that is worth as much.
 
-It takes a browser, and nothing to install: [the five steps](../guizo/everyday/README.md), [ideas that wait for someone](https://github.com/cfigueiroa/guizo/labels/everyday%20program), and [a machine in the browser](https://codespaces.new/cfigueiroa/guizo?quickstart=1) with both compilers on it.
+It takes a browser, and nothing to install: [the five steps](../guizo/everyday/README.md), [ideas that wait for someone](https://github.com/guizo-lang/guizo/labels/everyday%20program), and [a machine in the browser](https://codespaces.new/guizo-lang/guizo?quickstart=1) with both compilers on it.
 
 ## What works today
 
@@ -123,7 +123,7 @@ A row counts as working only when a test in this repository uses it and passed i
 - **A first tool of its own.** [A program proved in Guizo](../guizo/programs/README.md) reads the paths of the tree and names those that Windows cannot check out. The other checks are still in Python.
 - **Every claim has a receipt.** [The status](../guizo/docs/STATUS.md) gives its evidence and a label, down to "unknown".
 
-Right now: [![guizo-checks](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.7](https://github.com/cfigueiroa/guizo/releases/tag/v0.1.0-alpha.7), of 28 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
+Right now: [![guizo-checks](https://github.com/guizo-lang/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/guizo-lang/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.7](https://github.com/guizo-lang/guizo/releases/tag/v0.1.0-alpha.7), of 28 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
 
 ## Fair questions
 
@@ -148,7 +148,7 @@ Was it made with AI, who reviews, how do you check this without trusting us? [Qu
 
 A rattlesnake gains a segment each time it sheds its skin. This one, for every five faults corrected.
 
-[Open an issue](https://github.com/cfigueiroa/guizo/issues) with a text that shows a fault, or with a link to your correction. Your name goes with it. A new way to make a false statement pass goes [in private](../SECURITY.md) first.
+[Open an issue](https://github.com/guizo-lang/guizo/issues) with a text that shows a fault, or with a link to your correction. Your name goes with it. A new way to make a false statement pass goes [in private](../SECURITY.md) first.
 
 ## Your first pull request
 
@@ -156,7 +156,7 @@ Most of what is open needs no compiler, only Python. One command, `python3 guizo
 
 | You know | Start with |
 |---|---|
-| Python, shell, HTML or how to write | [A good first issue](https://github.com/cfigueiroa/guizo/labels/good%20first%20issue): each one says which files to change, and how to see that it is done |
+| Python, shell, HTML or how to write | [A good first issue](https://github.com/guizo-lang/guizo/labels/good%20first%20issue): each one says which files to change, and how to see that it is done |
 | Rust | [An everyday program](../guizo/everyday/README.md) of what you like, or [one with a promise and its proof](../guizo/programs/README.md) |
 | Proofs | [The ways in which the checker can still be fooled](../guizo/docs/KNOWN_LIMITATIONS.md) |
 | None of this, but you have an AI agent | Give it [the rules](../guizo/AGENTS.md) and [the skills](../skills). The checks are the same for you and for it |

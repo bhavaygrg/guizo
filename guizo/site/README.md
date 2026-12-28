@@ -58,7 +58,7 @@ The checker for the browser, the editor and the report of an answer come from [r
 
 `guizo-lang.org` is registered with Cloudflare, in an account that is the project's own, and is renewed each year on 24 December. Cloudflare answers for its DNS, which is signed, and stands aside for the pages: the name and `www` lead to GitHub Pages without its proxy, since GitHub has to be reached under the name to renew the certificate.
 
-The address is written once, in `ADDRESS` of [build.py](build.py). What the site had before, `cfigueiroa.github.io/guizo/`, leads here, so the commands of the first releases still work.
+The address is written once, in `ADDRESS` of [build.py](build.py). The first releases name an older one, `cfigueiroa.github.io/guizo/`. Its front page has answered 404 since the project moved to the account `guizo-lang`, while `install.sh` there still led here on 2026-12-28. Nothing in the project counts on that address.
 
 Mail to `security@` and `hello@` is passed on to the maintainer. No mail is sent from the name, and its DMARC record asks others to refuse what claims to be.
 
