@@ -8,7 +8,7 @@ They are EXPERIMENTAL. No person of this project has audited them, and `http`, `
 
 ## What is here
 
-Each crate is built from one source with two compilers, the published one of this project and `rustc`, and its tests run with both. An entry that says "not run here yet" has no result of such a run.
+Each crate is built from one source with two compilers, the published one of this project and `rustc`, and its tests run with both.
 
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
@@ -36,10 +36,10 @@ Each crate is built from one source with two compilers, the published one of thi
 - **[`ui-charts`](ui-charts/src/lib.rs)**<br>**What it does:** Line, bar and pie charts as SVG, with a table for screen readers<br>**Tests that pass with Guizo:** 14 · **With `rustc`:** 14 · **Who wrote it:** noler-projects
 - **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests that pass with Guizo:** 9 · **With `rustc`:** 9 · **Who wrote it:** noler-projects, Alec Fritsch
 - **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests that pass with Guizo:** 17 · **With `rustc`:** 18 · **Who wrote it:** noler-projects, Simon Driescher
-- **[`redis`](redis/src/lib.rs)**<br>**What it does:** A client of Redis, over a plain `TcpStream`: commands, pipelines and the replies of RESP2 and RESP3. **There is no TLS**, so a password crosses the network readable: use it on the same machine or on a private network<br>**Tests:** 43, not run here yet · **Who wrote it:** Farouk Umar, PrivacyOnion, noler-projects, ABOY-lm
-- **[`middleware`](middleware/src/lib.rs)**<br>**What it does:** Layers around the functions of `server`: CORS, gzip, a limit of requests for each client, and protection against requests forged by another site<br>**Tests:** 61, one of them for `rustc` only, not run here yet · **Who wrote it:** noler-projects, AlxcBTW, ABOY-lm
+- **[`redis`](redis/src/lib.rs)**<br>**What it does:** A client of Redis, over a plain `TcpStream`: commands, pipelines and the replies of RESP2 and RESP3. **There is no TLS**, so a password crosses the network readable: use it on the same machine or on a private network<br>**Tests that pass with Guizo:** 43 · **With `rustc`:** 43 · **Who wrote it:** Farouk Umar, PrivacyOnion, noler-projects, ABOY-lm
+- **[`middleware`](middleware/src/lib.rs)**<br>**What it does:** Layers around the functions of `server`: CORS, gzip, a limit of requests for each client, and protection against requests forged by another site<br>**Tests that pass with Guizo:** 60 · **With `rustc`:** 61 · **Who wrote it:** noler-projects, AlxcBTW, ABOY-lm
 
-These are the results of [run 52281505350](https://github.com/guizo-lang/guizo/actions/runs/52281505350) on 2026-12-28, with Guizo v0.1.0-alpha.6 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
+These are the results of [run 52365515965](https://github.com/guizo-lang/guizo/actions/runs/52365515965) on 2026-12-28, with Guizo v0.1.0-alpha.7 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
 
 The 11 tests of `ui` that only `rustc` runs carry a condition of the origin, `#[cfg(panic = "unwind")]`, which leaves them out of a build with Rattle. Seven start another program, which the library of Guizo could not do before `v0.1.0-alpha.6`. Three make a link to a folder, and one tests a helper of the others. The 3 of `orm` have the same condition, which this project added: two catch a panic, and one starts the test program again with words that only that of `rustc` knows. Of the 17 of `server`, one has that condition in the origin and 16 got it here: 13 need a panic to be caught, and 3 start the test program again. No other test ends in another way, or exists in one build only.
 
