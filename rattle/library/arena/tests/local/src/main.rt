@@ -1,6 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // Modified by the Rattle Foundation contributors, 2026.
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/borrowed-vec.toml.
 
 //! Two threads each fill an arena of their own with a box and a vector, with no atomics.
 

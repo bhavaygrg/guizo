@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-14
+// Modified by the Guizo project: see guizo/registry/policy/borrowed-vec.toml.
 // Modified by the Rattle Foundation contributors, 2026.
 
 //! A growable array. A contract sees it as the list of its elements.

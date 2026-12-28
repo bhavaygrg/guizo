@@ -1600,7 +1600,7 @@ reason = "Correction process-command of guizo/registry/corrections.toml: a progr
 [[divergence]]
 path = "rattle/library/std/README.md"
 kind = "modified"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place. By oxura and AlxcBTW, of the Rattle Foundation, commits 42103c354574dafec5a92a30d1fb042101c5ef52 and 38bd80393302c7f580a4d30dc050f4019eaa27f9: a borrowed Vec of any allocator lends its elements, and AsMutSlice has a contract."
 
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
