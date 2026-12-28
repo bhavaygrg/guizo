@@ -141,7 +141,7 @@ reason = "Correction of a defect of the base, taken by record 0006: fault E302 o
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/ops.rs"
 kind = "modified"
-reason = "Correction of a defect of the base, taken by record 0006: fault E302 of upstream's record (antt/docs/soundness-record.md), corrected by manelsen in Open Rattle (https://github.com/openrattleorg/rattle), commit c357dcf18ccc726ec07a6c9b30ca50d2d86f8eaa, patch id db4174f7072b5beea2bc30c14686e69175cda554 (git patch-id --stable). The keyword package and a block named «package» begin different operators. The base read them alike, so a statement that is false as written could pass. Correction E269 of guizo/registry/corrections.toml: behind a name that a module and a type share, an operator between its arguments is refused when the same name before them means a member of the type. Correction E278 of guizo/registry/corrections.toml: an operator between its arguments is refused where a host lends a path of its name."
+reason = "Correction of a defect of the base, taken by record 0006: fault E302 of upstream's record (antt/docs/soundness-record.md), corrected by manelsen in Open Rattle (https://github.com/openrattleorg/rattle), commit c357dcf18ccc726ec07a6c9b30ca50d2d86f8eaa, patch id db4174f7072b5beea2bc30c14686e69175cda554 (git patch-id --stable). The keyword package and a block named «package» begin different operators. The base read them alike, so a statement that is false as written could pass. Correction E269 of guizo/registry/corrections.toml: behind a name that a module and a type share, an operator between its arguments is refused when the same name before them means a member of the type. Correction E278 of guizo/registry/corrections.toml: an operator between its arguments is refused where a host lends a path of its name. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/paths.rs"
@@ -171,7 +171,7 @@ reason = "The fork's test of its own part of the correction of fault E302: the f
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/decls.rs"
 kind = "modified"
-reason = "Correction R89 of guizo/registry/corrections.toml: a fixity line in a `mutual` block is refused when it names an operator that a line of the block brought and that the block does not declare. The base dropped such a line without a word. Correction E307 of guizo/registry/corrections.toml: `open … use *` lends no name that a later line of the block takes. Correction E281 of guizo/registry/corrections.toml: no field is lent under one."
+reason = "Correction R89 of guizo/registry/corrections.toml: a fixity line in a `mutual` block is refused when it names an operator that a line of the block brought and that the block does not declare. The base dropped such a line without a word. Correction E307 of guizo/registry/corrections.toml: `open … use *` lends no name that a later line of the block takes. Correction E281 of guizo/registry/corrections.toml: no field is lent under one. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/crates/antt-elab/tests/mutual_block_fixities.rs"
@@ -181,7 +181,7 @@ reason = "Correction R89 of guizo/registry/corrections.toml: its tests, as their
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/glob.rs"
 kind = "modified"
-reason = "Correction E172 of guizo/registry/corrections.toml: two lines that bring every name of a module, and bring one operator with two fixities, are refused. Correction R111 of guizo/registry/corrections.toml: a `use` line below the header is refused when a line that brings every name covered its first name, and a library has that name. Correction E281 of guizo/registry/corrections.toml: which names those are."
+reason = "Correction E172 of guizo/registry/corrections.toml: two lines that bring every name of a module, and bring one operator with two fixities, are refused. Correction R111 of guizo/registry/corrections.toml: a `use` line below the header is refused when a line that brings every name covered its first name, and a library has that name. Correction E281 of guizo/registry/corrections.toml: which names those are. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/imports.rs"
@@ -191,7 +191,7 @@ reason = "Correction E172 of guizo/registry/corrections.toml: whether two lines 
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/layers.rs"
 kind = "modified"
-reason = "Correction E172 of guizo/registry/corrections.toml: `Imports::clash` also finds an operator that is there already with another fixity. Correction later-name of guizo/registry/corrections.toml: whether a block declares a name further down."
+reason = "Correction E172 of guizo/registry/corrections.toml: `Imports::clash` also finds an operator that is there already with another fixity. Correction later-name of guizo/registry/corrections.toml: whether a block declares a name further down. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/crates/antt-elab/tests/conflicting_import_fixities.rs"
@@ -1669,11 +1669,15 @@ reason = "Correction R101 of guizo/registry/corrections.toml: its tests."
 
 [[divergence]]
 paths = [
-  "antt/crates/antt-elab/src/matter/scope.rs",
   "antt/crates/antt-elab/src/scope.rs",
 ]
 kind = "modified"
-reason = "Correction R111 of guizo/registry/corrections.toml: a `use` line below the header is refused when a line that brings every name covered its first name, and a library has that name. Correction E278 of guizo/registry/corrections.toml: in `matter/scope.rs`, the message. Correction E281 of guizo/registry/corrections.toml: in `scope.rs`, the names that a glob would bring and the file declares."
+reason = "Correction R111 of guizo/registry/corrections.toml: a `use` line below the header is refused when a line that brings every name covered its first name, and a library has that name. Correction E278 of guizo/registry/corrections.toml: in `matter/scope.rs`, the message. Correction E281 of guizo/registry/corrections.toml: in `scope.rs`, the names that a glob would bring and the file declares. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
+
+[[divergence]]
+path = "antt/crates/antt-elab/src/matter/scope.rs"
+kind = "modified"
+reason = "Correction R111 of guizo/registry/corrections.toml: a `use` line below the header is refused when a line that brings every name covered its first name, and a library has that name. Correction E278 of guizo/registry/corrections.toml: in `matter/scope.rs`, the message. Correction E281 of guizo/registry/corrections.toml: in `scope.rs`, the names that a glob would bring and the file declares. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/crates/antt-elab/src/scope/exports.rs"
@@ -1690,7 +1694,7 @@ paths = [
   "antt/docs/elaborator/codes/Scope-d-l.md",
 ]
 kind = "modified"
-reason = "Correction R111 of guizo/registry/corrections.toml: what the page says of it. Correction E278 of guizo/registry/corrections.toml: in `Scope-d-l.md`, the code of the message."
+reason = "Correction R111 of guizo/registry/corrections.toml: what the page says of it. Correction E278 of guizo/registry/corrections.toml: in `Scope-d-l.md`, the code of the message. Correction e280-own-case of guizo/registry/corrections.toml: an operator that cannot be used stays known, and a text that it would read is refused."
 
 [[divergence]]
 path = "antt/docs/packaging.md"
