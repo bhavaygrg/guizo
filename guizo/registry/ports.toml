@@ -116,6 +116,23 @@ evidence = ["guizo/programs/coilregex/README.md", "guizo/measurements/programs-r
 used_by = ["guizo/programs/print_matching_lines"]
 
 [[port]]
+name = "versions"
+origin = "rattlelang"
+commit = "5a1a478e69408eed64200e5a4d260dc3e14aecb4"
+licence = "Apache-2.0"
+licence_file = "guizo/programs/versions/LICENSE"
+paths = ["guizo/programs/versions"]
+changes = "Rishi Jindal wrote it, in rattle/examples/versions of the origin. Each file starts with a note of where it came from. Two comments of the specification now say what the standard says of build metadata. The program that tested it became tests of the crate. The build file, the page and the mistakes are ours. Nothing was translated: the origin is written in Rattle too."
+level = "PORTED"
+property = "read gives the version that the text is by specs/Text.antt, and None if no version with numbers of 64 bits is written like that. write gives the text of a version with valid names. compare gives the order of specs/Order.antt, which is total and takes only a version for equal to itself. No function panics, and every one ends. That specs/ is Semantic Versioning 2.0.0 was not checked here by a person."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-28"
+compared = "2026-12-28"
+evidence = ["guizo/programs/versions/README.md"]
+used_by = []
+
+[[port]]
 name = "cargo_guizo"
 origin = "open-rattle"
 commit = "a0582d826dd6f805ca2345c12ac156852eceab3c"

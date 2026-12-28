@@ -747,6 +747,21 @@ last_checked = "2026-12-25"
 notes = "guizo/programs/coilregex comes from it, for guizo/programs/print_matching_lines. ports.toml has the commit and what changed."
 
 [[upstream]]
+id = "rattlelang"
+name = "rattlelang/rattle"
+kind = "project"
+url = "https://github.com/rattlelang/rattle"
+repo = "rattlelang/rattle"
+license = "Apache-2.0"
+relation = "port-candidate"
+area = "a fork of Rattle on the same base as Guizo, with proved example libraries"
+priority = "P1"
+cadence = "monthly"
+classification = "VERIFIED"
+last_checked = "2026-12-28"
+notes = "guizo/programs/versions comes from its examples. ports.toml has the commit and what changed."
+
+[[upstream]]
 id = "regex"
 name = "regex"
 kind = "project"
