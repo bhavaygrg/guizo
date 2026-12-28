@@ -20,6 +20,12 @@ guizo/programs/coilson
   of the license is in guizo/programs/coilson/LICENSE. guizo/programs/messages/proofs/Numbers.antt has some of its
   lemmas, and says which.
 
+guizo/programs/versions
+  From rattlelang/rattle (https://github.com/rattlelang/rattle), a modified version of Rattle, under Apache-2.0,
+  Copyright 2026 Rattle contributors. Rishi Jindal wrote and proved it. Each file says so, with the commit
+  5a1a478e69408eed64200e5a4d260dc3e14aecb4. The text of the license is in
+  guizo/programs/versions/LICENSE.
+
 guizo/programs/coilregex
   From coilregex (https://github.com/iluebbe/coilregex), under Apache-2.0, Copyright 2026 the coilregex authors.
   The text of the license is in guizo/programs/coilregex/LICENSE.
