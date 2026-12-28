@@ -8,7 +8,7 @@ They are EXPERIMENTAL. No person of this project has audited them, and `http`, `
 
 ## What is here
 
-Each crate was built from one source with two compilers, the published one of this project and `rustc`, and its tests ran with both.
+Each crate is built from one source with two compilers, the published one of this project and `rustc`, and its tests run with both.
 
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
@@ -36,8 +36,10 @@ Each crate was built from one source with two compilers, the published one of th
 - **[`ui-charts`](ui-charts/src/lib.rs)**<br>**What it does:** Line, bar and pie charts as SVG, with a table for screen readers<br>**Tests that pass with Guizo:** 14 · **With `rustc`:** 14 · **Who wrote it:** noler-projects
 - **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests that pass with Guizo:** 9 · **With `rustc`:** 9 · **Who wrote it:** noler-projects, Alec Fritsch
 - **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests that pass with Guizo:** 17 · **With `rustc`:** 18 · **Who wrote it:** noler-projects, Simon Driescher
+- **[`redis`](redis/src/lib.rs)**<br>**What it does:** A client of Redis, over a plain `TcpStream`: commands, pipelines and the replies of RESP2 and RESP3. **There is no TLS**, so a password crosses the network readable: use it on the same machine or on a private network<br>**Tests that pass with Guizo:** 43 · **With `rustc`:** 43 · **Who wrote it:** Farouk Umar, PrivacyOnion, noler-projects, ABOY-lm
+- **[`middleware`](middleware/src/lib.rs)**<br>**What it does:** Layers around the functions of `server`: CORS, gzip, a limit of requests for each client, and protection against requests forged by another site<br>**Tests that pass with Guizo:** 60 · **With `rustc`:** 61 · **Who wrote it:** noler-projects, AlxcBTW, ABOY-lm
 
-These are the results of [run 52281505350](https://github.com/guizo-lang/guizo/actions/runs/52281505350) on 2026-12-28, with Guizo v0.1.0-alpha.6 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
+These are the results of [run 52365515965](https://github.com/guizo-lang/guizo/actions/runs/52365515965) on 2026-12-28, with Guizo v0.1.0-alpha.7 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
 
 The 11 tests of `ui` that only `rustc` runs carry a condition of the origin, `#[cfg(panic = "unwind")]`, which leaves them out of a build with Rattle. Seven start another program, which the library of Guizo could not do before `v0.1.0-alpha.6`. Three make a link to a folder, and one tests a helper of the others. The 3 of `orm` have the same condition, which this project added: two catch a panic, and one starts the test program again with words that only that of `rustc` knows. Of the 17 of `server`, one has that condition in the origin and 16 got it here: 13 need a panic to be caught, and 3 start the test program again. No other test ends in another way, or exists in one build only.
 
@@ -77,7 +79,7 @@ The first lines of `src/lib.rs` of each library say what it promises and where i
 
 ## What was taken and what was not
 
-Open Rattle had 65 crates there when the first of these were taken. 32 of them do cryptography or use a crate that does, and this project has not decided about those. The other 33 were built and tested in [run 51824366384](https://github.com/guizo-lang/guizo/actions/runs/51824366384), with Guizo v0.1.0-alpha.3. A crate comes in only if it builds, all of its tests pass, and the same holds for what it uses. `orm` is newer than those. It also speaks to PostgreSQL in the origin, through the crate `postgres`, which signs in with cryptography. That part was left out, so here it works with `db` alone. `image` came later than those too, and without its part for JPEG: see the table.
+Open Rattle had 65 crates there when the first of these were taken. 32 of them do cryptography or use a crate that does, and this project has not decided about those. The other 33 were built and tested in [run 51824366384](https://github.com/guizo-lang/guizo/actions/runs/51824366384), with Guizo v0.1.0-alpha.3. A crate comes in only if it builds, all of its tests pass, and the same holds for what it uses. `orm` is newer than those. It also speaks to PostgreSQL in the origin, through the crate `postgres`, which signs in with cryptography. That part was left out, so here it works with `db` alone. `image` came later than those too, and without its part for JPEG: see the table. `redis` does cryptography in the origin only for TLS, and came without it: its `Config` has no way to ask for TLS, and `src/tests/secure.rs` was left out.
 
 None of the crates that came in has a cipher or random numbers of its own, and one has a cryptographic hash. `ws` has a SHA-1, in [`src/sha1.rs`](ws/src/sha1.rs), because RFC 6455 makes the first answer of a server with it. That answer shows that the server read the request, and protects nothing. SHA-1 is broken, so the module is private to the crate, and nothing outside it can call it. The random numbers that a client needs come from its caller. Encryption is the work of what carries the connection, and nothing here does it. `compress` has the checksums of its formats, CRC-32 and Adler-32, and `db` and `ui` have FNV-1a. In `db` it finds a damaged file, and not one that somebody changed on purpose. In `ui` it makes names. Some tests make their input with a generator that starts from a fixed number.
 
@@ -91,7 +93,7 @@ The crates that waited for `std::process::Command`, or for the type of a functio
 | `ui-desktop` | 1 of its 60 tests fails, because [nothing can catch a panic](missing/catch_unwind.rs). It uses `ui-state` too. |
 | `lsp` | It gives a `File` to a `Command` as its output, and the library takes none: [issue 316](https://github.com/guizo-lang/guizo/issues/316). |
 | `jobs` | 2 of its 21 tests fail. One has a job that panics, and nothing can catch that. The other starts itself again with the words that the test program of `rustc` knows. |
-| `log`, `metrics`, `middleware` | 2, 2 and 1 of their tests fail, because nothing can catch a panic. They use `server`. |
+| `log`, `metrics` | 2 of the tests of each fail, because nothing can catch a panic. They use `server`. |
 | `gpu` | It waited for `extern "system"`, which the compiler to download has since v0.1.0-alpha.7, by zimkk. Nobody has tried it again yet. |
 | `foreign` | It is empty on Linux. |
 | `cbindgen`, `deploy`, `gpu-core` | They pass. They are for exporting to C, for cloud hosts and for `gpu`, and nothing here needs them yet. |
