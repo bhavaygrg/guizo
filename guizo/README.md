@@ -18,6 +18,7 @@ Everything the fork adds lives here, in `.github/`, and in the community files a
 - **[ci/](ci/antt-build.sh)**<br>Scripts that continuous integration runs: AnTT build, smoke test, bootstrap probe
 - **[examples/](examples/installments/README.md)**<br>A program of the fork's own, with its contract, its proof and a version with a mistake
 - **[programs/](programs/README.md)**<br>The project's tools in its own language, each with its contract, its proof and versions with a mistake
+- **[repairs/](repairs/README.md)**<br>Broken programs to repair, to measure whether an agent keeps what a program promises
 - **[site/](site/README.md)**<br>The pages at <https://guizo-lang.org/>, with the checker of the fork and that of the base in the reader's browser
 
 Start with [docs/STATUS.md](docs/STATUS.md).
