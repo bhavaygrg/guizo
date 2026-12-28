@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections 45, 79 and 110 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: corrections lsp-header-bound, lsp-hover-format and lsp-file-scheme of guizo/registry/corrections.toml.
 //! A scripted editor session against a stub front end: framing, the request loop, position
 //! and token encoding, and the protocol shapes the editor relies on.
 
@@ -278,12 +279,21 @@ impl Analysis for StubAnalysis {
             let (span, site) = (Span::new(0, w.len()), self.definition(offset).remove(0));
             declared_names.insert(0, antt_ide::NameInText { span, site });
         }
+        // (the word `quoted` has a use's type, a context and a doc as well)
+        let (instantiated, context, doc) = match w {
+            "quoted" => (
+                Some(format!("{w} : Word")),
+                Some("x : Word".to_owned()),
+                Some("the doc".to_owned()),
+            ),
+            _ => (None, None, None),
+        };
         Some(Hover {
             span,
             declared: format!("{w} : Word"),
-            instantiated: None,
-            context: None,
-            doc: None,
+            instantiated,
+            context,
+            doc,
             declared_names,
             instantiated_names: Vec::new(),
             // (a word of the stub's that begins with `long` counts as cut, by the bound that its next letter names)
@@ -354,6 +364,35 @@ fn framing_round_trips_and_skips_other_headers() {
     assert_eq!(got, vec![m]);
     assert!(read_message(&mut &b""[..]).unwrap().is_none());
     assert!(read_message(&mut &b"Content-Length: nope\r\n\r\n"[..]).is_err());
+}
+
+#[test]
+fn framing_rejects_an_overlong_header_line_and_a_duplicate_content_length() {
+    // A header line far past the 8 KiB bound is an error, not an allocation: before this
+    // bound, such a line was read whole before `Content-Length` was ever checked.
+    let long = format!("X-Pad: {}\r\n\r\n", "a".repeat(9000));
+    assert!(read_message(&mut long.as_bytes()).is_err());
+    // The same with no newline at all (the input ends inside the line).
+    let unterminated = "a".repeat(9000);
+    assert!(read_message(&mut unterminated.as_bytes()).is_err());
+    // A line exactly at the bound (8192 bytes including the CRLF) is still accepted.
+    let at_limit = format!(
+        "X-Pad: {}\r\nContent-Length: 2\r\n\r\n{{}}",
+        "a".repeat(8192 - "X-Pad: ".len() - 2)
+    );
+    assert_eq!(
+        read_message(&mut at_limit.as_bytes()).unwrap(),
+        Some(b"{}".to_vec())
+    );
+    // One byte past it is not.
+    let past_limit = format!(
+        "X-Pad: {}\r\nContent-Length: 2\r\n\r\n{{}}",
+        "a".repeat(8193 - "X-Pad: ".len() - 2)
+    );
+    assert!(read_message(&mut past_limit.as_bytes()).is_err());
+    // Two Content-Length headers, even agreeing ones, leave the body length ambiguous.
+    assert!(read_message(&mut &b"Content-Length: 2\r\nContent-Length: 2\r\n\r\n{}"[..]).is_err());
+    assert!(read_message(&mut &b"Content-Length: 2\r\ncontent-length: 99\r\n\r\n{}"[..]).is_err());
 }
 
 #[test]
@@ -688,6 +727,68 @@ fn importing_session(
 fn hover_request() -> Value {
     json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
         "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": 1}}})
+}
+
+/// LSP lists an editor's hover formats in its order of preference: the first one the server
+/// supports is the one it answers with, and Markdown when the editor lists none of them.
+#[test]
+fn hover_uses_the_first_supported_format() {
+    let plain = json!({"kind": "plaintext", "value": "use : Word"});
+    let markdown = json!({"kind": "markdown", "value": "```antt\nuse : Word\n```"});
+    for (hover, expected) in [
+        (json!({"contentFormat": ["plaintext"]}), &plain),
+        (json!({"contentFormat": ["plaintext", "markdown"]}), &plain),
+        (
+            json!({"contentFormat": ["markdown", "plaintext"]}),
+            &markdown,
+        ),
+        (json!({"contentFormat": ["markdown"]}), &markdown),
+        (json!({"contentFormat": []}), &markdown),
+        (json!({}), &markdown),
+    ] {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": hover}}}}),
+            json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "use"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        assert_eq!(&reply["result"]["contents"], expected, "{hover}");
+    }
+}
+
+/// A plain-text hover has no code fences, and every part of a Markdown hover is still told.
+#[test]
+fn plain_text_hover_has_no_code_fences() {
+    let hover = |format: Value| -> Value {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": format}}}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "quoted"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        reply["result"]["contents"].clone()
+    };
+    let plain = "quoted : Word\n\nat this use:\nquoted : Word\n\ncontext:\nx : Word\n\nthe doc";
+    let fenced = "```antt\nquoted : Word\n```\n\nat this use:\n```antt\nquoted : Word\n```\n\ncontext:\n```antt\nx : Word\n```\n\nthe doc";
+    assert_eq!(
+        hover(json!({"contentFormat": ["plaintext"]})),
+        json!({"kind": "plaintext", "value": plain})
+    );
+    assert_eq!(
+        hover(json!({"contentFormat": ["markdown"]})),
+        json!({"kind": "markdown", "value": fenced})
+    );
 }
 
 fn save_notification() -> Value {
@@ -1704,6 +1805,9 @@ fn uris_and_paths() {
     assert_eq!(uri_to_path("file:/a/b%20c.antt"), "/a/b c.antt");
     assert_eq!(uri_to_path("file://localhost/a/b%20c.antt"), "/a/b c.antt");
     assert_eq!(uri_to_path("file://LOCALHOST/a/b.antt"), "/a/b.antt");
+    assert_eq!(uri_to_path("FILE:///a.antt"), "/a.antt");
+    assert_eq!(uri_to_path("FiLe://LocalHost/A%20B.antt"), "/A B.antt");
+    assert_eq!(uri_to_path("FILE://remote/a.antt"), "FILE://remote/a.antt");
     assert_eq!(uri_to_path("file://remote/a.antt"), "file://remote/a.antt");
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
