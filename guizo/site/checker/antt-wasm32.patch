@@ -1,6 +1,8 @@
 From rattle-tab (https://github.com/yacinealloul/rattle-tab), by Yacine Alloul, commit
 f4e40b5d5bb717b08b466a4e8f861cec04992873, file patches/antt-wasm32.patch, under Apache-2.0. Below this
-note it has the bytes of the origin. It is a derivative work of Rattle, Copyright 2026 Anthropic PBC.
+note it has the bytes of the origin, but for one change that was left out: it was in `antt fmt`, which the
+page does not run, and the two checkers write a file in different ways there. It is a derivative work of
+Rattle, Copyright 2026 Anthropic PBC.
 
 It makes the checker, which is written for Unix, run in one WebAssembly instance. build.sh applies it to
 a copy of the sources of a commit: nothing of it is in the folder antt of this repository.
@@ -89,15 +91,6 @@ diff --git a/antt/crates/antt-cli/src/lib.rs b/antt/crates/antt-cli/src/lib.rs
 index 0d3621cc1..7104ee87a 100644
 --- a/antt/crates/antt-cli/src/lib.rs
 +++ b/antt/crates/antt-cli/src/lib.rs
-@@ -640,7 +640,7 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-         .elapsed()
-         .map_or(0, |it| it.as_nanos());
-     // (a name of its own: one that adds to the file's name is too long where the file's is nearly so)
--    let beside = path.with_file_name(format!(".antt-fmt.{}.{now:x}", std::process::id()));
-+    let beside = path.with_file_name(format!(".antt-fmt.{}.{now:x}", antt_terms::process_id()));
-     let mut new = std::fs::File::create_new(&beside)?;
-     #[cfg(unix)]
-     {
 @@ -1959,4 +1959,4 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
 -        let new = format!("{at}.{}.new", std::process::id());
 +        let new = format!("{at}.{}.new", antt_terms::process_id());

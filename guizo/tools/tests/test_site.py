@@ -629,7 +629,9 @@ class Programs(unittest.TestCase):
         listed = programs.groups()
         named = [it for group in listed for names, _, _ in group.rows for it in names]
         self.assertEqual(sorted(named), sorted(it.parent.parent.name for it in ROOT.glob("guizo/programs/*/src/main.rt")))
-        self.assertEqual(sum(it.refused for it in listed), len(records.newest(ROOT, "programs")[1]["mistakes"]))
+        # No program here uses the library for version numbers, so its mistakes are not on the page.
+        told = [it for it in records.newest(ROOT, "programs")[1]["mistakes"] if not it["file"].startswith("guizo/programs/versions/")]
+        self.assertEqual(sum(it.refused for it in listed), len(told))
 
     def test_every_everyday_program_has_the_name_of_who_wrote_it(self) -> None:
         listed, _ = everyday.read(ROOT)

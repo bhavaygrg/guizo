@@ -649,6 +649,17 @@ note = "A program and a library, as rustdoc is for Rust. It reads the text and c
 
 [[feature]]
 area = "library"
+name = "Declarations made from a C header"
+state = "works"
+origin = "bindgen"
+run = "stack"
+test = "bindgen::tests::the_c_compiler_agrees_with_every_layout_and_constant"
+file = "guizo/stack/bindgen/src/run.rs"
+shows = "pub fn generate(options: &Options) -> Result<write::Written, String>"
+note = "As bindgen is for Rust. It asks a C compiler for the text of the header and for every size. What it cannot say is left out, with the reason. Tested, not proved."
+
+[[feature]]
+area = "library"
 name = "What a terminal shows after a program wrote to it"
 state = "works"
 origin = "terminal"
@@ -1052,7 +1063,7 @@ state = "partly"
 origin = "guizo"
 file = "guizo/registry/corrections.toml"
 shows = 'id = "c-enums"'
-note = "They came in after v0.1.0-alpha.6, by zimkk, so the compiler to download refuses both. An enum with fields has no `repr(C)`."
+note = "They came in with v0.1.0-alpha.7, by zimkk. An enum with fields has no `repr(C)`."
 
 [[feature]]
 area = "foreign"
@@ -1348,6 +1359,16 @@ run = "programs"
 test = "pattern-tests"
 file = "guizo/programs/coilregex/src/regex.rt"
 shows = "pub fn find(&self, text: &[u8])"
+
+[[feature]]
+area = "programs"
+name = "Version numbers, read, written and compared"
+state = "works"
+origin = "versions"
+run = "programs"
+test = "version-tests"
+file = "guizo/programs/versions/src/lib.rt"
+shows = "pub fn compare(a: Version, b: Version) -> Ordering"
 
 [[feature]]
 area = "programs"

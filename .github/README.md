@@ -35,7 +35,7 @@ export PATH="$HOME/.guizo/bin:$PATH"
 guizo run --proved ~/.guizo/examples/installments 10000 3
 ```
 
-For Linux on x86-64, with AVX2: 315 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
+For Linux on x86-64, with AVX2: 316 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
 
 Rather check first? [Verify the signed statement of who made the archive](https://guizo-lang.org/install/#first) before anything runs.
 
@@ -87,19 +87,19 @@ It takes a browser, and nothing to install: [the five steps](../guizo/everyday/R
 
 ## What works today
 
-A row counts as working only when a test in this repository uses it and passed in a public run. Most of it came with Rattle. [The whole list](../guizo/docs/FEATURES.md) has 149 rows, and says for each what shows it and who wrote it.
+A row counts as working only when a test in this repository uses it and passed in a public run. Most of it came with Rattle. [The whole list](../guizo/docs/FEATURES.md) has 151 rows, and says for each what shows it and who wrote it.
 
 - [**The language**](../guizo/docs/FEATURES.md#the-language): 15 of 19 rows<br>**Works:** `match`, `?`, `const fn`, macros, raw pointers, files in `.rs`<br>**Not there:** Procedural macros, `union`, inline `asm!`
 - [**Types and traits**](../guizo/docs/FEATURES.md#types-and-traits): 10 of 11 rows<br>**Works:** Generics, trait objects, `impl Trait`, destructors, and values that must be used up<br>**Not there:** A check, while it builds, of types that grow without end
 - [**Async**](../guizo/docs/FEATURES.md#async): 8 of 9 rows<br>**Works:** `async fn`, `.await`, a runtime with timers and sockets, `select!`<br>**Not there:** `async` closures that lend what they hold
-- [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 20 of 22 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for most of it
+- [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 21 of 23 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for most of it
 - [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 14 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
 - [**Networking**](../guizo/docs/FEATURES.md#networking): 4 of 10 rows<br>**Works:** Addresses, TCP, UDP, and HTTP without its sockets<br>**Not there:** TLS, QUIC
 - [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 6 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
 - [**Proofs**](../guizo/docs/FEATURES.md#proofs): 6 of 8 rows<br>**Works:** What a function returns, what a program reads and writes, and that it ends<br>**Not there:** A proof for every safe program, and time
 - [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 8 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Crates from crates.io
 - [**Tools**](../guizo/docs/FEATURES.md#tools): 8 of 10 rows<br>**Works:** Errors that point at the line, a formatter, an interpreter<br>**Not there:** Line numbers in a debugger
-- [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 14 of 21 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server, a small database, regular expressions, SHA-256<br>**Not there:** TLS, an interface on a screen
+- [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 15 of 22 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server, a small database, regular expressions, SHA-256<br>**Not there:** TLS, an interface on a screen
 - [**Systems**](../guizo/docs/FEATURES.md#systems): 1 of 5 rows<br>**Works:** Linux on x86-64 with AVX2. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** Windows, and programs for ARM64 and macOS
 
 ## Why not plain Rattle?
@@ -119,11 +119,11 @@ A row counts as working only when a test in this repository uses it and passed i
 ## Do not take our word for it
 
 - **The same bytes, twice.** Two machines built the compiler that you download, both from the same earlier compiler, and it came out equal. No one outside the project has built it yet. [Both runs, and what they began with](https://guizo-lang.org/install/#before)
-- **None failed.** The compiler that you download passed all 4,517 of Rattle's own tests, in [a public run](../guizo/docs/TESTING.md#what-runs-when-someone-asks-for-the-original-tests). The checker passed all of its own too. That is a test and not a proof: no theorem covers the compiler, and [faults are known to be open](../guizo/docs/GUARANTEES.md#known-to-be-false).
+- **4,535 tests passed, and one failed.** The compiler that you download ran Rattle's own tests and ours in [a public run](../guizo/docs/TESTING.md#what-runs-when-someone-asks-for-the-original-tests). The one that failed shows a known difference from Rust, on tuples of 13 fields. The checker passed all of its own. That is a test and not a proof: no theorem covers the compiler, and [faults are known to be open](../guizo/docs/GUARANTEES.md#known-to-be-false).
 - **A first tool of its own.** [A program proved in Guizo](../guizo/programs/README.md) reads the paths of the tree and names those that Windows cannot check out. The other checks are still in Python.
 - **Every claim has a receipt.** [The status](../guizo/docs/STATUS.md) gives its evidence and a label, down to "unknown".
 
-Right now: [![guizo-checks](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.6](https://github.com/cfigueiroa/guizo/releases/tag/v0.1.0-alpha.6), of 26 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
+Right now: [![guizo-checks](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.7](https://github.com/cfigueiroa/guizo/releases/tag/v0.1.0-alpha.7), of 28 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
 
 ## Fair questions
 

@@ -213,7 +213,8 @@ def groups(root: Path = ROOT) -> list[Group]:
     """The programs in their groups. They have every program of the tree, and every mistake of the last run."""
     rows, numbers, listed = table(root), figures.values(root), []
     count = lambda name: int(numbers[name].replace(",", ""))  # noqa: E731
-    told = load(SITE / "programs.toml")["group"]
+    page = load(SITE / "programs.toml")
+    told = page["group"]
     named = [it for group in told for it in group["programs"]]
     if untold := {it.parent.parent.name for it in (root / "guizo/programs").glob("*/src/main.rt")} ^ set(named):
         raise Unfit(f"programs.toml and guizo/programs do not have the same programs: {sorted(untold)}")
@@ -223,7 +224,8 @@ def groups(root: Path = ROOT) -> list[Group]:
         own = tuple((names, *said) for names, said in rows.items() if set(names) <= set(group["programs"]))
         listed.append(Group(group["kind"], group["paper"], own, sum(map(count, group["compared"])), group["of"], count(group["refused"])))
     name, record = records.newest(root, "programs")
-    if (refused := sum(it.refused for it in listed)) != len(record["mistakes"]):
+    refused = sum(it.refused for it in listed) + sum(map(count, page["apart"]))
+    if refused != len(record["mistakes"]):
         raise Unfit(f"the programs of the site have {refused} mistakes, and {name} has {len(record['mistakes'])}")
     return listed
 
