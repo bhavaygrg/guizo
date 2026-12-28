@@ -120,7 +120,7 @@ mkdir -p "$source/.local"
 
 # ---- the three programs ---------------------------------------------------------------------------------
 engine=("wire=wire/src/lib.rt,core" "engine=src/lib.rt,core,std,wire")
-writers=("${engine[0]}" "images=writer/src/lib.rt,core,std,wire")
+writers=("${engine[@]}" "images=writer/src/lib.rt,core,std,wire")
 
 # refused_lines LOG: one line for each error, with the place that the compiler shows for it.
 refused_lines() {
