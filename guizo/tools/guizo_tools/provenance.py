@@ -129,7 +129,7 @@ def notice_of(path: str, text: Callable[[str], str], existed_at_base: Callable[[
     comparison. The program may be a symbolic link, which git keeps as the path that it leads to.
 
     The reports of the tests of the test runner stand one folder below the `check.sh` that compares them, so the notice
-    of a `report.txt` with neither a program nor a `check.sh` beside it stands in that one.
+    of a `report.txt` or a `locations.txt` with neither a program nor a `check.sh` beside it stands in that one.
 
     A project file of AnTT is JSON, which has no comments, and AnTT warns of a key that it does not know. So its notice
     stands in the `BUILD.bazel` beside it too.
@@ -151,7 +151,7 @@ def notice_of(path: str, text: Callable[[str], str], existed_at_base: Callable[[
     if end == ".txt" and not existed_at_base(program) and existed_at_base(check):
         program = check
     above = posixpath.join(posixpath.dirname(posixpath.dirname(path)), "check.sh")
-    if path.endswith("/report.txt") and not existed_at_base(program) and existed_at_base(above):
+    if path.endswith(("/report.txt", "/locations.txt")) and not existed_at_base(program) and existed_at_base(above):
         program = above
     if path.endswith(("/stdout", "/antt-project.json")):
         return text(posixpath.join(posixpath.dirname(path), "BUILD.bazel"))
