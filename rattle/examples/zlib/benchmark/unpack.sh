@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: see guizo/registry/policy/zlib-unpack.toml.
 
 # Checks each download, installs the tools in tools, and unpacks the rest in sources.
 set -euo pipefail
