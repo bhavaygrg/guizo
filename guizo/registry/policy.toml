@@ -1592,7 +1592,7 @@ paths = [
   "rattle/library/third_party/rust/std/src/process.rt",
 ]
 kind = "modified"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`."
 
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
@@ -1611,7 +1611,7 @@ paths = [
   "rattle/library/std/src/process/status.rt",
 ]
 kind = "added"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`."
 
 [[divergence]]
 paths = [
