@@ -92,7 +92,7 @@ It doesn't promise that it ends, or how fast it is. It may stop early if it runs
 | --- | --- | --- | --- |
 | `cat` | 32,768 bytes | 41 MB in 1,739 files | 13 MB |
 
-The times leave out building AnTT, which takes about 10 minutes more the first time.
+The times leave out building AnTT, which takes about 10 minutes more the first time. On a Mac, `verify.sh` builds AnTT without link-time optimization, because with it the build passes 8 GiB of memory. Rishi Jindal measured about 7 GiB and 3 minutes there, on an Apple Silicon Mac with 10 processors and 16 GB. A Mac can check these programs, but not run them.
 
 | Program | Machine | Checkers | Time | Memory |
 | --- | --- | --- | --- | --- |
