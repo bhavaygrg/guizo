@@ -1,0 +1,21 @@
+# Copyright 2026 Caio Figueirôa
+# SPDX-License-Identifier: Apache-2.0
+
+[[divergence]]
+paths = [
+  "rattle/library/core/BUILD.bazel",
+  "rattle/library/core/README.md",
+  "rattle/library/core/src/ptr.rt",
+]
+kind = "modified"
+reason = "By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."
+
+[[divergence]]
+paths = [
+  "rattle/library/core/src/ptr/unproved.rt",
+  "rattle/tests/dialect/volatile/BUILD.bazel",
+  "rattle/tests/dialect/volatile/expected.txt",
+  "rattle/tests/dialect/volatile/src/main.rs",
+]
+kind = "added"
+reason = "By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."

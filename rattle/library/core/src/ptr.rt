@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/volatile-accesses.toml.
 
 //! Raw pointers. A pointer owns nothing, so each contract says which memory it takes and gives back.
 
