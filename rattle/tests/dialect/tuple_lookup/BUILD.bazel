@@ -3,8 +3,11 @@
 
 load("//tests:defs.bzl", "program_test")
 
+# The expected output is that of rustc, and Rattle gives another. `manual` leaves out the programs, but not the
+# test that runs one in the interpreter.
 program_test(
     name = "tuple_lookup",
+    interpret = False,
     output = "expected.txt",
     tags = ["manual"],
     deps = ["//library/std"],
