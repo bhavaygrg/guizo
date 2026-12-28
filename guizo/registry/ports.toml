@@ -439,6 +439,23 @@ evidence = ["guizo/stack/README.md"]
 used_by = []
 
 [[port]]
+name = "docs"
+origin = "open-rattle"
+commit = "a0582d826dd6f805ca2345c12ac156852eceab3c"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/docs"]
+changes = "The folder src was taken. Each source starts with a note of where it came from, and has the bytes of the origin after it: guizo/stack/take.py writes the notes and compares every file. Its page was not taken."
+level = "PORTED"
+property = "Nothing is proved. Its own tests pass, built with the compiler of this project and built with rustc."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-28"
+compared = "2026-12-28"
+evidence = ["guizo/stack/README.md"]
+used_by = []
+
+[[port]]
 name = "regex_lite"
 origin = "regex"
 commit = "0c07fae444adf0802d84455e689f1143d2dd7790"

@@ -638,6 +638,17 @@ shows = "use std::simd::prelude::*;"
 
 [[feature]]
 area = "library"
+name = "Pages made from the doc comments of a crate"
+state = "works"
+origin = "docs"
+run = "stack"
+test = "docs::tests::public_items_are_listed_with_their_docs_and_declarations"
+file = "guizo/stack/docs/src/run.rs"
+shows = "pub fn generate(dir: &Path, out: &Path) -> Result<Vec<String>, String>"
+note = "A program and a library, as rustdoc is for Rust. It reads the text and compiles nothing. Fields, `pub use` and `/** */` comments are not read. Tested, not proved."
+
+[[feature]]
+area = "library"
 name = "What a terminal shows after a program wrote to it"
 state = "works"
 origin = "terminal"
