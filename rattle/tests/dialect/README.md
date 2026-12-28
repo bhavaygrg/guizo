@@ -1,5 +1,6 @@
 <!-- Modified by the Guizo project: corrections long-tuple-default, array-pattern-drops, derive-order,
-reference-paths, constant-values, function-any, older-editions and passed-over-impls of guizo/registry/corrections.toml. -->
+reference-paths, constant-values, function-any, older-editions and passed-over-impls of guizo/registry/corrections.toml,
+and see path-orders.toml and ref-mut-filter-map.toml of guizo/registry/policy. -->
 
 # The Rust dialect
 
@@ -206,7 +207,6 @@ Besides [what both dialects lack](../../docs/REFERENCE.md#what-is-missing), it r
 - **A constant of an enum or a struct as a pattern in a `const fn`.** Write the value out.
 - **A comparison of two types, if only later code shows one of them.** That operand gets the other's type, unless it is on the left of `==` or `!=` and the other is a list, text or a path. If a coercion, or a cast to `*const _` or `*mut _`, then makes it fit, it is accepted, and [can run another impl](#gotchas-in-lookup).
 - **An order whose right operand needs a coercion,** if the left one, or what it points to, is a pinned pointer or a type parameter, as in `&T < &&T`, or has an associated type or one that a bound or your impl orders against another. Your impl for two references also applies only once their types are known, literals included, and not under another bound on the left's, or on a type around it, like `Option<&T>`. If their targets can be compared, those are instead. A coercion inside that operand can be refused too, as in `["a"] < [&string]`, and so can `slice < string.as_ref()`.
-- **An order between two forms of a path,** such as a `&Path` and a `PathBuf`.
 - **A literal with no suffix for an operator's trait, if one side is a reference,** as in `x.add(1)` on a `&u64`. Write `1u64`, or use the operator.
 - **Some views as a path or as the system's text.** `Components` and a path's `Iter` have neither. A `Cow<OsStr>` and a `&mut` have only `AsRef<OsStr>`, and a `&dyn` of either trait can't be passed where that trait is a bound.
 - **A coercion of the argument of `eq`, `lt` or their like, by your impl for a reference.** The library's impl for two references fits too, so `(&&list).lt(&&other)` needs one `&` less on the right.
@@ -222,7 +222,6 @@ Besides [what both dialects lack](../../docs/REFERENCE.md#what-is-missing), it r
 - **A look-up in a set of `Rc<str>` by `&Rc::from("a")`.** Write `Rc::<str>::from`, or look up the `&str`.
 - **Naming some of a set's iterators,** such as `btree_set::Union` or `hash_set::ExtractIf`. Write `impl Iterator`. A `BTreeSet`'s `union` isn't a `FusedIterator` either.
 - **A struct whose bound names that struct,** as in `struct Node<P: Kind<Node<P>>>`, if the trait has an associated type. The struct holds the impl, which would hold the struct.
-- **`RefMut::filter_map`.**
 - **A `const` block that names one of its function's lifetimes,** or `Self` with one, as `const { Vec::<&'a u8>::new() }` does. Leave the type to be inferred.
 - **An associated type of one that another's bound fixes.** Under `type V: D<Un = char>`, a method's `<Self::Un as Unit>::Wide` stays unknown. Under `trait S: Base<I = char>` it is known, but the crate gets no proof if `I`'s bound has an associated type.
 - **A function pointer or a `dyn Fn` at fewer lifetimes than it binds,** as an `fn(&u8)` taken for an `fn(&'static u8)`. A function's name or a closure coerces to either.

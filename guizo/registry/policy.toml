@@ -221,7 +221,7 @@ reason = "Correction E291 of guizo/registry/corrections.toml: a module that may 
 [[divergence]]
 path = "antt/crates/antt/tests/cli_interface.rs"
 kind = "modified"
-reason = "Corrections E291, 143 and 276 of guizo/registry/corrections.toml: a test of each was added."
+reason = "Corrections E291, 143 and 276 of guizo/registry/corrections.toml: a test of each was added. Correction 1707-interface-record of guizo/registry/corrections.toml, from Open Rattle pull request 2177 by Yang Jing: Cover foreign JSON with record keys and replacement of generated records with mounts."
 
 [[divergence]]
 path = "antt/crates/antt-elab/tests/control_characters_in_names.rs"
@@ -266,7 +266,7 @@ reason = "Correction 1458 of guizo/registry/corrections.toml: its test was added
 [[divergence]]
 path = "antt/crates/antt-cli/src/lib.rs"
 kind = "modified"
-reason = "Correction 143 of guizo/registry/corrections.toml: `antt interface` writes over nothing but an interface and its record. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction 41 of guizo/registry/corrections.toml: a word that is no command is named when help is asked for it. Correction 276 of guizo/registry/corrections.toml: `antt interface` refuses a file with no name, and a folder. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for."
+reason = "Correction 143 of guizo/registry/corrections.toml: `antt interface` writes over nothing but an interface and its record. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction 41 of guizo/registry/corrections.toml: a word that is no command is named when help is asked for it. Correction 276 of guizo/registry/corrections.toml: `antt interface` refuses a file with no name, and a folder. Pull request 380 of this repository, by bayrameker: `antt report DIR` takes `--goals`, and then gives the goals of each module that was asked for. Correction 1707-interface-record of guizo/registry/corrections.toml, from Open Rattle pull request 2177 by Yang Jing: Require the record fields and their types before replacing an interface record."
 
 [[divergence]]
 path = "antt/crates/antt-refiner/src/call.rs"
@@ -1103,7 +1103,7 @@ reason = "Corrections contract-patterns, long-tuple-default, deref-move, builtin
 [[divergence]]
 path = "rattle/tests/dialect/README.md"
 kind = "modified"
-reason = "Corrections long-tuple-default, array-pattern-drops, derive-order and reference-paths of guizo/registry/corrections.toml: what the page says of them. Correction constant-values of guizo/registry/corrections.toml: what the page says of it. Correction function-any of guizo/registry/corrections.toml: what holds of such an id. Correction older-editions of guizo/registry/corrections.toml: what the page says of it. Correction passed-over-impls of guizo/registry/corrections.toml: what the page says of it. Pull request 340 of this repository, by JAOUADERRADI: a program says how rustc looks up a method on a tuple of 13 fields, where Rattle answers otherwise."
+reason = "Corrections long-tuple-default, array-pattern-drops, derive-order and reference-paths of guizo/registry/corrections.toml: what the page says of them. Correction constant-values of guizo/registry/corrections.toml: what the page says of it. Correction function-any of guizo/registry/corrections.toml: what holds of such an id. Correction older-editions of guizo/registry/corrections.toml: what the page says of it. Correction passed-over-impls of guizo/registry/corrections.toml: what the page says of it. Pull request 340 of this repository, by JAOUADERRADI: a program says how rustc looks up a method on a tuple of 13 fields, where Rattle answers otherwise. An order between two forms of a path, and `RefMut::filter_map`, both by zimkk, are off its list of what does not compile."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/proofs/Invariants.antt"
