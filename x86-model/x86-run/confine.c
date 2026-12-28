@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: pull request 333, by arry043.
+// Modified by the Guizo project: pull request 333, by arry043, and see guizo/registry/policy/x86-terminal.toml.
 // Limits the stand-in process with Landlock, and checks or rewrites its calls.
 #define _GNU_SOURCE
 #include "confine.h"

@@ -1960,7 +1960,7 @@ reason = "Correction E288 of guizo/registry/corrections.toml: a module that lies
 [[divergence]]
 path = "x86-model/x86-run/confine.c"
 kind = "modified"
-reason = "Pull request 333 of this repository, by arry043, who first proposed it upstream as pull request 180: x86-run takes an address of length zero as no address."
+reason = "Pull request 333 of this repository, by arry043, who first proposed it upstream as pull request 180: x86-run takes an address of length zero as no address. By AlxcBTW, of the Rattle Foundation, commits 89b76ca9bb684d63669807caae1110f71a5b3c25, 1e6c66bb002ce338e170ff84127e769990c15b42 and 8a1fa65cd052b08d84f570d8316b0ec3b7691678 there: a request that only a terminal understands is answered without asking Linux."
 
 [[divergence]]
 path = "antt/crates/antt-core/tests/core/honest.rs"
