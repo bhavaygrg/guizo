@@ -529,10 +529,14 @@ reason = "Correction derive-order of guizo/registry/corrections.toml: its tests.
 paths = [
   "rattle/compiler/syntax/expand/src/built_in/format.rt",
   "rattle/library/third_party/rust/core/src/macros.rt",
-  "rattle/library/third_party/rust/std/src/macros.rt",
 ]
 kind = "modified"
 reason = "Correction macro-names of guizo/registry/corrections.toml: the macros of the library bind the names that Rust's own bind, and borrow what only a format string names."
+
+[[divergence]]
+path = "rattle/library/third_party/rust/std/src/macros.rt"
+kind = "modified"
+reason = "Correction macro-names of guizo/registry/corrections.toml: the macros of the library bind the names that Rust's own bind, and borrow what only a format string names. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place."
 
 [[divergence]]
 paths = [
@@ -1596,7 +1600,7 @@ reason = "Correction process-command of guizo/registry/corrections.toml: a progr
 [[divergence]]
 path = "rattle/library/std/README.md"
 kind = "modified"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while. By AlxcBTW, of the Rattle Foundation, commit 9432ac9cdecda6036e9ea79b493c6e07794d539f: dbg! prints its place."
 
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
