@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 116 work, 16 work in part, and 19 are not there yet.
+This page has 151 things that you may look for in a language. 116 work, 17 work in part, and 18 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -201,10 +201,10 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **A web server**: partly<br>**Shown by:** [`server::tests::h2::a_get_gets_its_response_over_http2`](../../guizo/stack/server/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 and HTTP/2, without TLS. A function that panics ends the whole program. Tested, not proved.
 - **An HTTP client**: partly<br>**Shown by:** [`client::tests::the_client_talks_to_the_stack_server`](../../guizo/stack/client/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 only. There is no TLS, so an address that starts with https is refused. Tested, not proved.
 - **Typed queries, with a table as a struct**: partly<br>**Shown by:** [`orm::tests::suite::the_embedded_database_passes_the_suite`](../../guizo/stack/orm/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It works with the database in one file, and not with PostgreSQL. Tested, not proved.
+- **A client for PostgreSQL or Redis**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/redis/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Redis only, and without TLS. There is none for PostgreSQL. Tested, not proved.
 - **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui::tests::rendered_html_parses_back_to_the_same_tree`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. Nothing of it runs in the browser or draws on a screen. Tested, not proved.
 - **Encryption**: not yet<br>**Shown by:** [issue 21](https://github.com/guizo-lang/guizo/issues/21)
 - **A web framework**: not yet<br>**Shown by:** Nothing of it is in the tree
-- **A client for PostgreSQL or Redis**: not yet<br>**Shown by:** Nothing of it is in the tree
 
 ## Systems
 

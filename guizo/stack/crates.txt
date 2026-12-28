@@ -26,3 +26,5 @@ ui-primitives:ui_primitives:ui,datetime
 ui-charts:ui_charts:ui
 docs:docs:
 bindgen:bindgen:
+redis:redis:
+middleware:middleware:http,server,compress,no_panic

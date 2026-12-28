@@ -1549,8 +1549,11 @@ note = "It works with the database in one file, and not with PostgreSQL. Tested,
 [[feature]]
 area = "programs"
 name = "A client for PostgreSQL or Redis"
-state = "not yet"
-absent = ["guizo/stack/postgres", "guizo/stack/redis"]
+state = "partly"
+origin = "redis"
+file = "guizo/stack/redis/src/lib.rs"
+shows = "a blocking Redis client over a plain `TcpStream`"
+note = "Redis only, and without TLS. There is none for PostgreSQL. Tested, not proved."
 
 [[feature]]
 area = "programs"

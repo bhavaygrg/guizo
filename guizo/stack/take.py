@@ -38,7 +38,9 @@ LEFT_OUT = frozenset({"orm/src/backend/postgres.rs", "orm/src/tests/server.rs", 
                       # Of `client`: WebSocket, the pool of connections, cookies, and what tests TLS.
                       *(f"client/src/{it}.rs" for it in ("cookie", "pool", "websocket", "tests/client_auth", "tests/cookie",
                                                          "tests/pool", "tests/pooled_tls", "tests/secure", "tests/tls",
-                                                         "tests/websocket"))})
+                                                         "tests/websocket")),
+                      # Of `redis`: what tests TLS.
+                      "redis/src/tests/secure.rs"})
 # Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
 OWN = frozenset({"normalization", "regex-lite", "terminal", "watch"})
 # Before a test that needs a panic to be caught, or the words that the test program of `rustc` knows.
@@ -248,6 +250,91 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
              '        "http://example.com@evil.test/", // leakscan:allow email\n'),  # leakscan:allow email
             ('"http://example.com@evil.test/"] {\n',  # leakscan:allow email
              '"http://example.com@evil.test/"] { // leakscan:allow email\n'),  # leakscan:allow email
+        ],
+    ),
+    "redis/src/lib.rs": (
+        "this note was added, and TLS left out",
+        [
+            (("//! `redis`: a blocking", "pub mod error;\n"),
+             "//! `redis`: a blocking Redis client over a plain `TcpStream`.\n"
+             "//!\n"
+             "//! There is no TLS here, so everything crosses the network readable, the\n"
+             "//! password included, and anybody on the way can change it. Use it on this\n"
+             "//! machine or on a private network only, never across the internet.\n"
+             "//!\n"
+             "//! Owns: `Connection`, which connects, optionally signs in with `AUTH` and\n"
+             "//! picks a database with `SELECT`, sends commands as arrays of bulk strings,\n"
+             "//! and reads the replies with an incremental parser for RESP2 and RESP3\n"
+             "//! (after `HELLO 3`). Typed helpers cover `GET`, `SET` with expiry, `DEL`,\n"
+             "//! `INCR` and `EXPIRE`; `pipe` sends several commands in one write and reads\n"
+             "//! all the replies.\n"
+             "//!\n"
+             "//! What it decides is in the module without IO: `resp` parses what the server\n"
+             "//! sends and writes what we send, with limits on the nesting depth, the\n"
+             "//! element count, the bulk size, the line length and the total size of a\n"
+             "//! reply. What stays here is the socket and the deadlines.\n"
+             "//!\n"
+             "//! What it keeps, tested in `tests.rs`: the same reply whether bytes arrive\n"
+             "//! whole or one at a time; every length checked before it allocates; no panic\n"
+             "//! on what a server sends; a server error reply is returned as an error that\n"
+             "//! leaves the connection usable; a push message is read and dropped, never\n"
+             "//! taken for a reply; a reply of a type a typed helper does not expect is a\n"
+             "//! protocol error; a timeout or a protocol error makes the connection\n"
+             "//! unusable and every later call says `Error::Unusable`; one deadline covers\n"
+             "//! the whole reply, so a server that sends a byte now and then cannot hold the\n"
+             "//! caller.\n"
+             "\n"),
+            ("pub use x509::trust::Roots;\n", ""),
+            ("use std::sync::Arc;\n", ""),
+            ("use tls::client::{ClientConfig, ServerName};\nuse tls::stream::{ConnectError, TlsStream};\nuse x509::trust::RootVerifier;\n", ""),
+            (("    /// TLS, or none (plain text). See `Tls`.\n", "impl Config {\n    pub fn new("), "}\n\n"),
+            ("resp3: false, tls: None }", "resp3: false }"),
+            (("    /// Asks for TLS with the roots to trust", "}\n\nimpl std::fmt::Debug for Config"), ""),
+            ('            .field("tls", &self.tls)\n', ""),
+            ("    /// For connecting, the TLS handshake and the start-up commands (`HELLO`,\n    /// `AUTH`, `SELECT`) together.\n",
+             "    /// For connecting and the start-up commands (`HELLO`, `AUTH`, `SELECT`)\n    /// together.\n"),
+            (("/// The settings of the TLS client", "fn failure(e: io::Error)"), ""),
+            (("/// The most that ending a connection waits", "/// The transport and the parser"),
+             "/// The socket.\nenum Transport {\n    Plain(TcpStream),\n}\n\n"),
+            (("    /// What an `io::Error` of the transport means.", "    /// Writes all of `bytes`."),
+             "    /// What an `io::Error` of the socket means.\n    fn failed(&self, e: io::Error) -> Error {\n        failure(e)\n    }\n\n"),
+            (" (A TLS stream does the same with the\n    /// deadline it is given.)", ""),
+            (("        // Also for no bytes at all", "        while !bytes.is_empty() {"), ""),
+            ("                Transport::Tls(stream) => stream.write(slice),\n", ""),
+            (("        // A TLS stream may have taken bytes", "    /// Reads one whole reply value"), "        Ok(())\n    }\n\n"),
+            ("                Transport::Tls(stream) => {\n                    stream.set_deadline(Some(deadline));\n"
+             "                    stream.read(&mut chunk)\n                }\n", ""),
+            (("    /// Tells the server that no more comes", "    /// Reads the reply to one command, stopping"),
+             "    fn shut_down(&self) {\n        let Transport::Plain(socket) = &self.transport;\n"
+             "        let _ = socket.shutdown(Shutdown::Both);\n    }\n\n"),
+            ("    /// Connects, runs the TLS handshake (when `config.tls` is set), then sends\n", "    /// Connects, then sends\n"),
+            ("        let secure = config.tls.as_ref().map(|tls| secure_config(config, tls)).transpose()?;\n", ""),
+            (("        // TLS comes first and carries everything else", "        let mut conn = Connection {"),
+             "        let transport = Transport::Plain(stream);\n"),
+            ("            // Until it has signed in: a start-up that fails ends at once, with\n            // no wait past the deadline for a `close_notify`.\n",
+             "            // Until it has signed in.\n"),
+            ("        if !self.unusable {\n            self.wire.say_end();\n        }\n", ""),
+        ],
+    ),
+    "redis/src/error.rs": (
+        "this note was added, and the error of TLS left out",
+        [
+            (("    /// The secure channel failed", "    /// The server sent something"), ""),
+            ("            Error::Tls(e) => e.fmt(f),\n", ""),
+        ],
+    ),
+    "redis/src/tests.rs": (
+        "this note was added, and the tests of TLS left out",
+        [("mod secure;\n\n", "")],
+    ),
+    "middleware/src/tests.rs": (
+        "this note was added, the test that catches a panic left to `rustc`, and three hosts given reserved names",
+        [
+            # Nobody has an address at a name that is reserved for examples.
+            ('@evil.com"', '@evil.example"'),
+            ('"https://evil.com@', '"https://evil.example@'),
+            ('@a.com"', '@a.example"'),
+            ("#[test]\nfn layers_see_a_404_and_a_405_and_a_panic_skips_them(", ONLY_RUSTC + "#[test]\nfn layers_see_a_404_and_a_405_and_a_panic_skips_them("),
         ],
     ),
 }
