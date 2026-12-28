@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 149 things that you may look for in a language. 113 work, 17 work in part, and 19 are not there yet.
+This page has 151 things that you may look for in a language. 115 work, 17 work in part, and 19 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,7 +12,7 @@ This page has 149 things that you may look for in a language. 113 work, 17 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 113 that work, 83 came with Rattle, which Anthropic wrote, 11 were made here, and 19 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 115 that work, 83 came with Rattle, which Anthropic wrote, 11 were made here, and 21 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
@@ -20,9 +20,9 @@ Most of this is not our work. Of the 113 that work, 83 came with Rattle, which A
 |---|---|
 | [original-tests](https://github.com/cfigueiroa/guizo/actions/runs/52233933716) | Rattle's own tests, with the compiler that the site offers. [Record](../measurements/original-tests-run-52233933716.json) |
 | [antt-suite](https://github.com/cfigueiroa/guizo/actions/runs/52274148492) | The tests of AnTT, the checker. [Record](../measurements/antt-suite-run-52274148492.json) |
-| [programs](https://github.com/cfigueiroa/guizo/actions/runs/51729082800) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-51729082800.json) |
+| [programs](https://github.com/cfigueiroa/guizo/actions/runs/52268721631) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-52268721631.json) |
 | [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
-| [stack](https://github.com/cfigueiroa/guizo/actions/runs/52255155887) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52255155887.json) |
+| [stack](https://github.com/cfigueiroa/guizo/actions/runs/52281505350) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52281505350.json) |
 | [async](https://github.com/cfigueiroa/guizo/actions/runs/52208858147) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-52208858147.json) |
 | [cargo](https://github.com/cfigueiroa/guizo/actions/runs/51834811494) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-51834811494.json) |
 
@@ -93,6 +93,7 @@ Most of this is not our work. Of the 113 that work, 83 came with Rattle, which A
 - **Errors in a box, and getting them back**: works<br>**Shown by:** [`//tests/library/errors:downcasts_test`](../../rattle/tests/library/errors/downcasts.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Vectors of numbers, `std::simd`**: works<br>**Shown by:** [`//tests/library/simd:integers_test`](../../rattle/tests/library/simd/integers.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Pages made from the doc comments of a crate**: works<br>**Shown by:** [`docs::tests::public_items_are_listed_with_their_docs_and_declarations`](../../guizo/stack/docs/src/run.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>A program and a library, as rustdoc is for Rust. It reads the text and compiles nothing. Fields, `pub use` and `/** */` comments are not read. Tested, not proved.
+- **Declarations made from a C header**: works<br>**Shown by:** [`bindgen::tests::the_c_compiler_agrees_with_every_layout_and_constant`](../../guizo/stack/bindgen/src/run.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>As bindgen is for Rust. It asks a C compiler for the text of the header and for every size. What it cannot say is left out, with the reason. Tested, not proved.
 - **What a terminal shows after a program wrote to it**: works<br>**Shown by:** [`terminal::tests::recorded_screens_show_what_fleetmates_reads_from_them`](../../guizo/stack/terminal/src/lib.rs)<br>**From:** [vt100-rust](https://github.com/doy/vt100-rust)<br>A library to build with, and not part of `std`. It keeps the rows, the cursor and the colours, and does no IO. It does not wrap lines again at a new size. Tested, not proved.
 - **Regular expressions that give back their groups**: works<br>**Shown by:** [`regex_lite::tests::groups_are_found_by_their_names`](../../guizo/stack/regex-lite/src/string.rs)<br>**From:** [regex](https://github.com/rust-lang/regex)<br>A library to build with, and not part of `std`. A search takes time in the length of the pattern times that of the text. `(?i)`, `\d` and `\w` are those of ASCII. Tested, not proved.
 - **The normal forms of Unicode (NFC, NFD, NFKC, NFKD)**: works<br>**Shown by:** [`normalization::tests::each_character_of_the_file`](../../guizo/stack/normalization/src/lib.rs)<br>**From:** [unicode-normalization](https://github.com/unicode-rs/unicode-normalization)<br>A library to build with, and not part of `std`. It passes the whole test file of the Unicode Consortium. Tested, not proved.
@@ -183,6 +184,7 @@ Most of this is not our work. Of the 113 that work, 83 came with Rattle, which A
 
 - **JSON, read and written**: works<br>**Shown by:** [`message-tests`](../../guizo/programs/coilson/src/lib.rt)<br>**From:** [coilson](https://github.com/iluebbe/coilson)
 - **Regular expressions**: works<br>**Shown by:** [`pattern-tests`](../../guizo/programs/coilregex/src/regex.rt)<br>**From:** [coilregex](https://github.com/iluebbe/coilregex)
+- **Version numbers, read, written and compared**: works<br>**Shown by:** [`version-tests`](../../guizo/programs/versions/src/lib.rt)<br>**From:** [rattlelang](https://github.com/rattlelang/rattle)
 - **The wire format of Protocol Buffers**: works<br>**Shown by:** [`message-tests`](../../guizo/programs/coilproto/src/fixed.rt)<br>**From:** [coilproto](https://github.com/iluebbe/coilproto)<br>There is no compiler for `.proto` files.
 - **SHA-256**: works<br>**Shown by:** [`vectors`](../../guizo/programs/sha256/src/lib.rt)<br>**From:** [rattle-sha256](https://github.com/martinshane/rattle-sha256)<br>EXPERIMENTAL, and not for secrets.
 - **The binary format of the crate `postcard`**: works<br>**Shown by:** [`same-messages`](../../guizo/programs/postcard/src/lib.rt)<br>**From:** Guizo<br>The parts that our messages need.

@@ -129,7 +129,7 @@ classification = "EXPERIMENTAL"
 cryptographic = false
 ported = "2026-12-28"
 compared = "2026-12-28"
-evidence = ["guizo/programs/versions/README.md"]
+evidence = ["guizo/programs/versions/README.md", "guizo/measurements/programs-run-52268721631.json"]
 used_by = []
 
 [[port]]
@@ -452,6 +452,23 @@ classification = "EXPERIMENTAL"
 cryptographic = false
 ported = "2026-12-25"
 compared = "2026-12-25"
+evidence = ["guizo/stack/README.md"]
+used_by = []
+
+[[port]]
+name = "bindgen"
+origin = "open-rattle"
+commit = "a0582d826dd6f805ca2345c12ac156852eceab3c"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/bindgen"]
+changes = "The folder src was taken. Each source starts with a note of where it came from, and has the bytes of the origin after it: guizo/stack/take.py writes the notes and compares every file."
+level = "PORTED"
+property = "Nothing is proved. Its own tests pass, built with the compiler of this project and built with rustc, but for one that is written for rustc only."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-28"
+compared = "2026-12-28"
 evidence = ["guizo/stack/README.md"]
 used_by = []
 
