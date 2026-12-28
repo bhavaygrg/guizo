@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections R89, E307 and E281 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
+
 //! Fixities, `module _` blocks, functions, rulesets, data types, records and `mutual` blocks.
 
 use super::*;

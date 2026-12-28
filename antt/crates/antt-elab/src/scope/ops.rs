@@ -5,6 +5,8 @@
 // E302 of upstream's record; the correction is by manelsen, in Open Rattle). Correction E269 of
 // guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
+
 //! The operators in scope, and the resolution of an application sequence by them (spec §2.4).
 
 use super::means::Dotted;

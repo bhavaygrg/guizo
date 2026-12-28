@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
 
 //! Imported syntax (`crate::plugin`), and antt as the guest of another front end's text (`crate::session::entry`).
 

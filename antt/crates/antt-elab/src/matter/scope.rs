@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections R111 and E278 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
+
 //! `Scope`: what the scope checker finds. So far: most of what it finds at one leaf of a `use` line
 //! (`Scoper::import_item`); a dotted name of a term that leads into a module which has no such name; a dotted name that is all a module's path, that a module bars, before whose last dot nothing is in scope, or whose first name a declaration hides; a field that the file may not name; a name that is a row of the module's table already, whoever wants it again; and much of what it refuses of a declaration, a
 //! block, a fixity line, a pattern, a binder, a level, a dimension, a `do` block, a tactic's option, an `open` line or a name after `unfolding`, where the refusal leans on no path; a dotted name after `unfolding` or `unfold` that leads to what the file may not see, to what is no definition, or that is written like a member; and a name that nothing binds ([`NotInScope`]). And what the session finds, of this kind:

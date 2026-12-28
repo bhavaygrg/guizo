@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections E172, R111 and E281 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
+
 //! The glob, `use a.b.*` (docs/packaging.md §1.1): every name that the file may see of a module below its own.
 //!
 //! A glob makes the rows that a list of leaves would make, one for each row of the other module's table. What sets it apart is that it yields. A spelling that

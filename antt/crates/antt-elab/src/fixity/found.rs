@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
 
 //! What the operator parser finds, as data (`crate::matter::scope`; docs/elaborator/messages-as-data.md): one function for each refusal.
 //!

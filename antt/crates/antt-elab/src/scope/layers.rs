@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections E172 and later-name of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
+
 //! The scope's other name-binding layers — block frames, the pending members of the group being
 //! scoped, the imports — each read as a slice or by name and changed only through methods that
 //! take the operator index, so that no binding can enter or leave the scope without the index
