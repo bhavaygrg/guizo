@@ -24,3 +24,4 @@ orm:orm:db
 ui:ui:
 ui-primitives:ui_primitives:ui,datetime
 ui-charts:ui_charts:ui
+docs:docs:
