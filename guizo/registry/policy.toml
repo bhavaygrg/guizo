@@ -1945,7 +1945,7 @@ paths = [
   "rattle/examples/zlib/README.md",
 ]
 kind = "modified"
-reason = "Pull request 319 of this repository, by qiqing-77, who first proposed it upstream as pull request 121: the grammar of four READMEs is right."
+reason = "Pull request 319 of this repository, by qiqing-77, who first proposed it upstream as pull request 121: the grammar of four READMEs is right. The fork's own part: README.md links the course in guizo/learn."
 
 [[divergence]]
 paths = [
