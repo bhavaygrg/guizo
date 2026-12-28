@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: correction 1457 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: correction report-values of guizo/registry/corrections.toml.
 //! `grind` (spec §4.13, "`grind L`"), through the built binary, over the real libraries: what it proves, what it refutes, and what it says where it does neither.
 
 mod common;

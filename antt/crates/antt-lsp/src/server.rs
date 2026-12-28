@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections 79 and 110 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: corrections lsp-hover-format and lsp-file-scheme of guizo/registry/corrections.toml.
 //! The request loop and the open-document store.
 
 use crate::framing::{read_message, write_message};

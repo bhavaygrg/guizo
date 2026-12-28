@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: a tenth more or fewer steps is counted in whole numbers (guizo/changes/tenth-dearer.md).
 
 """Makes each clause of antt's accept fixtures a hole in turn, and compares two builds of antt on every such sketch.
 

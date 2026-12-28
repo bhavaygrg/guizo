@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections 45, 79 and 110 of guizo/registry/corrections.toml.
 
+// Modified by the Guizo project: corrections lsp-header-bound, lsp-hover-format and lsp-file-scheme of guizo/registry/corrections.toml.
 //! A scripted editor session against a stub front end: framing, the request loop, position
 //! and token encoding, and the protocol shapes the editor relies on.
 

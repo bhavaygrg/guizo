@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections 143, 1517, 41 and 276 of guizo/registry/corrections.toml. Require the record fields and their types before replacing an interface record.
 
+// Modified by the Guizo project: corrections colon-in-folder, records-folder, version-help and fmt-keeps-owner of guizo/registry/corrections.toml.
 //! `antt` — check a file of definitions, in the surface language (`.antt`, `antt-elab`) or the
 //! textual core format (`.core.antt`, `antt-text`; the extension alone decides), optionally
 //! print a definition's normal form or type. All kernel work runs on the kernel's large stack.

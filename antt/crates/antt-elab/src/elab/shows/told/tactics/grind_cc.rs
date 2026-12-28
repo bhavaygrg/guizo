@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction report-values of guizo/registry/corrections.toml.
 
 //! What `grind` and `cc` hand over, where what is said turns on how it prints.
 

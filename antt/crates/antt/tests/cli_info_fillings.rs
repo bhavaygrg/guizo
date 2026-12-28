@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction colon-in-folder of guizo/registry/corrections.toml.
 
 //! `antt info`'s fillings, and `antt tokens`, through the built binary (docs/tooling.md, "What antt filled in"): the two
 //! ways to ask, the text and the JSON, `--step-limit`, and the exit statuses. What is printed for

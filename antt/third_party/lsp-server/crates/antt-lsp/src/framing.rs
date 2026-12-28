@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-15
+// Modified by the Guizo project: correction lsp-header-bound of guizo/registry/corrections.toml.
 
 //! The base protocol's framing: `Content-Length: N\r\n\r\n` then N bytes of UTF-8 JSON.
 
