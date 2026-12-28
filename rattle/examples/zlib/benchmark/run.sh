@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project to keep the CPU model label in the C locale.
 
 # run.sh [WORK] fetches, builds and measures everything in the folder WORK. README.md lists the settings.
 set -euo pipefail
