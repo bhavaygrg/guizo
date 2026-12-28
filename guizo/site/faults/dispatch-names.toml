@@ -12,6 +12,7 @@ base = "The bootstrap pasted each line of work into a shell command, and took an
 guizo = "A line is handed over as one argument, and a crate name that is not an identifier is refused."
 credit = "The correction and its test are by coderabbitai[bot], in the Rattle Foundation."
 test = "A line with quotes and spaces arrives as it was, a killed run fails, and a bad crate name is refused. The workflow `bootstrap-dispatch` runs it."
+script = "rattle/reference/stage0/check-dispatch-test.sh"
 files = [
   "rattle/bootstrap/modules.sh",
   "rattle/reference/check.sh",

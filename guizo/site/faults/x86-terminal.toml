@@ -12,6 +12,7 @@ base = "A program on the model may not resize a terminal or stop its output. `x8
 guizo = "Such a request is answered without asking Linux."
 credit = "The three corrections and their test are by AlxcBTW, of the Rattle Foundation."
 test = "A thread swaps a descriptor between `/dev/null` and a terminal while the requests are made, and none may reach the terminal. The workflow `x86-run-terminal` compiles and runs it."
+script = "x86-model/x86-run/tests/confine_terminal.c"
 files = [
   "x86-model/x86-run/tests/confine_terminal.c",
 ]
