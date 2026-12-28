@@ -37,6 +37,9 @@ static int terminal_is_never_resized(void) {
     bad = r != -EPERM && r != -ENOTTY;
     r = answer(SYS_ioctl, (long[6]){SWAPPED, TCXONC, TCOOFF});
     bad |= r != -EPERM && r != -ENOTTY;
+    int discipline = 0;  // N_TTY, which Linux would take
+    r = answer(SYS_ioctl, (long[6]){SWAPPED, TIOCSETD, (long)&discipline});
+    bad |= r != -EPERM && r != -ENOTTY;
   }
   atomic_store_explicit(&stop_workers, 1, memory_order_relaxed);
   pthread_join(swapper, NULL);

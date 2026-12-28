@@ -414,7 +414,7 @@ static int disturbs_terminal(const long *a) {
 static const long terminal_only[] = {TIOCSCTTY, TIOCSWINSZ,     TCSBRKP,  TIOCSBRK,  TIOCCBRK,
                                      TIOCEXCL,  TIOCNXCL,       TIOCMBIS, TIOCMBIC,  TIOCMSET,
                                      TIOCPKT,   TIOCSTI,        KDSETMODE, KDSKBMODE, VT_ACTIVATE,
-                                     VT_DISALLOCATE, 0};
+                                     VT_DISALLOCATE, TIOCSETD, TIOCLINUX, 0};
 
 // So are these with these arguments: to stop output or input, and to send a break.
 static int stops_or_breaks(const long *a) {
