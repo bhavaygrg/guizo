@@ -27,15 +27,15 @@ class Table(unittest.TestCase):
         with mock.patch.object(releases, "packed", lambda root: found):
             return releases.section(ROOT)
 
-    def test_each_compiler_has_a_column_with_its_numbers(self) -> None:
+    def test_each_compiler_has_a_row_with_its_numbers(self) -> None:
         text = self.section(self.two())
-        self.assertIn("| What | `v0.1.0-alpha.1` | `v0.1.0-alpha.2` |\n|---|---|---|\n", text)
-        self.assertIn("| The archive, packed with zstd | 313,741,705 bytes | 313,746,548 bytes |", text)
-        self.assertIn("on Ubuntu 24.04, Debian 12, Fedora 43 and Ubuntu 22.04 | 7, 4, 6 and 6 seconds | 6, 5, 4 and 5 seconds |", text)
+        self.assertIn("| `v0.1.0-alpha.1` | 313,741,705 | 633,022,305 | 573,777,953 | 3,275,348 |\n", text)
+        self.assertIn("| `v0.1.0-alpha.2` | 604 | 23 | 6, 5, 4 and 5 | 2, 1, 1 and 1 | 29 |\n", text)
+        self.assertIn("on Ubuntu 24.04, Debian 12, Fedora 43 and Ubuntu 22.04, in this order", text)
         self.assertIn("`v0.1.0-alpha.1` on 2026-12-23 by [run 51411956814]", text)
 
     def test_a_command_that_a_compiler_did_not_have_is_said(self) -> None:
-        self.assertIn("in the same order | There was none | 2, 1, 1 and 1 seconds |", self.section(self.two()))
+        self.assertIn("| 7, 4, 6 and 6 | There was none | 32 |\n", self.section(self.two()))
 
     def test_a_command_that_one_system_left_out_is_an_error(self) -> None:
         found = self.two()

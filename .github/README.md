@@ -35,7 +35,7 @@ export PATH="$HOME/.guizo/bin:$PATH"
 guizo run --proved ~/.guizo/examples/installments 10000 3
 ```
 
-For Linux on x86-64, with AVX2: 315 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
+For Linux on x86-64, with AVX2: 316 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
 
 Rather check first? [Verify the signed statement of who made the archive](https://guizo-lang.org/install/#first) before anything runs.
 
@@ -119,11 +119,11 @@ A row counts as working only when a test in this repository uses it and passed i
 ## Do not take our word for it
 
 - **The same bytes, twice.** Two machines built the compiler that you download, both from the same earlier compiler, and it came out equal. No one outside the project has built it yet. [Both runs, and what they began with](https://guizo-lang.org/install/#before)
-- **None failed.** The compiler that you download passed all 4,517 of Rattle's own tests, in [a public run](../guizo/docs/TESTING.md#what-runs-when-someone-asks-for-the-original-tests). The checker passed all of its own too. That is a test and not a proof: no theorem covers the compiler, and [faults are known to be open](../guizo/docs/GUARANTEES.md#known-to-be-false).
+- **4,535 tests passed, and one failed.** The compiler that you download ran Rattle's own tests and ours in [a public run](../guizo/docs/TESTING.md#what-runs-when-someone-asks-for-the-original-tests). The one that failed shows a known difference from Rust, on tuples of 13 fields. The checker passed all of its own. That is a test and not a proof: no theorem covers the compiler, and [faults are known to be open](../guizo/docs/GUARANTEES.md#known-to-be-false).
 - **A first tool of its own.** [A program proved in Guizo](../guizo/programs/README.md) reads the paths of the tree and names those that Windows cannot check out. The other checks are still in Python.
 - **Every claim has a receipt.** [The status](../guizo/docs/STATUS.md) gives its evidence and a label, down to "unknown".
 
-Right now: [![guizo-checks](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.6](https://github.com/cfigueiroa/guizo/releases/tag/v0.1.0-alpha.6), of 26 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
+Right now: [![guizo-checks](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml/badge.svg?branch=main)](https://github.com/cfigueiroa/guizo/actions/workflows/guizo-checks.yml) The compiler to install is [v0.1.0-alpha.7](https://github.com/cfigueiroa/guizo/releases/tag/v0.1.0-alpha.7), of 28 December 2026. [What it can and cannot do](https://guizo-lang.org/install/), and [what changed since](https://guizo-lang.org/changelog/).
 
 ## Fair questions
 

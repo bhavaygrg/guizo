@@ -5,7 +5,7 @@
 
 They are read from the records of the runs of the workflow `toolchain`, up to the one that guizo/toolchain/released.toml
 names. `python3 guizo/tools/run.py refresh` writes them between two marks of the page, and `docs-check` finds a page
-that fell behind. So a release adds its column without an edit by hand.
+that fell behind. So a release adds its rows without an edit by hand, and the tables grow down, where a page has room.
 """
 
 from __future__ import annotations
@@ -31,12 +31,12 @@ def packed(root: Path) -> list[tuple[str, dict]]:
 
 def _file(record: dict, name: str) -> str:
     [size] = [it["bytes"] for it in record["files"] if it["file"] == name]
-    return f"{size:,} bytes"
+    return f"{size:,}"
 
 
 def _step(record: dict, name: str) -> str:
     [seconds] = [it["seconds"] for it in record["steps"] if it["step"] == name]
-    return f"{seconds:,} seconds"
+    return f"{seconds:,}"
 
 
 def _tried(record: dict, name: str) -> str:
@@ -46,7 +46,7 @@ def _tried(record: dict, name: str) -> str:
         return "There was none"
     if len(found) != len(record["tried"]):
         raise ValueError(f"{record['build_info']['version']}: {name} was not tried on every system")
-    return f"{_listed([str(it) for it in found])} seconds"
+    return _listed([str(it) for it in found])
 
 
 def _systems(record: dict) -> str:
@@ -66,24 +66,33 @@ def section(root: Path) -> str:
     every = [it for _, it in found]
     if len({_systems(it) for it in every}) != 1:
         raise ValueError("the compilers were not all tried on the same systems, in the same order")
-    rows = [
-        ("What", [f"`{it['build_info']['version']}`" for it in every]),
-        ("The archive, packed with zstd", [_file(it, "guizo-x86_64-linux.tar.zst") for it in every]),
-        ("The same, packed with gzip", [_file(it, "guizo-x86_64-linux.tar.gz") for it in every]),
-        ("The recorded proofs, which only a checkout needs", [_file(it, "guizo-recorded-proofs.tar.gz") for it in every]),
-        ("Installed", [f"{it['installed_kib']:,} KiB" for it in every]),
-        ("Proving the logic, the nine crates of the library and one small program", [_step(it, "proofs") for it in every]),
-        ("Compiling the library", [_step(it, "library") for it in every]),
-        (f"`guizo prove` of the example that splits a price, on {_systems(every[0])}", [_tried(it, "prove") for it in every]),
-        ("`guizo check` of it, in the same order", [_tried(it, "check") for it in every]),
-        ("The first proof in a new checkout, with Bazel and the recorded proofs", [_step(it, "checkout") for it in every]),
-    ]
-    head, *lines = (f"| {name} | {' | '.join(cells)} |" for name, cells in rows)
-    table = "\n".join([head, "|---" * (len(every) + 1) + "|", *lines])
-    return (
-        "Each pre-release was packed on a hosted machine with 4 logical processors, and tried there and in three containers on"
-        f" others (MEASURED, one run of each): {_listed(runs)}. One sample of each does not show that one is faster than another.\n\n{table}\n"
-    )
+    sizes = _table(
+        ["Version", "Packed with zstd, bytes", "Packed with gzip, bytes", "Recorded proofs, bytes", "Installed, KiB"],
+        [[_file(it, "guizo-x86_64-linux.tar.zst"), _file(it, "guizo-x86_64-linux.tar.gz"), _file(it, "guizo-recorded-proofs.tar.gz"),
+          f"{it['installed_kib']:,}"] for it in every], every)
+    times = _table(
+        ["Version", "The proofs", "The library", "`guizo prove`", "`guizo check`", "A new checkout"],
+        [[_step(it, "proofs"), _step(it, "library"), _tried(it, "prove"), _tried(it, "check"), _step(it, "checkout")] for it in every], every)
+    return f"""\
+Each pre-release was packed on a hosted machine with 4 logical processors, and tried there and in three containers on others (MEASURED, one run of each): {_listed(runs)}. One sample of each does not show that one is faster than another.
+
+{sizes}
+Only a checkout needs the recorded proofs.
+
+These are the seconds that each part took:
+
+{times}
+- **The proofs** are those of the logic, of the nine crates of the library and of one small program.
+- **The library** was compiled.
+- **`guizo prove`** and **`guizo check`** ran on the example that splits a price, on {_systems(every[0])}, in this order.
+- **A new checkout** made its first proof, with Bazel and the recorded proofs.
+"""
+
+
+def _table(heads: list[str], cells: list[list[str]], every: list[dict]) -> str:
+    """A table with a row for each compiler, the first one first."""
+    rows = [heads, ["---"] + ["---:"] * (len(heads) - 1), *([f"`{it['build_info']['version']}`", *row] for it, row in zip(every, cells))]
+    return "".join(f"| {' | '.join(row)} |\n" for row in rows)
 
 
 def page(root: Path, text: str) -> str:
