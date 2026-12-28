@@ -92,6 +92,11 @@ the folder pack
   From rattlelang/rattle (https://github.com/rattlelang/rattle), a modified version of Rattle, under Apache-2.0,
   Copyright 2026 Rattle contributors. Rishi Jindal wrote them. Each file that the fork changed says so.
 
+guizo/repairs
+  From rattlelang/rattle (https://github.com/rattlelang/rattle), a modified version of Rattle, under Apache-2.0,
+  Copyright 2026 Rattle contributors: rattle/tests/repairs without its results, at commit
+  d9a6d6a6fd0828d3061e7abaffefdbf39d416b29. Rishi Jindal wrote it. Each file that the fork changed says so.
+
 The corrections that the fork takes into files of Rattle were written by other people. The files
 guizo/registry/policy.toml and guizo/docs/DIVERGENCES.md name the author and the source of each.
 
