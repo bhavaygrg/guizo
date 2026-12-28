@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: corrections borrowed-constants, pointer-casts and own-nth of
+// Modified by the Guizo project: corrections borrowed-constants, pointer-casts, own-nth and tried-never of
 // guizo/registry/corrections.toml.
 
 //! What waits until the whole body has been seen.

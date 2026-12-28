@@ -1,5 +1,5 @@
 <!-- Modified by the Guizo project: corrections long-tuple-default, array-pattern-drops, derive-order,
-reference-paths, constant-values, function-any, older-editions and passed-over-impls of guizo/registry/corrections.toml,
+reference-paths, constant-values, function-any, older-editions, passed-over-impls and unpinned-lookup of guizo/registry/corrections.toml,
 and see path-orders.toml and ref-mut-filter-map.toml of guizo/registry/policy. -->
 
 # The Rust dialect
