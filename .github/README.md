@@ -7,12 +7,19 @@
 </picture></a>
 </p>
 
-**Guizo is a language close to Rust in which a program carries its own proof, checked from the compiler's intermediate form down to a model of the machine code** ([what is trusted](../guizo/docs/TRUSTED_COMPUTING_BASE.md)). It is an independent fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic published as a research preview and does not maintain. Guizo does: [every fault that it corrected](https://guizo-lang.org/faults/) has a test, and the compiler installs with one command.
+**Guizo is a language close to Rust in which a program carries its own proof.** The proof is checked from the compiler's intermediate form down to a model of the machine code ([what is trusted](../guizo/docs/TRUSTED_COMPUTING_BASE.md)).
+
+It is an independent, unofficial fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic published as a research preview and does not maintain. Here, faults get corrected: [each correction](https://guizo-lang.org/faults/) has a test that fails without it. The compiler installs with one command.
+
+Experimental and not audited. Not affiliated with Anthropic. AI agents wrote most of what the fork added.
 
 <p>
 <a href="https://guizo-lang.org/#statement"><picture><source media="(prefers-color-scheme: dark)" srcset="try-dark.svg"><img src="try.svg" height="42" alt="Try it in your browser"></picture></a>
 <a href="#prove-a-program-in-seconds"><picture><source media="(prefers-color-scheme: dark)" srcset="install-dark.svg"><img src="install.svg" height="42" alt="Install it"></picture></a>
+<a href="#your-first-pull-request"><picture><source media="(prefers-color-scheme: dark)" srcset="contribute-dark.svg"><img src="contribute.svg" height="42" alt="Send your first pull request"></picture></a>
 </p>
+
+<sub>Want to follow it? **Star** the repository to find it again, or choose **Watch, Custom, Releases** to hear only of new versions.</sub>
 
 ## A false statement walks into two checkers
 
@@ -115,6 +122,21 @@ A row counts as working only when a test in this repository uses it and passed i
 | **The next fault that you find** | ["Not maintained and not accepting contributions"](../README.md) | [It is read](../SECURITY.md), then corrected or listed as open |
 
 [Every correction](https://guizo-lang.org/faults/) has a test that fails without it, and the name of who wrote it. By Rattle's own record, some of the faults let a false statement pass.
+
+## Which fork is for you?
+
+Several people continue Rattle, and the forks share work. This is what the page of each project said on 28 December 2026. Tell us if a line is wrong.
+
+| | Guizo | [Open Rattle](https://github.com/openrattleorg/rattle) | [Rattle Foundation](https://github.com/rattle-foundation/rattle) |
+|---|---|---|---|
+| **In a few words** | Corrects faults one at a time, and keeps the evidence | The open community fork, with front end and UI, for many platforms | A continuation with the core first |
+| **The compiler** | Linux on x86-64, with one command | Linux on x86-64, built from source | Linux on x86-64, with one command. For Windows, a preview that does not prove yet |
+| **Check the download** | SHA-256, and [a signed statement](https://guizo-lang.org/install/#first) of the run that made it | There is no release to download | SHA-256 |
+| **On a Mac** | The proof checker, [built from source](../guizo/docs/ANTT_ON_A_MAC.md) | The proof checker, built from source | The proof checker, from Homebrew |
+| **In a browser** | [Two proof checkers](https://guizo-lang.org/check/), which run in the page | A page of recorded examples | [A playground](https://rattleplayground.dev) by an independent author, which proves and runs programs |
+| **Choose it if** | You want to see what was wrong, and the test that shows it | You want to build with a large community, or work on UI | You want Homebrew, Docker or Windows |
+
+None of them is affiliated with Anthropic. Most corrections in Guizo were written first by other people, many of them in other forks, and [each one is named](https://guizo-lang.org/faults/).
 
 ## Do not take our word for it
 

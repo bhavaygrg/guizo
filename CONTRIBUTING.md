@@ -47,6 +47,8 @@ Never proved anything? Take [an everyday program](https://github.com/guizo-lang/
 
    The push does not take the password of your account. If it asks for one, sign in first with [`gh auth login`](https://cli.github.com/).
 
+To hear of each version, choose **Watch, Custom, Releases** on the page of the repository. A star helps other people find it. Neither is asked of you.
+
 ## Good places to help
 
 | You know | What there is to do | Do you need the compiler? |

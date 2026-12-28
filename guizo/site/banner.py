@@ -8,11 +8,11 @@ Each comes for the light page and for the dark one:
 - `banner.svg`: the cover, with the cascavel. Its rattle shakes for a second now and then.
 - `verdicts.svg`: one false statement, and what the two checkers say of it.
 - `tail.svg`: how many faults were corrected, and the rattle that counts them.
-- `try.svg` and `install.svg`: two links, cut as blocks.
+- `try.svg`, `install.svg` and `contribute.svg`: three links, cut as blocks.
 
 The animal comes from woodcut.py, with one segment on its rattle for every five faults that are corrected. So
 the first three change when a correction comes in. The page takes them from the site, which prints all of them with
-each build, and no change has to bring them. The two links say nothing that changes, and stand beside the page, where
+each build, and no change has to bring them. The three links say nothing that changes, and stand beside the page, where
 `python3 guizo/tools/run.py refresh` writes them.
 
 A picture that a page shows with `<img>` loads no font and takes no colour from the page. So the words are
@@ -227,6 +227,7 @@ def pictures() -> dict[str, str]:
             "tail": tail(count, colours),
             "try": button("Try it in your browser", colours),
             "install": button("Install it", colours),
+            "contribute": button("Send your first pull request", colours),
         }
         found |= {f"{name}{theme}.svg": picture_ for name, picture_ in drawn.items()}
     return found

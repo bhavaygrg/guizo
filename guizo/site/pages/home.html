@@ -1,6 +1,6 @@
 <!--
 title: Guizo, a language whose programs carry proofs
-description: An independent fork of Rattle. It takes the base as it was published, corrects its faults one at a time, and keeps the evidence for each one. {{Count}} faults corrected so far.
+description: A Rust-like language whose programs carry proofs. In your browser, one checker accepts that 5 equals 4 and another refuses it. Independent, experimental fork of Rattle, not affiliated with Anthropic.
 paper: yellow
 script: home.js copy.js demos.js
 -->
@@ -15,6 +15,7 @@ script: home.js copy.js demos.js
 <div class="given" data-start="terminal"><pre class="code" id="for-terminal" tabindex="0" role="group" aria-label="What to run in a terminal">{{install_command}}</pre> <button class="plain" type="button" data-copy="for-terminal" hidden>Copy</button></div>
 </div>
 <p class="acts"><a class="act" href="#statement">See what happens</a> <a class="plain" href="#mistakes">Find the mistake</a></p>
+<p>Or write a small program in plain Rust, in your browser: <a href="{{forge}}/blob/main/guizo/everyday/README.md">your first pull request</a>.</p>
 </div>
 <div class="snake" id="snake">{{snake}}</div>
 </div>
@@ -48,6 +49,7 @@ script: home.js copy.js demos.js
 <div class="why">
 <p>The base tells operators apart by their spelling, and it spells the keyword <code>package</code> and a block named <code>«package»</code> the same way. It read the second plus sign as the first one, proved that 5 equals 5, and accepted the statement as it was written.</p>
 <p>The record of the base lists this fault as E302, and it stands open there. The correction is by manelsen, of Open Rattle. <a href="faults/#two-plus-signs">How it was corrected</a></p>
+<p>Seen enough to be curious? <a href="{{forge}}">The code is on GitHub</a>.</p>
 </div>
 </section>
 
