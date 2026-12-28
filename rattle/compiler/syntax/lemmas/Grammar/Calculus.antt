@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by the Guizo project: correction 321 of guizo/registry/corrections.toml.
 
 -- Weakest preconditions for the parser's steps, under the steps' own names.
 pub mod Single

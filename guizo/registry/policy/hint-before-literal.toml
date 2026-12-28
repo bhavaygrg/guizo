@@ -3,7 +3,6 @@
 
 [[divergence]]
 paths = [
-  "rattle/compiler/syntax/src/parser/hints.rt",
   "rattle/compiler/syntax/src/parser/item_text.rt",
   "rattle/compiler/syntax/src/parser/items.rt",
   "rattle/compiler/syntax/src/parser/types.rt",
@@ -12,16 +11,33 @@ kind = "modified"
 reason = "Correction hint-before-literal of guizo/registry/corrections.toml: a hint can stand before a literal, and three misplaced forms get an error of their own."
 
 [[divergence]]
+path = "rattle/compiler/syntax/src/parser/hints.rt"
+kind = "modified"
+reason = "Correction hint-before-literal of guizo/registry/corrections.toml: a hint can stand before a literal, and three misplaced forms get an error of their own. Correction 321 of guizo/registry/corrections.toml: a block that holds only inner hints parses, and its grammar and proofs say so."
+
+[[divergence]]
 paths = [
-  "rattle/compiler/syntax/lemmas/Hints.antt",
   "rattle/compiler/syntax/specs/Grammar/Types.antt",
-  "rattle/compiler/syntax/specs/Hints.antt",
   "rattle/compiler/syntax/specs/Internal/Tests.antt",
   "rattle/compiler/syntax/specs/ItemText.antt",
-  "rattle/third_party/rust/compiler/syntax/specs/Grammar/Expressions.antt",
 ]
 kind = "modified"
 reason = "Correction hint-before-literal of guizo/registry/corrections.toml: the grammar says the same."
+
+[[divergence]]
+path = "rattle/third_party/rust/compiler/syntax/specs/Grammar/Expressions.antt"
+kind = "modified"
+reason = "Correction hint-before-literal of guizo/registry/corrections.toml: the grammar says the same. Correction 321 of guizo/registry/corrections.toml: a block that holds only inner hints parses, and its grammar and proofs say so."
+
+[[divergence]]
+path = "rattle/compiler/syntax/specs/Hints.antt"
+kind = "modified"
+reason = "Correction hint-before-literal of guizo/registry/corrections.toml: the grammar says the same. Correction 321 of guizo/registry/corrections.toml: a block that holds only inner hints parses, and its grammar and proofs say so."
+
+[[divergence]]
+path = "rattle/compiler/syntax/lemmas/Hints.antt"
+kind = "modified"
+reason = "Correction hint-before-literal of guizo/registry/corrections.toml: the grammar says the same. Correction 321 of guizo/registry/corrections.toml: a block that holds only inner hints parses, and its grammar and proofs say so."
 
 [[divergence]]
 paths = [
