@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/lent-arrays.toml.
 
 //! Parts of a slice, as arrays. To see what the slice gets back, show that the array still has length `N`.
 
