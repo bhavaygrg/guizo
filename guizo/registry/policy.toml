@@ -1569,10 +1569,14 @@ reason = "Pull request 208 of this repository, by JehadurRE, who first proposed 
 paths = [
   "rattle/bootstrap.sh",
   "rattle/bootstrap/for-musl.sh",
-  "rattle/bootstrap/steps.sh",
 ]
 kind = "modified"
 reason = "Pull request 205 of this repository, by 4lxn, who first proposed it upstream as pull request 252: the checker comes out with the same bytes from any folder, and a script builds it alone."
+
+[[divergence]]
+path = "rattle/bootstrap/steps.sh"
+kind = "modified"
+reason = "Pull request 205 of this repository, by 4lxn, who first proposed it upstream as pull request 252: the checker comes out with the same bytes from any folder, and a script builds it alone. By Rishi Jindal, in rattlelang/rattle (https://github.com/rattlelang/rattle), commit 54041d9d8f654cbb431f530be6b6e196e6bf11a7, patch id df2344a6269fe8c27fdbc6e5656bf7693d3ae6d7 (git patch-id --stable): a failed job stops the bootstrap, whatever `wait` reports."
 
 [[divergence]]
 path = "antt/README.md"
@@ -1883,7 +1887,7 @@ paths = [
   "rattle/bootstrap/recheck/written.sh",
 ]
 kind = "added"
-reason = "The check of a downloaded program against a promise that the reader chooses, with its page and its tests, by Rishi Jindal in rattlelang/rattle (https://github.com/rattlelang/rattle), taken by record 0012: commit 3f475134dd99b3718d1fd017b50cc9f86ccdce8e, patch id ffe84796993a0c5ae2210fbd5cd5da324c23849e (git patch-id --stable). The fork added the section In Guizo to the page. The other files are as their author wrote them."
+reason = "The check of a downloaded program against a promise that the reader chooses, with its page and its tests, by Rishi Jindal in rattlelang/rattle (https://github.com/rattlelang/rattle), taken by record 0012: commit 3f475134dd99b3718d1fd017b50cc9f86ccdce8e, patch id ffe84796993a0c5ae2210fbd5cd5da324c23849e (git patch-id --stable). The fork added the section In Guizo to the page. The other files are as their author wrote them, also in four later commits of his: dd8ccbe5b808dab9a3d9e295baee66e756e0cb23 (Bash 5 is looked for before AnTT is built), 220baae9aad650582214683d11b2b0c266fbf5bd (a Mac builds AnTT without link-time optimization), 6b069cef3ce5194092eb5e608821861885ddc91f (no file of a download runs during its check) and 3b466f8f190c00f1b50c3d87dacbca591071aca4 (a test of a wrong definition). What the page says of a Mac is in the words of the fork."
 
 [[divergence]]
 path = "rattle/compiler/backend/refinement/x86/tests/src/lib.rt"
