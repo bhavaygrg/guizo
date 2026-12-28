@@ -222,6 +222,35 @@ class Runs(Folder):
         self.kept |= {"stack-run-6.json": {"passed": ["json", "csv"]}, "stack-run-7.json": {"passed": ["json"]}}
         self.assertEqual(self.read()["stack"], features.Run("stack-run-7.json", "https://example.org/stack-run-7.json", frozenset({"json"})))
 
+    def test_the_linux_arm64_checker(self) -> None:
+        names = [
+            "build (linux)",
+            "tests (linux, elaborator)",
+            "tests (linux, incremental)",
+            "tests (linux, command-1)",
+            "tests (linux, command-2)",
+            "tests (linux, rest)",
+        ]
+        run = {"url": "https://example.org/arm64", "conclusion": "success", "workflowName": "antt-arm64"}
+        jobs = [{"name": name, "conclusion": "success", "labels": ["ubuntu-24.04-arm"]} for name in names]
+        self.kept["antt-arm64-run-6.json"] = {"run": run, "jobs": jobs}
+        self.assertEqual(self.read()["antt-arm64"].tests, set(names))
+
+        rest = jobs[-1]
+        for incomplete in (jobs[:-1], [*jobs[:-1], {**rest, "conclusion": "failure"}],
+                           [*jobs[:-1], {**rest, "labels": ["macos-latest"]}],
+                           [*jobs[:-1], {**rest, "labels": ["ubuntu-24.04"]}]):
+            with self.subTest(jobs=incomplete):
+                self.kept["antt-arm64-run-6.json"] = {"run": run, "jobs": incomplete}
+                with self.assertRaisesRegex(ValueError, r"missing a passing job: tests \(linux, rest\)"):
+                    self.read()
+
+        for wrong_run in ({**run, "conclusion": "failure"}, {**run, "workflowName": "antt-suite"}):
+            with self.subTest(run=wrong_run):
+                self.kept["antt-arm64-run-6.json"] = {"run": wrong_run, "jobs": jobs}
+                with self.assertRaisesRegex(ValueError, "expected a successful antt-arm64 run"):
+                    self.read()
+
     def test_a_test_of_the_checker_failed(self) -> None:
         self.kept["antt-suite-run-3.json"]["suites"]["fork"]["failed"] = 1
         with self.assertRaisesRegex(ValueError, "a test of the checker failed"):

@@ -33,6 +33,7 @@ OWN = "guizo/"
 RUNS = {
     "original-tests": "Rattle's own tests, with the compiler that the site offers",
     "antt-suite": "The tests of AnTT, the checker",
+    "antt-arm64": "AnTT built and tested on Linux on ARM64",
     "programs": "The programs of `guizo/programs`, proved and compared with others",
     "toolchain": "The compiler, installed and used as its page says",
     "stack": "The libraries of `guizo/stack`, tested and not proved",
@@ -41,6 +42,14 @@ RUNS = {
 }
 # Those whose record has a plain list, `passed`, with the names of what passed. A row can name one once it has a record.
 LISTED = ("stack", "async", "cargo")
+ARM64_JOBS = (
+    "build (linux)",
+    "tests (linux, elaborator)",
+    "tests (linux, incremental)",
+    "tests (linux, command-1)",
+    "tests (linux, command-2)",
+    "tests (linux, rest)",
+)
 AREA = ("id", "name", "there", "missing")
 NEEDED = ("area", "name", "state")
 TEXTS = ("origin", "run", "test", "file", "shows", "note")
@@ -92,6 +101,21 @@ def runs(root: Path) -> dict[str, Run]:
     if record["suites"]["fork"]["failed"] or record["suites"]["fork"]["exit_status"]:
         raise ValueError(f"{name}: a test of the checker failed")
     found["antt-suite"] = run(name, record, None)
+    arm64 = next(records.of_the_kind(root, "antt-arm64"), None)
+    if arm64 is not None:
+        name, record = arm64
+        summary = record.get("run")
+        if not isinstance(summary, dict) or summary.get("workflowName") != "antt-arm64" or summary.get("conclusion") != "success":
+            raise ValueError(f"{name}: expected a successful antt-arm64 run")
+        jobs = record.get("jobs")
+        if not isinstance(jobs, list):
+            raise ValueError(f"{name}: missing the jobs of the antt-arm64 run")
+        passed = {job["name"] for job in jobs if isinstance(job, dict) and job.get("name") in ARM64_JOBS
+                  and job.get("conclusion") == "success" and job.get("labels") == ["ubuntu-24.04-arm"]}
+        missing = set(ARM64_JOBS) - passed
+        if missing:
+            raise ValueError(f"{name}: missing a passing job: {', '.join(sorted(missing))}")
+        found["antt-arm64"] = run(name, record, passed)
     name, record = records.newest(root, "programs")
     found["programs"] = run(name, record, (it["step"] for it in record["steps"] if it["exit_status"] == 0))
     record = records.released(root)

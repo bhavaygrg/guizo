@@ -1579,11 +1579,13 @@ note = "The record of the run names the systems that it was tried on."
 [[feature]]
 area = "systems"
 name = "AnTT, the checker, on Linux on ARM64"
-state = "partly"
+state = "works"
 origin = "guizo"
-file = "guizo/docs/TESTING.md"
-shows = "340 programs of tests, 9,843 tests passed, none failed"
-note = "The checker builds there, checks its library, and passes all of its tests. The compiler does not go there."
+run = "antt-arm64"
+test = "build (linux)"
+file = "guizo/ci/antt-smoke.sh"
+shows = 'echo "smoke: ok"'
+note = "The recorded run built Rattle's checker, checked its library, refused a false statement and passed all five test jobs on Linux on ARM64."
 
 [[feature]]
 area = "systems"

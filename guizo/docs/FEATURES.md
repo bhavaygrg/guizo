@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 115 work, 17 work in part, and 19 are not there yet.
+This page has 151 things that you may look for in a language. 116 work, 16 work in part, and 19 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,14 +12,15 @@ This page has 151 things that you may look for in a language. 115 work, 17 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 115 that work, 83 came with Rattle, which Anthropic wrote, 11 were made here, and 21 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 116 that work, 83 came with Rattle, which Anthropic wrote, 12 were made here, and 21 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
 | Run | What it is |
 |---|---|
 | [original-tests](https://github.com/cfigueiroa/guizo/actions/runs/52233933716) | Rattle's own tests, with the compiler that the site offers. [Record](../measurements/original-tests-run-52233933716.json) |
-| [antt-suite](https://github.com/guizo-lang/guizo/actions/runs/52316906531) | The tests of AnTT, the checker. [Record](../measurements/antt-suite-run-52316906531.json) |
+| [antt-suite](https://github.com/cfigueiroa/guizo/actions/runs/52274148492) | The tests of AnTT, the checker. [Record](../measurements/antt-suite-run-52274148492.json) |
+| [antt-arm64](https://github.com/guizo-lang/guizo/actions/runs/52233003638) | AnTT built and tested on Linux on ARM64. [Record](../measurements/antt-arm64-run-52233003638.json) |
 | [programs](https://github.com/cfigueiroa/guizo/actions/runs/52268721631) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-52268721631.json) |
 | [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
 | [stack](https://github.com/cfigueiroa/guizo/actions/runs/52281505350) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52281505350.json) |
@@ -208,7 +209,7 @@ Most of this is not our work. Of the 115 that work, 83 came with Rattle, which A
 ## Systems
 
 - **Programs for Linux on x86-64**: works<br>**Shown by:** [`run-proved-crate`](../../guizo/toolchain/try.sh)<br>**From:** Guizo<br>The record of the run names the systems that it was tried on.
-- **AnTT, the checker, on Linux on ARM64**: partly<br>**Shown by:** [TESTING.md](../../guizo/docs/TESTING.md)<br>**From:** Guizo<br>The checker builds there, checks its library, and passes all of its tests. The compiler does not go there.
+- **AnTT, the checker, on Linux on ARM64**: works<br>**Shown by:** [`build (linux)`](../../guizo/ci/antt-smoke.sh)<br>**From:** Guizo<br>The recorded run built Rattle's checker, checked its library, refused a false statement and passed all five test jobs on Linux on ARM64.
 - **AnTT, the checker, on macOS**: partly<br>**Shown by:** [ANTT_ON_A_MAC.md](../../guizo/docs/ANTT_ON_A_MAC.md)<br>**From:** Guizo<br>On Apple silicon it builds, checks its library and refuses a false statement. Most of its tests passed there, 47 failed, and some have not run there yet. The compiler does not go there.
 - **Programs for ARM64**: not yet<br>**Shown by:** [what says so](../../guizo/docs/GUARANTEES.md), [issue 27](https://github.com/guizo-lang/guizo/issues/27)
 - **Programs for Windows**: not yet<br>**Shown by:** [what says so](../../guizo/docs/KNOWN_LIMITATIONS.md)<br>The repository checks out there. The compiler does not run there.
