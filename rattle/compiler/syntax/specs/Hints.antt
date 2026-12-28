@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by the Guizo project: correction hint-before-literal of guizo/registry/corrections.toml.
 
 -- A hint is an attribute that says nothing of what a program means, such as `#[allow(unused)]`.
 -- Where no other attribute may stand, the grammar reads hints and leaves them out of the tree.
@@ -64,7 +65,7 @@ unfoldable pub after_bracket : (limit : ℕ) → Input → Option Input
 after_bracket zero input = None
 after_bracket (suc limit) input =
     let later = after_bracket limit (after_token input) in
-    if at_stray input then None else if next "]" input then Some (after_token input) else later
+    if next "]" input then Some (after_token input) else if at_stray input then None else later
 
 unfoldable pub after_hint : (is_closure : Bool) → Input → Option Input
 after_hint is_closure input =

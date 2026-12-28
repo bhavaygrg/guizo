@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: corrections untyped-theorems and pinned-copy-fields of guizo/registry/corrections.toml.
 
 # Runs the proving steps in ways that Bazel never would, and checks that each is refused. Then it
 # checks what an author is told to write.
@@ -11,7 +12,7 @@ tracking=(--untracked)
 logic=("${libraries[@]}")
 
 run() {
-  "$RATTLE" "$1" --crate-name app --library-crates app --threads 8 --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${tracking[@]}" "${@:2}"
+  "$RATTLE" "$1" $([ "$1" = theorem ] && echo --then-typing) --crate-name app --library-crates app --threads 8 --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${tracking[@]}" "${@:2}"
 }
 
 step() {
@@ -279,6 +280,18 @@ told "fn g<'a>(_: fn() -> &'a u8, _: &'a u8) {} fn f(get: fn() -> &'static u8) {
 told 'struct S<T>(pin T); fn g<T>(_: &pin mut T) {} fn f<T>(s: &pin mut S<S<T>>) { g(&pin mut s.0.0) }' \
   "to the field first"
 
+# Overwriting a pinned `Copy` field needs every `pin` field to be `Copy` or `Unpin`. Nothing else moves out of one.
+copy='#[lang = "prelude"] mod prelude {} #[lang = "copy"] trait Copy {}'
+told "$copy struct S<T, U>(pin T, pin U); fn f<T: Copy, U>(s: &pin mut S<T, U>, it: T) { s.0 = it }" \
+  "a use of a pinned place"
+told "$copy struct S<T> { pin a: T } fn f<T: Copy>(s: &pin mut S<T>, it: T) ensures { s.new.a ≡ s.old.a } { s.a = it }" \
+  "has goals that proofs/"
+for body in 's.0' '{ let S(it) = *s; it }'; do
+  echo "struct S<T>(pin T); fn f<T>(s: &pin mut S<T>) -> T { $body } fn main() {}" > "$work/main.rt"
+  fails step theorem
+  grep -qF "can't move out of a pinned place" "$work/errors"
+done
+
 # The arithmetic of a macro from the Rust dialect needs a proof where plain Rattle calls it.
 told 'mod m { #![dialect(Rust)] #[macro_export] macro_rules! next { ($a:expr) => { $a + 1 } } }
 fn f(a: u8) -> u8 { crate::next!(a) }' "has goals that proofs/" "goal next!overflow_add-result"
@@ -526,7 +539,7 @@ refuses() {
 # Takes a step of a dependency, its source, and any options.
 dependency() {
   echo "$2" > "$work/lib.rt"
-  "$RATTLE" "$1" --crate-name lib --output "$work/lib.$1" "${logic[@]}" --logic-hashes "$hashes" \
+  "$RATTLE" "$1" $([ "$1" = theorem ] && echo --then-typing) --crate-name lib --output "$work/lib.$1" "${logic[@]}" --logic-hashes "$hashes" \
     --checked-logic "$work/logic" "${tracking[@]}" "${@:3}" "$work/lib.rt"
 }
 
@@ -717,7 +730,7 @@ refuses theorem "wasn't made in this logic" --contracts "$work/contracts" "$work
 
 # All the steps for one program need the same limits, and a theorem says how much depth it needs.
 compile() {
-  "$RATTLE" "$1" --crate-name app --output "$work/$1" "${@:2}"
+  "$RATTLE" "$1" $([ "$1" = theorem ] && echo --then-typing) --crate-name app --output "$work/$1" "${@:2}"
 }
 step contracts
 step theorem --contracts "$work/contracts" --max-type-depth 9

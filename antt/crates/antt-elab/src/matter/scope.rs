@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: corrections R111 and E278 of guizo/registry/corrections.toml.
 
 //! `Scope`: what the scope checker finds. So far: most of what it finds at one leaf of a `use` line
 //! (`Scoper::import_item`); a dotted name of a term that leads into a module which has no such name; a dotted name that is all a module's path, that a module bars, before whose last dot nothing is in scope, or whose first name a declaration hides; a field that the file may not name; a name that is a row of the module's table already, whoever wants it again; and much of what it refuses of a declaration, a
@@ -137,6 +138,8 @@ pub enum Finding in Scope {
         /// the name under which the module is brought in
         module: Box<NamedItem>,
     },
+    /// An operator is written behind a name between its arguments, where in front of them the same name is a path that a host lends.
+    InfixNameIsLentToo = "infix-name-is-lent-too" { written: NamedItem, in_front: NamedItem },
     /// A host lends a name behind a type that has a member of that name.
     LentNameIsAMemberToo = "lent-name-is-a-member-too" { written: NamedItem, owner: NamedItem },
     /// A path goes on behind a definition that is spelled like a child of its module, in a term that a host hands over; or like the next name of a mount's path, behind a row.
@@ -316,6 +319,11 @@ pub enum Finding in Scope {
     ModulePassedOnAmongDeclarations = "module-passed-on-among-declarations",
     /// A glob stands below the header.
     GlobAmongDeclarations = "glob-among-declarations",
+    /// A glob of the header brings `name`, which is the first name of a `use` line of this file where it means the library `name`.
+    GlobCoversALibrary = "glob-covers-a-library" {
+        glob: NamedItem,
+        name: NamedItem,
+    },
     /// A `use` line gives arguments to a named block in which it stands.
     BlockIsAppliedInsideItself = "block-is-applied-inside-itself" { module: NamedModule },
     /// A named block stands in a module under a plug-in's root. The error's place is the block's name.
@@ -3339,6 +3347,18 @@ impl Worded for Finding {
             Finding::GlobAmongDeclarations => {
                 to.words("a glob works only in the header: list the names, `from a.b use x`");
             }
+            Finding::GlobCoversALibrary { glob, name } => {
+                ticked(to.words("the glob of "), glob);
+                ticked(to.words(" brings "), name);
+                to.words(
+                    ", which is the first name of a `use` line of this file, where it means the library ",
+                );
+                ticked(to, name);
+                to.words(
+                    ". What a glob brings is nearer than a library, so it would cover that one: begin that line's path with `package.",
+                );
+                to.name(name).words("`");
+            }
             Finding::BlockIsAppliedInsideItself { module } => {
                 ticked(to, &module.0);
                 to.words(" is open here, so its parameters are given already; to give an item `x` other arguments, write its whole path, `");
@@ -3693,6 +3713,12 @@ impl Worded for Finding {
                     .words(
                         "`; rename it, or bring the module in under another name (`use … as …`)",
                     );
+            }
+            Finding::InfixNameIsLentToo { written, in_front } => {
+                ticked(to, written);
+                to.words(" is ambiguous: in front of its arguments, ");
+                ticked(to, in_front);
+                to.words(" is a name that the host lends, and between them this would be the module's operator; write the module's whole name behind `package.`, or lend under another name");
             }
             Finding::LentNameIsAMemberToo { written, owner } => {
                 ticked(to, written);
