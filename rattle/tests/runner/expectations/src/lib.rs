@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/exit-status-50.toml.
 
 //! Each thing that a test can expect. `report.txt` has the expected report.
 
@@ -93,4 +94,9 @@ fn blames_a_method() {
 #[should_panic]
 fn blames_an_operator() {
     let _ = third(&[0, 0, 255]) + 1;
+}
+
+#[test]
+fn exits_as_if_it_returned() {
+    std::process::exit(50);
 }

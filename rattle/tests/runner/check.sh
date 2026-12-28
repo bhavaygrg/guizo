@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: see guizo/registry/policy/exit-status-50.toml.
 
 # Tests the test runner, in the folder that it is given. It runs unproved programs, so it needs a sandbox.
 set -eu

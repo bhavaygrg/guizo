@@ -132,6 +132,18 @@ jobs:
         run: guizo/ci/antt-suite-selftest.sh
       - name: The scripts of the toolchain fail when they should
         run: guizo/ci/toolchain-selftest.sh
+      # The quick tests that upstream and the forks wrote in shell for what no other job here runs. Stand-ins
+      # take the place of the compiler.
+      - name: A stage of the bootstrap cannot get a file out of its folder
+        run: bash rattle/bootstrap/check-steps.sh
+      - name: A failed job stops the bootstrap, whatever wait reports
+        run: bash rattle/bootstrap/check-jobs-test.sh
+      - name: The reference has the intrinsics of the library
+        run: bash rattle/reference/stage0/check-library.sh
+      - name: An unsupported program that ends as it should not fails its check
+        run: TEST_TMPDIR=$(mktemp -d) bash "$PWD/$dir/check_test.sh" "$PWD/$dir/check.sh"
+        env:
+          dir: rattle/compiler/proving/proof-terms/tests/unsupported
       - name: The tables of targeted mutations fit the code
         run: python3 guizo/tools/run.py mutation-gate --check guizo/ci/mutations/ci-shell.tsv guizo/ci/mutations/tools-py.tsv
       - name: Each targeted mutation of a CI script is noticed
