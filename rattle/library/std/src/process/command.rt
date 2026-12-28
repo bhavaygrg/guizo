@@ -14,8 +14,11 @@ use crate::process::status::ExitStatus;
 use crate::slice::ToVec;
 use crate::vec::Vec;
 
-/// What a child's standard stream is joined to.
+/// What a child's standard stream is joined to. A drop closes a `File`, whose contract does not say that it ends, so
+/// the drops of the three types that can hold one do not say it either.
 #[derive(Drop)]
+#[partial]
+#[never_panics]
 pub(crate) enum Joined {
     /// The parent's own stream.
     Inherit,
@@ -30,6 +33,8 @@ pub(crate) enum Joined {
 
 /// How to set up one of a child's standard streams.
 #[derive(Drop)]
+#[partial]
+#[never_panics]
 pub struct Stdio(pub(crate) Joined);
 
 impl Stdio {
@@ -75,6 +80,8 @@ pub(crate) struct Change {
 }
 
 #[derive(Drop)]
+#[partial]
+#[never_panics]
 pub struct Command {
     pub(crate) program: Vec<u8>,
     pub(crate) arguments: Vec<Vec<u8>>,
