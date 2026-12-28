@@ -159,7 +159,7 @@ No contract rules out:
 - A `Vec`'s own `extend` hides `Extend`'s, says what it adds, and ends if the iterator's `remaining` is finite. It takes elements, or references to `Copy` ones, so reach any other impl by `Extend::extend`. That trait takes only items that have `Drop`, so push linear ones into any other collection one at a time.
 - `collect` and `from_iter` fill a new buffer, even from a `Vec`'s `into_iter`. To keep it, change the vector in place, or convert it by `from`.
 - A `Copy` type may write its own `clone`, which `extend_from_slice` and `resize` call, even under the bound `T: Copy`. So generic code that needs equal values calls `extend_from_copies` and `resize_with_copies`, which never call it. Or it requires `IsEquality T-Clone.is_clone`, with the tactic `with_exact_clones`.
-- A `Vec<T, A>` needs `A: Copy` to make a second buffer, as in `clone`. Only with `Global` can a `for` loop take a `&Vec` or `&mut Vec`, so use `iter()` or `iter_mut()`.
+- A `Vec<T, A>` needs `A: Copy` to make a second buffer, as in `clone`. With any allocator, `as_ref` and `as_mut` lend its elements as a slice, and a `for` loop can take a `&Vec` or `&mut Vec`.
 - A `Vec` has `drain`, `splice`, `extract_if` and `leak` only in `Global`. The first three hold the buffer until their iterator is dropped, so forgetting it leaves the vector empty. `Drain` is invariant in its element's type.
 - A slice's `sort`, `to_vec`, `concat`, `join` and `repeat` come from traits in the prelude. A stable sort of more than 20 items allocates.
 - A `VecDeque` moves to the start of a new block when it grows. Its binary searches may give any match, and not the last. Its `Drain` is invariant in `T`, and leaking one empties the queue. Elements of no size have a capacity too.
