@@ -32,7 +32,7 @@ from pathlib import Path
 
 LEARN = Path(__file__).resolve().parent
 ROOT = LEARN.parents[1]
-REASON = re.compile(r'^\S+\.antt:\d+:\d+: (goal|[A-Z]\w+:)|^ *goal \S+, line \d+|^tampered$', re.M)
+REASON = re.compile(r'^\S+\.antt:\d+:\d+: (goal|[A-Z]\w+:)|^ *goal \S+, line (\d+|…)|^tampered$', re.M)
 MAY_CHANGE = re.compile(r'\?|-- change me')
 # Rattle exercises: the crate, what the reader copies into it, and the solution's files.
 CRATES = {

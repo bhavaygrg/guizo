@@ -58,7 +58,7 @@ def main():
             shutil.copytree(LEARN, learn, ignore=shutil.ignore_patterns('__pycache__'))
             for part in ('antt', 'rattle', 'guizo/docs', 'guizo/toolchain'):
                 (Path(top) / part).symlink_to(ROOT / part)
-            for file in ('README.md', 'LICENSE'):
+            for file in ('README.md', 'LICENSE', 'guizo/README.md'):
                 shutil.copyfile(ROOT / file, Path(top) / file)
             text = (learn / name).read_text()
             if old not in text:
