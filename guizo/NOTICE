@@ -100,6 +100,11 @@ the folder pack
   From rattlelang/rattle (https://github.com/rattlelang/rattle), a modified version of Rattle, under Apache-2.0,
   Copyright 2026 Rattle contributors. Rishi Jindal wrote them. Each file that the fork changed says so.
 
+guizo/repairs
+  From rattlelang/rattle (https://github.com/rattlelang/rattle), a modified version of Rattle, under Apache-2.0,
+  Copyright 2026 Rattle contributors: rattle/tests/repairs without its results, at commit
+  d9a6d6a6fd0828d3061e7abaffefdbf39d416b29. Rishi Jindal wrote it. Each file that the fork changed says so.
+
 The corrections that the fork takes into files of Rattle were written by other people. The files
 guizo/registry/policy.toml and guizo/docs/DIVERGENCES.md name the author and the source of each.
 
@@ -108,3 +113,9 @@ guizo/stack/regex-lite
   Copyright (c) 2014 The Rust Project Developers. Andrew Gallant and the contributors of that project wrote it.
   Both texts are in the folder. Each file says what comes from there and what changed. Part of the test cases are
   made from the tests of testregex by Glenn Fowler.
+
+guizo/learn
+  The course "Learn to prove what your code does" of rattlelang/rattle (https://github.com/rattlelang/rattle), a
+  modified version of Rattle, at commit 5df780472f4eddcf3474e9d632e3d56067ed9c72, under Apache-2.0, Copyright 2026
+  Rattle contributors. Rishi Jindal wrote it. The programs of guizo/learn/rattle come from its rattle/tests/learn and
+  rattle/tests/repairs. Each file of code that the fork changed says so.

@@ -325,6 +325,10 @@ The workflow `advisories` asks <https://osv.dev> which published security adviso
 
 `.devcontainer/devcontainer.json` describes a machine that opens in the browser, with both compilers on it. The workflow `devcontainer` opens it as the forge would, when it or the published compiler changes, gives it two processors and 8 GB of memory, which is the smallest that the forge has, and builds the programs there.
 
+## What runs when the course changes
+
+[The course](../learn/README.md) shows commands, edits and what gets printed. When it changes, or the published compiler does, the workflow `course` runs `guizo/learn/check.py`, which does in a copy what a reader does and compares the output with the lesson. It also requires that each exercise is refused and each solution accepted, with the Rattle parts proved by the published compiler. `guizo/learn/check_test.py` then spoils the course in one place at a time, and the check has to say so.
+
 ## What runs each week from the tests of other projects
 
 Three projects of other people test Rattle in ways that this one did not. The workflow `outside-tests` takes each one at a fixed commit and runs it on Guizo, each week and when the kernels or the published compiler change. [Its script](../ci/outside-tests.sh) says what each case does.
