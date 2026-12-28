@@ -89,6 +89,7 @@ impl Dialect {
                 settings.resetting_patterns = true;
                 settings.comparing_patterns = true;
                 settings.unconfined_by_default = true;
+                settings.unpinned_pointers = true;
             }
         }
         settings

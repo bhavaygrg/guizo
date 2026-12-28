@@ -150,6 +150,9 @@ impl<'src> Checker<'src> {
             return self.search_library_references(place, name, inherent, in_scope);
         }
 
+        // rustc pins nothing for a lookup. The dialect still does, but not before it dereferences.
+        let pins_none = self.cx.settings().unpinned_pointers
+            && (self.referent(ty).is_some() || self.candidate(LangItem::Deref, ty).is_some());
         for access in [
             Access::Shared,
             Access::Unique,
@@ -157,6 +160,9 @@ impl<'src> Checker<'src> {
             Access::Owning,
             Access::OwningPinned,
         ] {
+            if pins_none && matches!(access, Access::Pinned | Access::OwningPinned) {
+                continue;
+            }
             if let Some((method, self_ty)) = self.probe(
                 ty,
                 Receiver::Reference(access),
