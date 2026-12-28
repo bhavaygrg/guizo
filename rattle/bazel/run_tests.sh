@@ -2,6 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 # Modified by the Guizo project: see guizo/registry/policy/last-line-of-tests.toml.
+# Modified by the Guizo project: see guizo/registry/policy/exit-status-50.toml.
 
 # run_tests.sh HARNESS IO_HARNESS LIST [SECONDS]: runs each test in a process of its own.
 set -eu

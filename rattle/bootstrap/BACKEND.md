@@ -1,3 +1,4 @@
+<!-- Modified by the Guizo project: see guizo/registry/policy/failed-job-passes-wait.toml. -->
 # Bootstrapping
 
 The compiler is written in Rattle, so something else has to compile it first. AnTT does that from source. [The reference](../reference/stage0/README.md) makes MIR, and a small backend here turns it into an x86-64 Linux executable. That page has the command.

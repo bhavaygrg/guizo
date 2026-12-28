@@ -1,6 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 # Modified by the Guizo project: pull request 205, by 4lxn.
+# Modified by the Guizo project: see guizo/registry/policy/failed-job-passes-wait.toml.
 
 # The steps of ../bootstrap.sh. A crate is named by its Bazel label, without the leading slashes.
 #

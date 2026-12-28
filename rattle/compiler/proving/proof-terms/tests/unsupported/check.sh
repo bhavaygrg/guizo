@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: see guizo/registry/policy/unsupported-exit-status.toml.
 
 # check.sh README SCRIPT...: each limit that the README lists has a case, and that still fails.
 #
