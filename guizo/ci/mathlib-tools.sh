@@ -3,13 +3,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Builds AnTT and the translator of antt/mathlib/tools, gets Lean, and runs the tests of the translator:
-# what is false must be refused and what is true must pass. Mathlib is not used. Linux on x86-64 only.
+# what is false must be refused and what is true must pass. Mathlib is not used. The test of reach.py runs first. Linux on x86-64 only.
 # Usage: mathlib-tools.sh WORK_FOLDER, which must be empty or absent.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "${1:?usage: mathlib-tools.sh WORK_FOLDER}"
 work=$(cd "$1" && pwd)
+
+# The tool that copies the part of the library which a project imports. It needs Python alone.
+python3 "$root/antt/mathlib/tools/test_reach.py"
 
 # Lean's own release. The SHA-256 is the digest that GitHub gives for this file of the release
 # v4.35.0 of leanprover/lean4, read on 2026-12-27.
