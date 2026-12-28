@@ -34,7 +34,7 @@ class Step:
 # How to give the commits of a branch the address that the forge gives to each account.
 ADDRESS = """The forge gives you an address that is not private: https://github.com/settings/emails. Then, on your branch:
     git config user.email "NUMBER+NAME@users.noreply.github.com"
-    git fetch https://github.com/cfigueiroa/guizo main
+    git fetch https://github.com/guizo-lang/guizo main
     git rebase --exec "git commit --amend --no-edit --reset-author" FETCH_HEAD
     git push --force-with-lease
 Without a terminal: close the pull request, tick "Keep my email addresses private" there, and make the files again."""

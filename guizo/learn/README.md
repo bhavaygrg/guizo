@@ -34,7 +34,7 @@ The project builds it on Linux, on x86-64 and ARM64. It has not tried macOS. The
 
 <!-- not run: it builds AnTT, which takes about 15 minutes -->
 ```sh
-git clone --depth 1 https://github.com/cfigueiroa/guizo
+git clone --depth 1 https://github.com/guizo-lang/guizo
 cd guizo/antt
 cargo build --release -p antt
 cd ..
@@ -56,7 +56,7 @@ If you built AnTT this way, you have them already. Otherwise, this gets only the
 <!-- not run: it downloads from GitHub -->
 ```sh
 cd ~
-git clone --depth 1 --filter=blob:none --sparse https://github.com/cfigueiroa/guizo
+git clone --depth 1 --filter=blob:none --sparse https://github.com/guizo-lang/guizo
 cd guizo
 git sparse-checkout set guizo/learn antt/lib antt/third_party
 ```

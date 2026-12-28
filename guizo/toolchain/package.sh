@@ -142,7 +142,7 @@ echo "$commit" > "$stage/COMMIT"
 echo "$base" > "$stage/UPSTREAM_COMMIT"
 {
   echo "version: $version"
-  echo "source: https://github.com/cfigueiroa/guizo"
+  echo "source: https://github.com/guizo-lang/guizo"
   echo "commit: $commit"
   for folder in rattle antt x86-model; do echo "git_object_of_$folder: $(fact "git_object_of_$folder")"; done
   echo "based_on: https://github.com/anthropics/rattle at commit $base"
@@ -191,6 +191,6 @@ while read -r sum file; do
   printf '%s\t%s\t%s\n' "$file" "$(stat -c %s "$out/$file")" "$sum"
 done < "$out/SHA256SUMS" > "$out/files.tsv"
 cp "$stage/BUILD-INFO" "$out/BUILD-INFO"
-sed "s/@VERSION@/$version/; s/@SHA256_ZST@/$(sha256sum < "$out/$name.tar.zst" | cut -d ' ' -f 1)/; s/@SHA256_GZ@/$(sha256sum < "$out/$name.tar.gz" | cut -d ' ' -f 1)/" \
+sed "s/@VERSION@/$version/; s|@REPOSITORY@|${GITHUB_REPOSITORY:-guizo-lang/guizo}|; s/@SHA256_ZST@/$(sha256sum < "$out/$name.tar.zst" | cut -d ' ' -f 1)/; s/@SHA256_GZ@/$(sha256sum < "$out/$name.tar.gz" | cut -d ' ' -f 1)/" \
   "$here/install.sh" > "$out/install.sh"
 ls -l "$out"

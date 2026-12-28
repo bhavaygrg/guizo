@@ -26,8 +26,8 @@ paper: orange
 <h2 id="first">Or check it first</h2>
 <div>
 <p>With <a href="https://cli.github.com/">the command of the forge</a>, signed in, nothing has to run before you know where it comes from. The forge signed a statement of the workflow, the run and the commit that made the archive, and the second line checks it.</p>
-<pre class="code" id="check-install">gh release download {{version}} --repo cfigueiroa/guizo --pattern {{archive}} --pattern install.sh
-gh attestation verify {{archive}} --repo cfigueiroa/guizo --signer-workflow cfigueiroa/guizo/.github/workflows/toolchain.yml
+<pre class="code" id="check-install">gh release download {{version}} --repo guizo-lang/guizo --pattern {{archive}} --pattern install.sh
+gh attestation verify {{archive}} --owner {{signed_by}} --signer-workflow {{signed_in}}/.github/workflows/toolchain.yml
 GUIZO_ARCHIVE=$PWD/{{archive}} sh install.sh</pre>
 <button class="plain" type="button" data-copy="check-install" hidden>Copy</button>
 </div>
@@ -85,7 +85,7 @@ GUIZO_ARCHIVE=$PWD/{{archive}} sh install.sh</pre>
 <h2 id="work">Work on Guizo itself</h2>
 <div>
 <p>In a new checkout, Bazel would first build the compiler and prove the library, for hours. This puts both in place, and the first proof then took {{checkout_seconds}} seconds.</p>
-<pre class="code" id="bazel-command">git clone https://github.com/cfigueiroa/guizo
+<pre class="code" id="bazel-command">git clone https://github.com/guizo-lang/guizo
 guizo bazel guizo</pre>
 <button class="plain" type="button" data-copy="bazel-command" hidden>Copy</button>
 <p>The proof checker alone builds from source in about 13 minutes, on a free machine with 4 processors. It needs Linux, <a href="https://rustup.rs/">rustup</a>, a C compiler and 9 GiB of memory.</p>

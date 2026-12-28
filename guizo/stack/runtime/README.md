@@ -61,7 +61,7 @@ No proof covers `std::process`, so a program that uses `process` is built with `
 
 Those that we added are about UDP, `select!`, `fd` and Unix sockets. The tests of `process` run with rustc only: they start programs, and the tests are not built with `--unproved`. With this compiler, [guizo/programs.rs](guizo/programs.rs) has their cases. All of this is tested, not proved.
 
-That was [run 52208858147](https://github.com/cfigueiroa/guizo/actions/runs/52208858147) on 2026-12-28, on x86-64 Linux, with v0.1.0-alpha.6 of the compiler ([record](../../measurements/async-run-52208858147.json), MEASURED).
+That was [run 52208858147](https://github.com/guizo-lang/guizo/actions/runs/52208858147) on 2026-12-28, on x86-64 Linux, with v0.1.0-alpha.6 of the compiler ([record](../../measurements/async-run-52208858147.json), MEASURED).
 
 One test fails with the compiler of this project. `a_panic_fails_only_its_task` wants a panic to end one task and no other. In a program that Rattle builds, a panic ends the whole process, so `catch_unwind` has nothing to catch. **A task that panics takes the program with it.** Give back an error where another program would rely on this.
 

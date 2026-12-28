@@ -185,7 +185,7 @@ class Rows(Folder):
         self.assertEqual([it for it in page.splitlines() if it.startswith(("- **a ", "- **Jumps", "- **The moon"))], [
             "- **a | b**: works<br>**Shown by:** [`//tests/loops:loops_test`](../../rattle/tests/loops/src/main.rt)<br>**From:** [Rattle](https://example.org/base)",
             "- **Jumps**: partly<br>**Shown by:** [JUMPS.md](../../guizo/docs/JUMPS.md)<br>**From:** Guizo<br>Short ones.",
-            "- **The moon**: not yet<br>**Shown by:** [issue 7](https://github.com/cfigueiroa/guizo/issues/7)",
+            "- **The moon**: not yet<br>**Shown by:** [issue 7](https://github.com/guizo-lang/guizo/issues/7)",
         ])
 
 
