@@ -172,8 +172,14 @@ def released(root: Path = ROOT) -> tuple[str, dict[str, str]]:
     first, second = int(about["compiler_built_by"].rpartition("/")[2]), again["run"]["databaseId"]
     if first == second or about["compiler_sha256"] not in [it["compiler"]["sha256"] for it in again["halves"] if "compiler" in it]:
         raise Unfit(f"{offered['built_again']} is not of a second build of the compiler of {name}")
+    # The repository whose workflow packed and signed the build. The forge keeps the statement under that name after the
+    # repository moved, and the published install.sh asks for the archive there.
+    signed_in = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/actions/runs/\d+", about["packed_by"])
+    if signed_in is None:
+        raise Unfit(f"{name} does not say which repository packed the build")
     script = (root / "guizo/toolchain/install.sh").read_text(encoding="utf-8")
-    for mark, value in (("@VERSION@", about["version"]), ("@SHA256_ZST@", small["sha256"]), ("@SHA256_GZ@", large["sha256"])):
+    marks = (("@VERSION@", about["version"]), ("@REPOSITORY@", signed_in[1]), ("@SHA256_ZST@", small["sha256"]), ("@SHA256_GZ@", large["sha256"]))
+    for mark, value in marks:
         if script.count(mark) != 1:
             raise Unfit(f"the script that installs the compiler has {mark} {script.count(mark)} times, and not once")
         script = script.replace(mark, value)
@@ -190,6 +196,8 @@ def released(root: Path = ROOT) -> tuple[str, dict[str, str]]:
     *others, last = sorted(re.sub(r" \(.*\)$", "", it["system"]) for it in record["tried"])
     return script, {
         "version": escape(about["version"]),
+        "signed_in": signed_in[1],
+        "signed_by": signed_in[1].partition("/")[0],
         "archive": small["file"],
         "archive_mb": f"{round(small['bytes'] / 1e6):,}",
         "installed_gb": f"{record['installed_kib'] * 1024 / 1e9:.1f}",

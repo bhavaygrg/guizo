@@ -311,7 +311,7 @@ download() {
   local asked
   rm -f "$work/asked"
   PATH=$work/$1:$work/tools ask nothing "$2" "$3" bazel "$work/checkout"
-  asked=$(grep -cxF https://github.com/cfigueiroa/guizo/releases/download/v9.9.9/guizo-recorded-proofs.tar.gz "$work/asked" 2> /dev/null || true)
+  asked=$(grep -cxF https://github.com/guizo-lang/guizo/releases/download/v9.9.9/guizo-recorded-proofs.tar.gz "$work/asked" 2> /dev/null || true)
   if [ "${asked:-0}" = "$4" ]; then ok "the recorded proofs were asked for $4 times"; else bad "the recorded proofs must be asked for $4 times, and it was ${asked:-0}"; fi
   if [ -e "$kept.new" ]; then bad "a download that was not finished stays"; else ok "no download stays unfinished"; fi
 }
@@ -403,7 +403,7 @@ with_page 'another name for the new program' 's/^guizo new change$/guizo new cha
 echo nothing > "$home/wrong"
 tar -C "$work/made" -czf "$work/$name.tar.gz" "$name"
 sum=$(sha256sum "$work/$name.tar.gz" | cut -d ' ' -f 1)
-sed "s/@VERSION@/v9.9.9/; s/@SHA256_ZST@/$(printf '%064d' 0)/; s/@SHA256_GZ@/$sum/; s#/proc/cpuinfo#$work/cpuinfo#g" "$kit/install.sh" > "$work/install.sh"
+sed "s/@VERSION@/v9.9.9/; s|@REPOSITORY@|guizo-lang/guizo|; s/@SHA256_ZST@/$(printf '%064d' 0)/; s/@SHA256_GZ@/$sum/; s#/proc/cpuinfo#$work/cpuinfo#g" "$kit/install.sh" > "$work/install.sh"
 
 # The machine that the script sees, and what it downloads with.
 cat > "$work/bin/uname" << 'EOF'
@@ -478,7 +478,7 @@ rm -rf "${work:?}/home"
 unset GUIZO_ARCHIVE
 install 1 "it has to be $(printf '%064d' 0)"
 GUIZO_SHA256=$sum install 0 "Guizo is in $work/home."
-if [ "$(cat "$work/address")" = "https://github.com/cfigueiroa/guizo/releases/download/v9.9.9/$name.tar.zst" ]; then
+if [ "$(cat "$work/address")" = "https://github.com/guizo-lang/guizo/releases/download/v9.9.9/$name.tar.zst" ]; then
   ok "the archive is asked for by its version"
 else
   bad "the archive was asked for at $(cat "$work/address")"

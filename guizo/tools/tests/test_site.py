@@ -372,6 +372,20 @@ class Build(unittest.TestCase):
         self.assertEqual(script.count(self.record["files"][0]["sha256"]), 1)
         self.assertIn(self.record["build_info"]["version"], said["version"])
 
+    def test_what_checks_the_signature_names_the_repository_that_signed(self) -> None:
+        """The forge keeps a signed statement under the name that the repository had, so nothing may write that name by hand."""
+        self.record["build_info"]["packed_by"] = "https://github.com/before/its-name/actions/runs/7"
+        self.write()
+        script, said = build.released(self.root)
+        self.assertEqual((said["signed_by"], said["signed_in"]), ("before", "before/its-name"))
+        self.assertEqual(script.count("https://github.com/before/its-name/releases/download/$version/"), 1)
+        page = (ROOT / "guizo/site/pages/install.html").read_text(encoding="utf-8")
+        self.assertIn("gh attestation verify {{archive}} --owner {{signed_by}} --signer-workflow {{signed_in}}/.github/workflows/toolchain.yml\n", page)
+        self.record["build_info"]["packed_by"] = "//actions/runs/"
+        self.write()
+        with self.assertRaisesRegex(build.Unfit, "does not say which repository packed the build"):
+            build.released(self.root)
+
     def test_a_record_without_an_archive(self) -> None:
         self.record["files"] = [it for it in self.record["files"] if not it["file"].endswith(".tar.gz") or "recorded" in it["file"]]
         self.write()
@@ -512,7 +526,7 @@ class Sources(unittest.TestCase):
         for entry in self.registry["correction"]:
             it = told[entry.get("anchor", entry["id"])]
             self.assertEqual((it["name"], it["where"], it["base"], it["guizo"]), tuple(entry[key] for key in ("title", "part", "base", "here")))
-            made_here = f"https://github.com/cfigueiroa/guizo/commit/{entry['commit']}"
+            made_here = f"https://github.com/guizo-lang/guizo/commit/{entry['commit']}"
             self.assertIn(f"[The correction]({entry['from'][0] if entry['from'] else made_here})", it["credit"])
             self.assertRegex(it["date"], r"^2026-\d\d-\d\d$")
             self.assertRegex(it["test"], "^Without the correction .* fails?\\. With it .* pass(es)?\\.$")
@@ -536,7 +550,7 @@ class Sources(unittest.TestCase):
             "In the base's own list of known faults: a/b.md, lines 7 and 9.": ("On the base's own list of known faults", f"{base}/a/b.md?plain=1#L7"),
             "Upstream issue 12: x.": ("Upstream issue 12", "https://github.com/anthropics/rattle/issues/12"),
             "Upstream pull request 13 by x.": ("Upstream pull request 13", "https://github.com/anthropics/rattle/pull/13"),
-            "Issue 14 of this repository.": ("Issue 14 of Guizo", "https://github.com/cfigueiroa/guizo/issues/14"),
+            "Issue 14 of this repository.": ("Issue 14 of Guizo", "https://github.com/guizo-lang/guizo/issues/14"),
             "In the base's own list of what differs from Rust: a/b.md, line 7 there.": ("On the base's own list of what differs from Rust", f"{base}/a/b.md?plain=1#L7"),
             f"Fault E9 of the record of A Fork (a-fork/rattle {'c' * 40}:a/b.md:8), which x.": ("Fault E9 of the record of A Fork", f"https://github.com/a-fork/rattle/blob/{'c' * 40}/a/b.md?plain=1#L8"),
             f"In the list of A Fork (a-fork/rattle {'c' * 40}:a.md:8) of x.": ("On the list of A Fork", f"https://github.com/a-fork/rattle/blob/{'c' * 40}/a.md?plain=1#L8"),

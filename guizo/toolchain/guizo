@@ -94,7 +94,7 @@ find_recorded() {
     if is_recorded "$recorded"; then return; fi
     say "the sha256 of $recorded is $sum, and it has to be $wanted, so it is downloaded again"
   fi
-  url=https://github.com/cfigueiroa/guizo/releases/download/$(build_info version)/guizo-recorded-proofs.tar.gz
+  url=https://github.com/guizo-lang/guizo/releases/download/$(build_info version)/guizo-recorded-proofs.tar.gz
   say "downloading $url"
   if command -v curl > /dev/null; then
     curl -fsSL --retry 3 -o "$recorded.new" "$url" || { rm -f "$recorded.new"; die "$url cannot be downloaded"; }
