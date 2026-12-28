@@ -13,6 +13,7 @@ credit = "The correction, its proof and its test are by Rishi Jindal, in the rep
 author = "Rishi Jindal"
 from = ["https://github.com/pmarreck/rattle/commit/8ace3174702d1e9c331d98691a756710ad9af321"]
 patch_ids = ["1dc061e175ef472a4324b0dc0d4578601f7abbcf"]
+changed = "The rule of its test says `const_eval = True`, which the run in the interpreter needs."
 commit = "d3634e4a428571ba893b2f242be471f7e8f4ff0e"
 asks = "bazel"
 tests = "//library/std/tests/alloc/to_nothing:to_nothing_test"

@@ -168,6 +168,15 @@ class TheCommand(unittest.TestCase):
         for scanned in (self.scan(), self.scan_commits()):
             self.assertEqual((scanned[0], scanned[1].count(":1: github-token: ")), (1, 4), scanned[1])
 
+    def test_the_policy_may_name_more_paths_than_a_command_line_holds(self) -> None:
+        others = "".join(f'  "other/{number:0100}.md",\n' for number in range(30000))
+        self.commit("a long policy", {"policy.toml": f'owned = [\n{others}  "guizo/a.md",\n]\n'.encode()})
+        self.commit("a leak in a file of the policy, and one beside it",
+                    {"guizo/a.md": f"{TOKEN}\n".encode(), "guizo/a.md.txt": f"{TOKEN}\n".encode()})
+        for scanned in (self.scan(), self.scan_commits()):
+            self.assertEqual((scanned[0], scanned[1].count("guizo/a.md:1: github-token: ")), (1, 1), scanned[1])
+            self.assertIn("1 problem(s)", scanned[1])
+
     def test_a_file_that_is_not_text_is_a_finding_until_the_history_is_free_of_it(self) -> None:
         added = self.commit("a picture", {"guizo/a.png": b"\x89PNG\0"})
         self.assertEqual(self.scan(), (1, f"leak scan: 1 problem(s)\n  guizo/a.png: {scan.NOT_TEXT}\n"))

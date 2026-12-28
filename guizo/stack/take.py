@@ -39,6 +39,8 @@ LEFT_OUT = frozenset({"orm/src/backend/postgres.rs", "orm/src/tests/server.rs", 
                       *(f"client/src/{it}.rs" for it in ("cookie", "pool", "websocket", "tests/client_auth", "tests/cookie",
                                                          "tests/pool", "tests/pooled_tls", "tests/secure", "tests/tls",
                                                          "tests/websocket"))})
+# Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
+OWN = frozenset({"normalization", "watch"})
 # Before a test that needs a panic to be caught, or the words that the test program of `rustc` knows.
 ONLY_RUSTC = '#[cfg(panic = "unwind")]\n'
 # FILE: what the note says of the change, and the pairs of the text of the origin, which stands there once, and ours.
@@ -310,9 +312,11 @@ AHEAD = "ahead.txt"
 
 
 def crates() -> list[str]:
-    """The folders that crates.txt names, without those that have a fourth part: a script of their own takes them."""
+    """The folders that crates.txt names, without those that have a fourth part: a script of their own takes them,
+    and without those that are not from Open Rattle."""
     lines = (HERE / "crates.txt").read_text(encoding="utf-8").splitlines()
-    return [line.split(":")[0] for line in lines if line and not line.startswith("#") and line.count(":") == 2]
+    named = [line.split(":")[0] for line in lines if line and not line.startswith("#") and line.count(":") == 2]
+    return [name for name in named if name not in OWN]
 
 
 def ahead(here: Path = HERE) -> dict[str, str]:

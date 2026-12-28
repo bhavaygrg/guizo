@@ -437,3 +437,20 @@ ported = "2026-12-25"
 compared = "2026-12-25"
 evidence = ["guizo/stack/README.md"]
 used_by = []
+
+[[port]]
+name = "normalization"
+origin = "unicode-normalization"
+commit = "5a69b3bafb625caccdec7871a42bed0d9a6604d1"
+licence = "(MIT OR Apache-2.0) AND Unicode-3.0"
+licence_file = "guizo/stack/normalization/LICENSE-APACHE"
+paths = ["guizo/stack/normalization"]
+changes = "Version 0.1.25, whose tables are those of Unicode 17.0.0. A Vec is in place of TinyVec, and functions of a &str in place of the trait. The stream-safe forms, the CJK variants, the other lookups and their tables were left out. The script of the tables is in tables.py, cut in the same way: it was not run here, and the tables are the published ones with those parts removed. NormalizationTest.txt comes from the Unicode Consortium. The tests are ours."
+level = "PORTED"
+property = "Nothing is proved. Its tests run all of NormalizationTest.txt."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-27"
+compared = "2026-12-27"
+evidence = ["guizo/stack/README.md"]
+used_by = []

@@ -638,6 +638,17 @@ shows = "use std::simd::prelude::*;"
 
 [[feature]]
 area = "library"
+name = "The normal forms of Unicode (NFC, NFD, NFKC, NFKD)"
+state = "works"
+origin = "normalization"
+run = "stack"
+test = "normalization::tests::each_character_of_the_file"
+file = "guizo/stack/normalization/src/lib.rs"
+shows = "pub fn nfc(text: &str) -> String"
+note = "A library to build with, and not part of `std`. It passes the whole test file of the Unicode Consortium. Tested, not proved."
+
+[[feature]]
+area = "library"
 name = "Contracts for most of the library"
 state = "not yet"
 file = "rattle/docs/REFERENCE.md"
@@ -814,6 +825,17 @@ run = "original-tests"
 test = "//library/std/tests/system/processors:processors_test"
 file = "rattle/library/std/tests/system/processors/src/main.rt"
 shows = "std::thread::available_parallelism()"
+
+[[feature]]
+area = "system"
+name = "Hearing when the files of a folder change"
+state = "partly"
+origin = "guizo"
+run = "stack"
+test = "watch::tests::a_new_file_is_made_and_written"
+file = "guizo/stack/watch/src/watcher.rs"
+shows = "pub fn add(&mut self, folder: &Path)"
+note = "A library to build with, over `inotify` of Linux. It watches folders one by one, not trees. Tested, not proved."
 
 # Networking
 

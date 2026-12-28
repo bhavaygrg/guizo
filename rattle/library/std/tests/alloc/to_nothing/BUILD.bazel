@@ -5,6 +5,7 @@ load("//tests:defs.bzl", "program_test")
 
 program_test(
     name = "to_nothing",
+    const_eval = True,
     status = 42,
     proved = False,
     deps = ["//library/std"],

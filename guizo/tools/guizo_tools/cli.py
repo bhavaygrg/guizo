@@ -37,12 +37,22 @@ def _fail(title: str, problems: list[str]) -> int:
 
 
 def _tracked(root: Path, prefixes: list[str], worktree: bool) -> list[str]:
-    """The files under the given paths: tracked ones, and with `worktree` also the new ones."""
+    """The files under the given paths, or all without any: tracked ones, and with `worktree` also the new ones.
+
+    git gets no path here: the policy names more of them than a command line of Windows can hold.
+    """
     command = ["git", "-C", str(root), "ls-files", "-z", "--cached"]
     if worktree:
         command += ["--others", "--exclude-standard"]
-    done = subprocess.run([*command, "--", *prefixes], capture_output=True, check=True)
-    return sorted({name for name in done.stdout.decode("utf-8", "replace").split("\0") if name})
+    done = subprocess.run(command, capture_output=True, check=True)
+    names = {name for name in done.stdout.decode("utf-8", "replace").split("\0") if name}
+    whole = {prefix.rstrip("/") for prefix in prefixes}
+    return sorted(name for name in names if not whole or name in whole or not whole.isdisjoint(_folders(name)))
+
+
+def _folders(name: str) -> list[str]:
+    parts = name.split("/")
+    return ["/".join(parts[:end]) for end in range(1, len(parts))]
 
 
 def _policy_document(path: Path) -> dict:
@@ -166,9 +176,10 @@ def _owned_files(args: argparse.Namespace) -> list[str]:
     return [name for name in names if (args.root / name).is_file()]
 
 
-def _git_log(root: Path, *arguments: str) -> str:
-    command = ["git", "-C", str(root), "log", *arguments]
-    return subprocess.run(command, capture_output=True, check=True).stdout.decode("utf-8", "replace")
+def _git_log(root: Path, *arguments: str, paths: tuple[str, ...] = ()) -> str:
+    command = ["git", "-C", str(root), "log", "--stdin", *arguments]
+    given = "".join(f"{line}\n" for line in ("--", *paths)).encode()
+    return subprocess.run(command, input=given, capture_output=True, check=True).stdout.decode("utf-8", "replace")
 
 
 def _git_blob(root: Path, commit: str, path: str) -> bytes:
@@ -183,8 +194,8 @@ def _leak_scan_of_commits(args: argparse.Namespace, document: dict) -> int:
     if not base:
         return _fail("leak scan of commits", ["the policy has no base_commit, and --base was not given"])
     try:
-        changes = _git_log(args.root, *scan.LOG_OPTIONS, f"{base}..{args.head}", "--", *_owned_prefixes(document))
-        messages = _git_log(args.root, *scan.MESSAGE_OPTIONS, f"{base}..{args.head}", "--")
+        changes = _git_log(args.root, *scan.LOG_OPTIONS, f"{base}..{args.head}", paths=tuple(_owned_prefixes(document)))
+        messages = _git_log(args.root, *scan.MESSAGE_OPTIONS, f"{base}..{args.head}")
     except subprocess.CalledProcessError as error:
         return _fail("leak scan of commits", [f"git log failed: {error.stderr.decode('utf-8', 'replace').strip()}"])
     found = scan.scan_commits(changes, domains, lambda commit, path: _git_blob(args.root, commit, path)) + scan.scan_messages(messages, domains)

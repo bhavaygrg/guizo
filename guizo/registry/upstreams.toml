@@ -747,6 +747,21 @@ last_checked = "2026-12-25"
 notes = "guizo/programs/coilregex comes from it, for guizo/programs/print_matching_lines. ports.toml has the commit and what changed."
 
 [[upstream]]
+id = "unicode-normalization"
+name = "unicode-normalization"
+kind = "project"
+url = "https://github.com/unicode-rs/unicode-normalization"
+repo = "unicode-rs/unicode-normalization"
+license = "(MIT OR Apache-2.0) AND Unicode-3.0"
+relation = "port-candidate"
+area = "the four normalization forms of Unicode, in ordinary Rust"
+priority = "P1"
+cadence = "monthly"
+classification = "VERIFIED"
+last_checked = "2026-12-27"
+notes = "guizo/stack/normalization comes from it. ports.toml has the commit and what changed."
+
+[[upstream]]
 id = "rattled"
 name = "RATTLEd"
 kind = "project"

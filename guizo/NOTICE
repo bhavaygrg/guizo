@@ -49,6 +49,12 @@ guizo/stack/ui-primitives and guizo/stack/ui-charts
   wrote each library. Open Rattle is a modified version of Rattle. It is not affiliated with or endorsed by
   Anthropic PBC.
 
+guizo/stack/normalization
+  From unicode-normalization (https://github.com/unicode-rs/unicode-normalization), under MIT or Apache-2.0,
+  Copyright (c) 2015 The Rust Project Developers. Each source says what changed. The tables are made from the data of
+  Unicode, and data/NormalizationTest.txt is one of its files: Copyright (c) Unicode, Inc., under the Unicode License
+  v3. The texts of the three licenses are in guizo/stack/normalization.
+
 guizo/ci/stack.sh
   Adapted from stack/rattle.sh and stack/test.sh of Open Rattle, under Apache-2.0. The file says what changed.
 

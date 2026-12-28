@@ -376,7 +376,7 @@ reason = "Correction contract-patterns of guizo/registry/corrections.toml: a pat
 [[divergence]]
 path = "rattle/tests/programs/assuming/variants.sh"
 kind = "modified"
-reason = "Correction contract-patterns of guizo/registry/corrections.toml: its tests. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word."
+reason = "Correction contract-patterns of guizo/registry/corrections.toml: its tests. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "rattle/docs/THREAT_MODEL.md"
@@ -1061,7 +1061,7 @@ reason = "Correction 247 of guizo/registry/corrections.toml: its tests."
 [[divergence]]
 path = "rattle/tests/programs/variants.sh"
 kind = "modified"
-reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word."
+reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "rattle/tests/library/iterators/BUILD.bazel"
@@ -1483,12 +1483,16 @@ paths = [
   "rattle/tests/prover/hypotheses.sh",
   "rattle/tests/prover/imports.sh",
   "rattle/tests/prover/large.sh",
-  "rattle/tests/prover/refusals.sh",
   "rattle/tests/prover/scalars/width/refusals.sh",
   "rattle/tests/prover/steps.sh",
 ]
 kind = "modified"
 reason = "Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word."
+
+[[divergence]]
+path = "rattle/tests/prover/refusals.sh"
+kind = "modified"
+reason = "Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction pinned-copy-fields of guizo/registry/corrections.toml: its tests."
 
 [[divergence]]
 path = "rattle/compiler/cli/rattle/src/proofs.rt"
