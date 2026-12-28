@@ -10,7 +10,7 @@
 static _Atomic int stop_workers;
 
 // A descriptor that another thread turns into a terminal and back never gets that terminal
-// resized: the call is answered without asking Linux.
+// resized or its output stopped: the calls are answered without asking Linux.
 enum { SWAPPED = 100, RESIZES = 200000 };
 static int swap_between[2];
 
@@ -35,6 +35,8 @@ static int terminal_is_never_resized(void) {
   for (int i = 0; i < RESIZES && !bad; i++) {
     long r = answer(SYS_ioctl, (long[6]){SWAPPED, TIOCSWINSZ, (long)&asked});
     bad = r != -EPERM && r != -ENOTTY;
+    r = answer(SYS_ioctl, (long[6]){SWAPPED, TCXONC, TCOOFF});
+    bad |= r != -EPERM && r != -ENOTTY;
   }
   atomic_store_explicit(&stop_workers, 1, memory_order_relaxed);
   pthread_join(swapper, NULL);

@@ -399,7 +399,6 @@ static int foreign(int group) {
 // group, switched, or have its modem lines, packet mode or console modes set.
 static int disturbs_terminal(const long *a) {
   if (a[1] == FIOASYNC) return is_terminal(a[0]);
-  if ((a[1] == TCXONC && a[2] != TCOON) || (a[1] == TCSBRK && a[2] == 0)) return isatty(a[0]);
   if (a[1] == TIOCSPGRP && a[2] != 0)
     return isatty(a[0]) && (foreign(tcgetpgrp(a[0])) || foreign(*(int *)a[2]));
   long sets[] = {TCSETS, TCSETSW, TCSETSF, TCSETS2, TCSETSW2, TCSETSF2};
@@ -416,6 +415,11 @@ static const long terminal_only[] = {TIOCSCTTY, TIOCSWINSZ,     TCSBRKP,  TIOCSB
                                      TIOCEXCL,  TIOCNXCL,       TIOCMBIS, TIOCMBIC,  TIOCMSET,
                                      TIOCPKT,   TIOCSTI,        KDSETMODE, KDSKBMODE, VT_ACTIVATE,
                                      VT_DISALLOCATE, 0};
+
+// So are these with these arguments: to stop output or input, and to send a break.
+static int stops_or_breaks(const long *a) {
+  return (a[1] == TCXONC && a[2] != TCOON) || (a[1] == TCSBRK && a[2] == 0);
+}
 
 // Landlock may let a descriptor signal a whole group.
 static int signals_group(const long *a) {
@@ -666,7 +670,7 @@ long answer(long number, const long *a) {
     if (a[1] == FS_IOC_SETFLAGS || a[1] == FS_IOC_FSSETXATTR || a[1] == TIOCSLCKTRMIOS)
       return -EPERM;
     if (a[1] == SIOCGSKNS || among(a[1], network_changes)) return -EPERM;
-    if (among(a[1], terminal_only)) return refuse_terminal_only(a[0]);
+    if (among(a[1], terminal_only) || stops_or_breaks(a)) return refuse_terminal_only(a[0]);
     return disturbs_terminal(a) ? -EPERM : perform(number, a);
   // Linux hangs up a process group that is orphaned while a member is stopped.
   case SYS_kill: return (int)a[1] == SIGSTOP ? -EPERM : signal_guests(a[0], a[1]);
