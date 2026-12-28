@@ -30,8 +30,3 @@ reason = "Correction lsp-header-bound of guizo/registry/corrections.toml: a head
 path = "antt/tools/sketch-sweep/sweep.py"
 kind = "modified"
 reason = "Correction of a defect of the base, without an entry of corrections.toml, since its test is a case of the tool itself: a rise or a fall of exactly a tenth of the steps counts. Taken from rattlelang/rattle, commit fb5031230a82f5272034724a23a4e810e49dae38."
-
-[[divergence]]
-path = "antt/crates/antt/tests/cli_module_file_case.rs"
-kind = "added"
-reason = "Correction of a defect of the base, without an entry of corrections.toml, since its test fails only where the file system ignores case: a module's file is spelled as the module is. Taken from rattlelang/rattle, commits c7e9f3b484099fc764ac5638db8c11f9a38522f0 and 8fcc54d79b37ebdf1d695c7b92422d5eeb42b213. Its tests."

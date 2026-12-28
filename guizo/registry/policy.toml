@@ -211,7 +211,7 @@ reason = "Correction E291 of guizo/registry/corrections.toml: a module whose tex
 [[divergence]]
 path = "antt/crates/antt-elab/src/project.rs"
 kind = "modified"
-reason = "Corrections E291 and 223 of guizo/registry/corrections.toml: `a_file_of` says when it cannot tell what stands at a place, with a test of it, and a name that is refused is quoted with its control characters written out. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction E288 of guizo/registry/corrections.toml: a module that lies below another project file is refused, so a check of the folder and a command on the file read one text alike. Correction of a defect of the base, without an entry of corrections.toml, since its test fails only where the file system ignores case: a module's file is spelled as the module is. Taken from rattlelang/rattle, commits c7e9f3b484099fc764ac5638db8c11f9a38522f0 and 8fcc54d79b37ebdf1d695c7b92422d5eeb42b213."
+reason = "Corrections E291 and 223 of guizo/registry/corrections.toml: `a_file_of` says when it cannot tell what stands at a place, with a test of it, and a name that is refused is quoted with its control characters written out. Correction 1517 of guizo/registry/corrections.toml: a refusal quotes nothing of a text that a symbolic link leads to. Correction E288 of guizo/registry/corrections.toml: a module that lies below another project file is refused, so a check of the folder and a command on the file read one text alike."
 
 [[divergence]]
 path = "antt/crates/antt-elab/src/session/tree.rs"
