@@ -21,7 +21,7 @@ from types import ModuleType
 from . import (advisories, before_push, bootstrap_record, checkout, citations, compiler_corrections, corrections, everyday, features, figures,
                follow, identity, lists, mutation_gate, original_tests, outside_tests, ports, programs_record, provenance, recheck_record,
                records, registry, same_answers, same_digests, same_facts, same_limits, same_lines, sbom, scan, tables, toolchain, upstream_tests, watch,
-               windows_paths)
+               weakened, windows_paths)
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -704,6 +704,10 @@ def cmd_everyday(args: argparse.Namespace) -> int:
     return _fail("everyday programs", [f"{it.name}: {problem}" for it, _, problems in answers for problem in problems])
 
 
+def cmd_weakened(args: argparse.Namespace) -> int:
+    return weakened.main([args.base, args.head], str(args.root))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="guizo-tools", description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="repository root")
@@ -971,6 +975,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_argument("--write", action="store_true", help="build the program with rustc, and write what it prints into its expected.txt")
     sub.add_argument("--markdown", type=Path, help="add a table of the answers to this file")
     sub.set_defaults(run=cmd_everyday)
+
+    sub = commands.add_parser("weakened", help="list what a change does that can make a proof or a test say less")
+    sub.add_argument("base", help="the commit before the change")
+    sub.add_argument("head", help="the commit with the change")
+    sub.set_defaults(run=cmd_weakened)
 
     args = parser.parse_args(argv)
     args.root = args.root.resolve()
