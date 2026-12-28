@@ -1,3 +1,4 @@
+<!-- Modified by the Guizo project: pull request 319, by qiqing-77. -->
 # A Verified Compiler in Rattle
 
 This example is a compiler from a small expression language to x86 Linux executables, written in Rattle and proven correct against our formal model of x86 processors. It is the Rattle counterpart of the verified compiler written in Lean that we release with the x86 model ([`x86-demo`](../../../x86-model/x86-demo)): both compile the same language and prove the same property of the generated executable. The language consists of arithmetic and bitwise operations over 64-bit integers, and the generated executable computes the value of the expression and prints it. While the compiler itself is small, it demonstrates the main pieces of a full functional correctness proof in Rattle: stating a theorem as a contract, connecting Rattle code to AnTT definitions, and decomposing the proof along the structure of the program.
@@ -131,4 +132,4 @@ fn push_char(c: u8) -> Vec<u8>
 
 ## What is Trusted
 
-To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `specs/Process.antt` . The command-line driver, which parses the input and writes the output file is proven memory-safe, but has no functional contracts. The [threat model](../../docs/THREAT_MODEL.md) lists what every Rattle proof trusts.
+To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `specs/Process.antt`. The command-line driver, which parses the input and writes the output file, is proven memory-safe, but has no functional contracts. The [threat model](../../docs/THREAT_MODEL.md) lists what every Rattle proof trusts.

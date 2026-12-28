@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: corrections 1456 and 1462 of guizo/registry/corrections.toml.
 
 //! From the bytes of a part to terms, on trust: one pass reads the nodes, and one builds them when what they name is there.
 
@@ -46,7 +47,8 @@ impl<'a> Reader<'a> {
             let b = self.u8()?;
             v |= u128::from(b & 127) << shift;
             if b < 128 {
-                return Ok(v);
+                // (the nineteenth byte holds bits 126 and 127 alone, as in the judge's rank)
+                return want(shift < 126 || b < 4, CUT.0).map(|()| v);
             }
         }
         Err(CUT)
@@ -187,6 +189,12 @@ impl Nodes {
                 }
                 LIT => {
                     let (of, payload) = (extension(r.bytes()?).ok_or(CUT)?, r.bytes()?);
+                    // (a char literal holds exactly one char: no more, and not an invalid byte)
+                    if matches!(of, Extension::Char)
+                        && !str::from_utf8(payload).is_ok_and(|s| s.chars().count() == 1)
+                    {
+                        return Err(CUT);
+                    }
                     (it.id, it.k, it.n) = (of as u32, narrow(bytes.len()), narrow(payload.len()));
                     bytes.extend(payload);
                     named.push(i);
@@ -599,4 +607,28 @@ fn literal(b: &mut Builder, x: Extension, payload: &[u8]) -> Option<Tm> {
             b.mk(Node::Str(s))
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CUT, Reader};
+
+    /// Nineteen bytes whose last holds more than bits 126 and 127 are a number past `u128::MAX`: they are refused, as the judge refuses them, not read as what is left of it.
+    #[test]
+    fn a_number_past_u128_max_is_refused() {
+        let past = |last: u8| [&[0x80; 18][..], &[last]].concat();
+        for last in 0..=u8::MAX {
+            let fits = (last < 4).then(|| u128::from(last) << 126).ok_or(CUT);
+            assert_eq!(Reader(&past(last)).wide(), fits, "{last:#04x}");
+        }
+        // (2^128 would read as 0, which uint would take for a number of 64 bits, and 2^133 - 1 as `u128::MAX`)
+        assert_eq!(Reader(&past(0x04)).uint(), Err(CUT));
+        let most = |last: u8| [&[0xff; 18][..], &[last]].concat();
+        assert_eq!(Reader(&most(0x7f)).wide(), Err(CUT));
+        assert_eq!(Reader(&most(0x03)).wide(), Ok(u128::MAX));
+        assert_eq!(Reader(&[0x80; 20]).wide(), Err(CUT));
+        // (the largest number of eighteen bytes ends in 7f: a nineteenth byte alone is held to 3)
+        let eighteen = [&[0xff; 17][..], &[0x7f]].concat();
+        assert_eq!(Reader(&eighteen).wide(), Ok((1 << 126) - 1));
+    }
 }

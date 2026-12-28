@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: the proved kernel runs on macOS too.
 
 //! A checker with no elaborator (docs/core-checker.md). The proved kernel, the new one or each in turn checks, from nothing, the items of core texts (`.core.antt`) and of the whole checked files in folders
 //! and `ar` archives (`.a`). An input must follow those that it uses.
@@ -115,6 +116,7 @@ fn asked(more: More) -> Result<Asked, Failed> {
         let size = |n: String| {
             let of = |unit, bits: u64| number(n.strip_suffix(unit)?)?.checked_mul(1 << bits);
             (of("MiB", 20).or(of("GiB", 30)))
+                .filter(|_| !n.starts_with('+'))
                 .ok_or((2, format!("{a} takes a size in MiB or GiB, not {n}")))
         };
         match &*a {
@@ -240,8 +242,8 @@ fn begin(asked: &Asked, stack: StackBudget, kernel: &str, more: More) -> Result<
         let set = NativeRegistry::new(antt_native::ALL).select(natives);
         g = g.with_natives(set.map_err(|e| (2, in_words(&e).to_string()))?);
     }
-    if kernel == "proved" && !cfg!(target_os = "linux") {
-        let why = "the proved kernel runs on Linux alone; use --kernel new";
+    if kernel == "proved" && !cfg!(any(target_os = "linux", target_os = "macos")) {
+        let why = "the proved kernel runs on Linux and macOS alone; use --kernel new";
         return Err((2, why.into()));
     }
     // (the kernels bind operations by their numbers)
