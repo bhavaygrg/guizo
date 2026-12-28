@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by the Guizo project: see guizo/registry/policy/timed-waits.toml.
 
 -- The loops of `Condvar::wait_while` and `wait_timeout_while`, and whether a deferred closure may panic.
 from RattleGenerated.Prelude use ThisTarget

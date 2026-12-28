@@ -1443,10 +1443,14 @@ paths = [
   "rattle/compiler/cli/src/lib.rt",
   "rattle/compiler/driver/files/specs/Allows.antt",
   "rattle/compiler/driver/files/src/lib.rt",
-  "rattle/library/std/specs/Allows.antt",
 ]
 kind = "modified"
 reason = "Correction edited-sources of guizo/registry/corrections.toml: a step reads its files again before it answers."
+
+[[divergence]]
+path = "rattle/library/std/specs/Allows.antt"
+kind = "modified"
+reason = "Correction edited-sources of guizo/registry/corrections.toml: a step reads its files again before it answers. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while."
 
 [[divergence]]
 path = "rattle/compiler/driver/files/src/disk.rt"
@@ -1582,13 +1586,17 @@ paths = [
   "rattle/compiler/cli/rattle/src/sources.rt",
   "rattle/compiler/cli/src/messages.rt",
   "rattle/library/std/BUILD.bazel",
-  "rattle/library/std/README.md",
   "rattle/library/std/src/os.rt",
   "rattle/library/std/src/os/unix.rt",
   "rattle/library/third_party/rust/std/src/process.rt",
 ]
 kind = "modified"
 reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`."
+
+[[divergence]]
+path = "rattle/library/std/README.md"
+kind = "modified"
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`. By Farouk Umar, of the Rattle Foundation, commit 6c73f26b4be6ae0d2104b9afa257e2c47307c3c1: Condvar::wait_timeout and wait_timeout_while."
 
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"

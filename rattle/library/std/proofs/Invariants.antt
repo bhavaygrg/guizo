@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by the Guizo project: see guizo/registry/policy/timed-waits.toml.
 
 -- What std's goals are stated with, besides its contracts.
 mod invariants {𝓁} where

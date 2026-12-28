@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-14
+// Modified by the Guizo project: see guizo/registry/policy/timed-waits.toml.
 
 mod at_once;
 mod condvar;
