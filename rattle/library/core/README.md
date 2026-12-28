@@ -95,7 +95,7 @@ Encoding, checking and decoding UTF-8 have contracts, which place an error and s
 
 Of a slice's methods, `fill_with`, `is_sorted_by`, `is_sorted_by_key`, `as_ptr_range` and `Option::as_mut_slice` have no contracts. `element_offset` says only that an index is in range, and may always panic as far as a proof knows, since a plain clause can't name a type's size. For the same reason, a caller of `as_flattened` has to bound the length.
 
-When a slice lends an array through `as_mut_array`, `first_chunk_mut`, `last_chunk_mut`, either `split_*_chunk_mut` method or `slice::chunk_at_mut`, show that the array ends with length `N` to prove what the slice gets back. A split gives back both parts in order. A failed request leaves the slice unchanged.
+When a slice lends an array through `as_mut_array`, `first_chunk_mut`, `last_chunk_mut`, either `split_*_chunk_mut` method or `slice::chunk_at_mut`, show that the array ends with length `N` to prove what the slice gets back. The same holds for `try_from` and `try_into` from `&mut [T]` to `&mut [T; N]`. A split gives back both parts in order. A failed request leaves the slice unchanged.
 
 `array::from_mut`, `array::repeat`, `future::pending` and `poll_fn` have no contracts, so `repeat` may panic as far as a proof knows.
 

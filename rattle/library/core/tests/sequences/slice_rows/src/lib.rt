@@ -24,6 +24,23 @@ pub fn whole(a: u8, b: u8) -> [u8; 2]
     bytes
 }
 
+pub fn replace_array<T, const N: usize>(items: &mut [T], replacement: [T; N]) -> [T; N]
+    requires { length items.old ≡ N }
+    ensures taken { result ≡ items.old }
+    ensures left { items.new ≡ replacement }
+{
+    let array: &mut [T; N] = items.try_into().unwrap();
+    mem::replace(array, replacement)
+}
+
+pub fn wrong_length<T, const N: usize>(items: &mut [T]) -> bool
+    requires { length items.old ≢ N }
+    ensures refused { result ≡ true }
+    ensures kept { items.new ≡ items.old }
+{
+    <&mut [T; N]>::try_from(items).is_err()
+}
+
 pub fn write_ends(middle: u8) -> [u8; 5]
     ensures { result ≡ [ 6, 7, middle, 8, 9 ] }
 {
