@@ -638,6 +638,17 @@ shows = "use std::simd::prelude::*;"
 
 [[feature]]
 area = "library"
+name = "What a terminal shows after a program wrote to it"
+state = "works"
+origin = "terminal"
+run = "stack"
+test = "terminal::tests::recorded_screens_show_what_fleetmates_reads_from_them"
+file = "guizo/stack/terminal/src/lib.rs"
+shows = "pub fn feed(&mut self, bytes: &[u8])"
+note = "A library to build with, and not part of `std`. It keeps the rows, the cursor and the colours, and does no IO. It does not wrap lines again at a new size. Tested, not proved."
+
+[[feature]]
+area = "library"
 name = "Regular expressions that give back their groups"
 state = "works"
 origin = "regex_lite"
