@@ -34,6 +34,7 @@ Each crate was built from one source with two compilers, the published one of th
 - **[`ui`](ui/src/lib.rs)**<br>**What it does:** Web pages as a tree of elements: HTML, the difference between two trees, styles<br>**Tests that pass with Guizo:** 85 · **With `rustc`:** 96<br>**Who wrote it:** noler-projects, PrivacyOnion, THEMAN, AlxcBTW, David Niessen, virp-mta, ABOY-lm, Novatory, ethaenall
 - **[`ui-primitives`](ui-primitives/src/lib.rs)**<br>**What it does:** The parts of a page, such as menus, dialogs and tables, with the keyboard and for screen readers<br>**Tests that pass with Guizo:** 141 · **With `rustc`:** 141<br>**Who wrote it:** noler-projects, THEMAN, ABOY-lm, Fabian, David Niessen
 - **[`ui-charts`](ui-charts/src/lib.rs)**<br>**What it does:** Line, bar and pie charts as SVG, with a table for screen readers<br>**Tests that pass with Guizo:** 14 · **With `rustc`:** 14 · **Who wrote it:** noler-projects
+- **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests of the origin, measured before this library came here:** 9, all passing with both compilers in [run 52036479874](https://github.com/cfigueiroa/guizo/actions/runs/52036479874) · **Tests with Guizo:** not measured yet; the stack workflow records them · **Who wrote it:** Open Rattle contributors
 
 These are the results of [run 52224019910](https://github.com/cfigueiroa/guizo/actions/runs/52224019910) on 2026-12-28, with Guizo v0.1.0-alpha.6 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
 
@@ -84,7 +85,7 @@ The crates that waited for `std::process::Command`, or for the type of a functio
 | Crate | Why it is not here |
 |---|---|
 | JPEG, in `image` | All of its tests pass. It says that it follows the code of libjpeg step by step, and names no licence of libjpeg. A person has to look at that first. |
-| `docs`, `bindgen` | All of their tests pass, 9 and 17, and nobody has brought them in yet: [issue 314](https://github.com/cfigueiroa/guizo/issues/314) and [issue 315](https://github.com/cfigueiroa/guizo/issues/315). |
+| `bindgen` | All of its tests pass, 17, and nobody has brought it in yet: [issue 315](https://github.com/cfigueiroa/guizo/issues/315). |
 | `ui-state` | 226 of its tests pass and 1 fails. The name of a function has one id as `Any` in each function that uses it, and [another in the next](missing/function_type_id.rs). So this library takes a component that was drawn from one place, and then from another, for a new one, and draws all of it again. |
 | `ui-web`, `ui-terminal` | All of their tests pass, 71 and 59. They use `ui-state`. |
 | `ui-desktop` | 1 of its 60 tests fails, because [nothing can catch a panic](missing/catch_unwind.rs). It uses `ui-state` too. |
