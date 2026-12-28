@@ -398,11 +398,7 @@ static int foreign(int group) {
 // among guests. None may be adopted, resized, stopped, locked, sent a break, made to signal its
 // group, switched, or have its modem lines, packet mode or console modes set.
 static int disturbs_terminal(const long *a) {
-  long barred[] = {TIOCSCTTY, TIOCSWINSZ, FIOASYNC,    TCSBRKP,       TIOCSBRK, TIOCCBRK,
-                   TIOCEXCL,  TIOCNXCL,   TIOCMBIS,    TIOCMBIC,      TIOCMSET, TIOCPKT,
-                   KDSETMODE, KDSKBMODE,  VT_ACTIVATE, VT_DISALLOCATE};
-  for (size_t i = 0; i < sizeof barred / sizeof *barred; i++)
-    if (a[1] == barred[i]) return is_terminal(a[0]);
+  if (a[1] == FIOASYNC) return is_terminal(a[0]);
   if ((a[1] == TCXONC && a[2] != TCOON) || (a[1] == TCSBRK && a[2] == 0)) return isatty(a[0]);
   if (a[1] == TIOCSPGRP && a[2] != 0)
     return isatty(a[0]) && (foreign(tcgetpgrp(a[0])) || foreign(*(int *)a[2]));
@@ -413,6 +409,13 @@ static int disturbs_terminal(const long *a) {
   if (syscall(SYS_ioctl, a[0], TIOCGPGRP, &front) != 0) return isatty(a[0]);
   return front != getpgrp() || (setting && !alike((const struct termios *)a[2], &terminal));
 }
+
+// These mean something on a terminal only, so Linux is never asked: a descriptor that another
+// thread changes between a check and the call changes nothing.
+static const long terminal_only[] = {TIOCSCTTY, TIOCSWINSZ,     TCSBRKP,  TIOCSBRK,  TIOCCBRK,
+                                     TIOCEXCL,  TIOCNXCL,       TIOCMBIS, TIOCMBIC,  TIOCMSET,
+                                     TIOCPKT,   TIOCSTI,        KDSETMODE, KDSKBMODE, VT_ACTIVATE,
+                                     VT_DISALLOCATE, 0};
 
 // Landlock may let a descriptor signal a whole group.
 static int signals_group(const long *a) {
@@ -539,6 +542,11 @@ static int among(long value, const long *list) {
   return *list != 0;
 }
 
+static long refuse_terminal_only(int descriptor) {
+  if (is_terminal(descriptor)) return -EPERM;
+  return fcntl(descriptor, F_GETFD) < 0 ? -EBADF : -ENOTTY;
+}
+
 // The owner of a user namespace needs no capabilities for these.
 static const long network_changes[] = {
     SIOCSIFFLAGS,   SIOCSIFADDR,   SIOCSIFDSTADDR, SIOCSIFBRDADDR, SIOCSIFNAME, SIOCSIFHWADDR,
@@ -658,6 +666,7 @@ long answer(long number, const long *a) {
     if (a[1] == FS_IOC_SETFLAGS || a[1] == FS_IOC_FSSETXATTR || a[1] == TIOCSLCKTRMIOS)
       return -EPERM;
     if (a[1] == SIOCGSKNS || among(a[1], network_changes)) return -EPERM;
+    if (among(a[1], terminal_only)) return refuse_terminal_only(a[0]);
     return disturbs_terminal(a) ? -EPERM : perform(number, a);
   // Linux hangs up a process group that is orphaned while a member is stopped.
   case SYS_kill: return (int)a[1] == SIGSTOP ? -EPERM : signal_guests(a[0], a[1]);
