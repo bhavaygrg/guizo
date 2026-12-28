@@ -89,15 +89,15 @@ diff --git a/antt/crates/antt-cli/src/lib.rs b/antt/crates/antt-cli/src/lib.rs
 index 0d3621cc1..7104ee87a 100644
 --- a/antt/crates/antt-cli/src/lib.rs
 +++ b/antt/crates/antt-cli/src/lib.rs
-@@ -619,7 +619,7 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-     let now = std::time::UNIX_EPOCH
+@@ -640,7 +640,7 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
          .elapsed()
          .map_or(0, |it| it.as_nanos());
--    beside.push(format!(".{}.{now:x}.fmt", std::process::id()));
-+    beside.push(format!(".{}.{now:x}.fmt", antt_terms::process_id()));
+     // (a name of its own: one that adds to the file's name is too long where the file's is nearly so)
+-    let beside = path.with_file_name(format!(".antt-fmt.{}.{now:x}", std::process::id()));
++    let beside = path.with_file_name(format!(".antt-fmt.{}.{now:x}", antt_terms::process_id()));
      let mut new = std::fs::File::create_new(&beside)?;
-     let written = (old.metadata())
-         .and_then(|old| new.set_permissions(old.permissions()))
+     #[cfg(unix)]
+     {
 @@ -1959,4 +1959,4 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
 -        let new = format!("{at}.{}.new", std::process::id());
 +        let new = format!("{at}.{}.new", antt_terms::process_id());
