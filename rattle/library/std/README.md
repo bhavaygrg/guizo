@@ -1,4 +1,4 @@
-<!-- Modified by the Guizo project: correction process-command of guizo/registry/corrections.toml. -->
+<!-- Modified by the Guizo project: corrections process-command and file-as-stdio of guizo/registry/corrections.toml. -->
 
 # std
 
