@@ -35,6 +35,7 @@ Each crate was built from one source with two compilers, the published one of th
 - **[`ui-primitives`](ui-primitives/src/lib.rs)**<br>**What it does:** The parts of a page, such as menus, dialogs and tables, with the keyboard and for screen readers<br>**Tests that pass with Guizo:** 141 · **With `rustc`:** 141<br>**Who wrote it:** noler-projects, THEMAN, ABOY-lm, Fabian, David Niessen
 - **[`ui-charts`](ui-charts/src/lib.rs)**<br>**What it does:** Line, bar and pie charts as SVG, with a table for screen readers<br>**Tests that pass with Guizo:** 14 · **With `rustc`:** 14 · **Who wrote it:** noler-projects
 - **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests that pass with Guizo:** 9 · **With `rustc`:** 9 · **Who wrote it:** noler-projects, Alec Fritsch
+- **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests measured before this library came here, in [run 52036479874](https://github.com/cfigueiroa/guizo/actions/runs/52036479874):** 17 of 18 ran and passed; the one that is left runs with `rustc` only, by a condition of the origin · **Tests with Guizo:** not measured yet; the stack workflow records them · **Who wrote it:** Open Rattle contributors
 
 These are the results of [run 52255155887](https://github.com/cfigueiroa/guizo/actions/runs/52255155887) on 2026-12-28, with Guizo v0.1.0-alpha.6 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
 
@@ -85,14 +86,13 @@ The crates that waited for `std::process::Command`, or for the type of a functio
 | Crate | Why it is not here |
 |---|---|
 | JPEG, in `image` | All of its tests pass. It says that it follows the code of libjpeg step by step, and names no licence of libjpeg. A person has to look at that first. |
-| `bindgen` | All of its tests pass, 17, and nobody has brought it in yet: [issue 315](https://github.com/cfigueiroa/guizo/issues/315). |
 | `ui-state` | 226 of its tests pass and 1 fails. The name of a function has one id as `Any` in each function that uses it, and [another in the next](missing/function_type_id.rs). So this library takes a component that was drawn from one place, and then from another, for a new one, and draws all of it again. |
 | `ui-web`, `ui-terminal` | All of their tests pass, 71 and 59. They use `ui-state`. |
 | `ui-desktop` | 1 of its 60 tests fails, because [nothing can catch a panic](missing/catch_unwind.rs). It uses `ui-state` too. |
 | `lsp` | It gives a `File` to a `Command` as its output, and the library takes none: [issue 316](https://github.com/cfigueiroa/guizo/issues/316). |
 | `jobs` | 2 of its 21 tests fail. One has a job that panics, and nothing can catch that. The other starts itself again with the words that the test program of `rustc` knows. |
 | `log`, `metrics`, `middleware` | 2, 2 and 1 of their tests fail, because nothing can catch a panic. They use `server`. |
-| `gpu` | [No `extern "system"`](missing/extern_system.rs) in v0.1.0-alpha.6. The sources of the compiler have it since, by zimkk, and the next one to download will. |
+| `gpu` | It waited for `extern "system"`, which the compiler to download has since v0.1.0-alpha.7, by zimkk. Nobody has tried it again yet. |
 | `foreign` | It is empty on Linux. |
 | `cbindgen`, `deploy`, `gpu-core` | They pass. They are for exporting to C, for cloud hosts and for `gpu`, and nothing here needs them yet. |
 
@@ -104,7 +104,6 @@ Each program in [`missing/`](missing) is the smallest one that shows something t
 
 <!-- A list, because a table of these cells is wider than a phone. Each item starts with: Program. -->
 
-- **[extern_system.rs](missing/extern_system.rs)**<br>**What Guizo says:** Not supported yet · **What Open Rattle did:** [Commit 57315e14](https://github.com/openrattleorg/rattle/commit/57315e1454214fe63cdead4605e56b8447a6c03c)
 - **[function_type_id.rs](missing/function_type_id.rs)**<br>**What Guizo says:** It builds, and two functions that name the same function get two ids<br>**What Open Rattle did:** [Commit e675a650](https://github.com/openrattleorg/rattle/commit/e675a6501864145c9c67866738bf25a109310b82) made these types `Any`, and says that two bodies do not share one yet
 - **[catch_unwind.rs](missing/catch_unwind.rs)**<br>**What Guizo says:** It builds, and the panic ends the program<br>**What Open Rattle did:** Nothing: a panic ends the program there too
 

@@ -1052,7 +1052,7 @@ state = "partly"
 origin = "guizo"
 file = "guizo/registry/corrections.toml"
 shows = 'id = "c-enums"'
-note = "They came in after v0.1.0-alpha.6, by zimkk, so the compiler to download refuses both. An enum with fields has no `repr(C)`."
+note = "They came in with v0.1.0-alpha.7, by zimkk. An enum with fields has no `repr(C)`."
 
 [[feature]]
 area = "foreign"
