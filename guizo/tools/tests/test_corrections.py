@@ -122,6 +122,10 @@ class NewsTest(unittest.TestCase):
             started = set(re.findall(r'^ {6}- "([^"]+)"$', text, re.M)) - {corrections.REGISTRY, corrections.REGISTRY.replace(".toml", "/**")}
             self.assertLessEqual({it.removesuffix("/**") for it in started}, set(corrections._LOOKS_AT[asks]), name)
             self.assertIn(f"corrections-news --asks {asks} ", text)
+            # Without a word from the first job the long ones would be skipped: the forge takes nothing for '0'.
+            look = text[text.index("  look:\n"):text.index("needs: look\n")]
+            self.assertNotIn(" if:", look, name)
+            self.assertIn('echo news=all >> "$GITHUB_OUTPUT"', look, name)
 
 
 class RegistryTest(unittest.TestCase):
