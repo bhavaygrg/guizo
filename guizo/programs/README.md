@@ -1,6 +1,6 @@
 # The project's own programs
 
-The code of this project is meant to be written in its own language. Its tools started in Python, because no compiler existed yet ([decision 0004](../docs/DECISIONS/0004-tools-in-python-for-now.md)). This folder holds the ones that have been ported since, each with a contract and a proof, and the first programs of the agent that the project is for. It also holds what other projects wrote and proved: a library and a program for SHA-256, two libraries that read and write bytes and JSON, and one for regular expressions.
+The code of this project is meant to be written in its own language. Its tools started in Python, because no compiler existed yet ([decision 0004](../docs/DECISIONS/0004-tools-in-python-for-now.md)). This folder holds the ones that have been ported since, each with a contract and a proof, and the first programs of the agent that the project is for. It also holds what other projects wrote and proved: a library and a program for SHA-256, two libraries that read and write bytes and JSON, one for regular expressions, and one for version numbers.
 
 <!-- A list, because a table of these cells is wider than a phone. Each item starts with: Program. -->
 
@@ -39,6 +39,8 @@ The four programs for messages use the library [`messages`](messages/README.md).
 `keep_registry` uses the library [`machines`](machines/README.md). Its page has the file and how to read it with `jq`, what is proved, and what is left when the program is ended while it saves.
 
 `print_matching_lines` uses the library [`coilregex`](coilregex/README.md), which another project wrote and proved. [Its own page](print_matching_lines/README.md) says what is proved, how it was compared with `grep`, and what it can't do yet.
+
+No program here uses the library [`versions`](versions/README.md) yet, which reads, writes and compares version numbers. Another project wrote and proved it too. Its page says what is proved.
 
 The rest of this page is about the first two programs.
 
