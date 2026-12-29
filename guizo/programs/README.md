@@ -38,7 +38,7 @@ The four programs for messages use the library [`messages`](messages/README.md).
 
 `keep_registry` uses the library [`machines`](machines/README.md). Its page has the file and how to read it with `jq`, what is proved, and what is left when the program is ended while it saves.
 
-`print_matching_lines` uses the library [`coilregex`](coilregex/README.md), which another project wrote and proved. [Its own page](print_matching_lines/README.md) says what is proved, how it was compared with `grep`, and what it can't do yet.
+`print_matching_lines` uses the library [`coilregex`](coilregex/README.md), which another project wrote and proved, and to which this one added counts, `^` and `$`. [Its own page](print_matching_lines/README.md) says what is proved, how it was compared with `grep`, and what it can't do yet.
 
 No program here uses the library [`versions`](versions/README.md) yet, which reads, writes and compares version numbers. Another project wrote and proved it too. Its page says what is proved.
 
