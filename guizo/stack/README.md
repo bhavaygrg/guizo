@@ -1,6 +1,6 @@
 # Libraries for programs
 
-These libraries are tested, not proved. They read and write common formats, one of pictures among them, read and write HTTP, serve it and ask for it, keep a small database and ask it with typed queries, make web pages, put Unicode text in one form, match regular expressions, and tell when a file changes and what a terminal shows. All but `normalization`, `regex-lite`, `terminal` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
+These libraries are tested, not proved. They read and write common formats, one of pictures among them, read and write HTTP, serve it and ask for it, show an editor what is wrong in a source and where a name comes from, keep a small database and ask it with typed queries, make web pages, put Unicode text in one form, match regular expressions, and tell when a file changes and what a terminal shows. All but `normalization`, `regex-lite`, `terminal` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
 
 They are ordinary Rust, in the part of the language that the compiler of Guizo takes, and use only the standard library. A program that uses one is built and not proved: nothing here has a contract, and `guizo prove` takes one crate. Where a comment in a source says that something is proved, it speaks of the origin, and nobody checked that here. For JSON with a proof, see [coilson](../programs/coilson/README.md).
 
@@ -8,7 +8,7 @@ They are EXPERIMENTAL. No person of this project has audited them, and `http`, `
 
 ## What is here
 
-Each crate is built from one source with two compilers, the published one of this project and `rustc`, and its tests run with both.
+Each crate is built from one source with two compilers, the published one of this project and `rustc`, and its tests run with both. An entry that says "no hosted run yet" has no result of [the workflow](../../.github/workflows/stack.yml), and says where it ran.
 
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
@@ -38,8 +38,9 @@ Each crate is built from one source with two compilers, the published one of thi
 - **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests that pass with Guizo:** 17 · **With `rustc`:** 18 · **Who wrote it:** noler-projects, Simon Driescher
 - **[`redis`](redis/src/lib.rs)**<br>**What it does:** A client of Redis, over a plain `TcpStream`: commands, pipelines and the replies of RESP2 and RESP3. **There is no TLS**, so a password crosses the network readable: use it on the same machine or on a private network<br>**Tests that pass with Guizo:** 43 · **With `rustc`:** 43 · **Who wrote it:** Farouk Umar, PrivacyOnion, noler-projects, ABOY-lm
 - **[`middleware`](middleware/src/lib.rs)**<br>**What it does:** Layers around the functions of `server`: CORS, gzip, a limit of requests for each client, and protection against requests forged by another site<br>**Tests that pass with Guizo:** 60 · **With `rustc`:** 61 · **Who wrote it:** noler-projects, AlxcBTW, ABOY-lm
+- **[`lsp`](lsp/src/lib.rs)**<br>**What it does:** A language server for programs, and an extension for VS Code: [see below](#a-language-server-for-programs)<br>**Tests that pass with Guizo:** 35 · **With `rustc`:** 35, on 2026-12-29, on a machine of the project, with Guizo v0.1.0-alpha.7 and `rustc` 1.100.1 (MEASURED). No hosted run yet<br>**Who wrote it:** noler-projects, ggerasimenkov, Qsai Wolf
 
-These are the results of [run 52365515965](https://github.com/guizo-lang/guizo/actions/runs/52365515965) on 2026-12-28, with Guizo v0.1.0-alpha.7 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
+The others are the results of [run 52365515965](https://github.com/guizo-lang/guizo/actions/runs/52365515965) on 2026-12-28, with Guizo v0.1.0-alpha.7 and `rustc` 1.99.0-nightly of 2026-08-14 (MEASURED). No test failed with either. The names are those of the commits that touched the `src` folder of each library, as the history of the origin has them, without its bots.
 
 The 11 tests of `ui` that only `rustc` runs carry a condition of the origin, `#[cfg(panic = "unwind")]`, which leaves them out of a build with Rattle. Seven start another program, which the library of Guizo could not do before `v0.1.0-alpha.6`. Three make a link to a folder, and one tests a helper of the others. The 3 of `orm` have the same condition, which this project added: two catch a panic, and one starts the test program again with words that only that of `rustc` knows. Of the 17 of `server`, one has that condition in the origin and 16 got it here: 13 need a panic to be caught, and 3 start the test program again. No other test ends in another way, or exists in one build only.
 
@@ -54,6 +55,37 @@ With `rustc`, a function of `server` that panics costs one request: the client g
 `send` holds the whole answer, with one time limit for all of it and a limit for the size of the head and of the body. `open` is for an answer of any length: its time limit covers the exchange up to the head, then each read waits at most that long, and a body sent in chunks, or until the server closes, has no limit of size.
 
 Cut out: TLS and `x509`, so `https://` and `wss://`, the client of WebSocket, the pool of connections, and the jar of cookies, with their tests. They can come back after [issue 22](https://github.com/guizo-lang/guizo/issues/22). Its tests start a `server`, so a program built with `client` is built with `server` too.
+
+## A language server for programs
+
+An editor starts the program `lsp` and speaks the Language Server Protocol with it. It shows errors as you type, goes to a definition, shows a declaration with its contract and its comment, finds references, completes names, lists what a file declares, and renames. Only the errors come from the compiler. All else goes by names and scopes, and never by types, so it can offer more than one answer, and it refuses a rename that is not sure.
+
+Build it, and leave it where it can stay:
+
+```sh
+guizo/stack/build.sh guizo/stack/lsp/src/main.rs ~/.guizo/bin/guizo-lsp lsp
+```
+
+The words after `--` are the command that finds errors. With `guizo check .` these are the errors of the compiler and of the proofs. Open the folder of the crate, the one that has `src`, because `guizo check` takes the name of the crate from it.
+
+For Neovim 0.11, in `init.lua`:
+
+```lua
+vim.filetype.add({ extension = { rt = "rattle" } })
+vim.lsp.config("guizo", { cmd = { vim.fn.expand("~/.guizo/bin/guizo-lsp"), "--", "guizo", "check", "." }, filetypes = { "rattle" }, root_markers = { "src" } })
+vim.lsp.enable("guizo")
+```
+
+For VS Code, start it with `code --extensionDevelopmentPath=$PWD/guizo/stack/lsp/editor FOLDER`, where `$PWD` is this repository, and put these in your own settings, with the whole path of the program. Those of a workspace can't change them, so a folder that you open never chooses what runs:
+
+```json
+"rattle-lsp.path": "/path/to/guizo-lsp",
+"rattle-lsp.check": ["guizo", "check", "."]
+```
+
+The command runs when typing pauses, in a copy of the folder that has the unsaved text. The copy is made of links, so a command that writes to a file of it writes to yours. `guizo check` writes to none. The first check of a crate proves all of it, and the next ones what changed.
+
+What was changed here: a shell opens the file for what the command prints, because the library of v0.1.0-alpha.7 can't give a `File` to a `Command`. The copy has the name of your folder, and a path that comes again, so that `guizo check` finds what it kept. And a check that is stopped takes with it all that it started.
 
 ## Using them
 
@@ -91,7 +123,6 @@ The crates that waited for `std::process::Command`, or for the type of a functio
 | `ui-state` | 226 of its tests pass and 1 fails. The name of a function has one id as `Any` in each function that uses it, and [another in the next](missing/function_type_id.rs). So this library takes a component that was drawn from one place, and then from another, for a new one, and draws all of it again. |
 | `ui-web`, `ui-terminal` | All of their tests pass, 71 and 59. They use `ui-state`. |
 | `ui-desktop` | 1 of its 60 tests fails, because [nothing can catch a panic](missing/catch_unwind.rs). It uses `ui-state` too. |
-| `lsp` | It gives a `File` to a `Command` as its output, and the library takes none: [issue 316](https://github.com/guizo-lang/guizo/issues/316). |
 | `jobs` | 2 of its 21 tests fail. One has a job that panics, and nothing can catch that. The other starts itself again with the words that the test program of `rustc` knows. |
 | `log`, `metrics` | 2 of the tests of each fail, because nothing can catch a panic. They use `server`. |
 | `gpu` | It waited for `extern "system"`, which the compiler to download has since v0.1.0-alpha.7, by zimkk. Nobody has tried it again yet. |
@@ -114,8 +145,8 @@ Each program in [`missing/`](missing) is the smallest one that shows something t
 <!-- A list, because a table of these cells is wider than the page. -->
 
 - **Origin**<br>[openrattleorg/rattle](https://github.com/openrattleorg/rattle), folder `stack`
-- **Commit**<br>`a0582d826dd6f805ca2345c12ac156852eceab3c`, and `36cabc6416eb132fd070071e7f00646da05bde2b` for `orm`, and `f144776868b4908d77edc4db565615448bd2c98c` for `image`
+- **Commit**<br>`a0582d826dd6f805ca2345c12ac156852eceab3c`, and `36cabc6416eb132fd070071e7f00646da05bde2b` for `orm`, `f144776868b4908d77edc4db565615448bd2c98c` for `image`, and `96275ebad9e52ca070c1cddf1e181b188da997a1` for `lsp`
 - **Licence**<br>Apache-2.0, with the origin's [LICENSE](LICENSE). Copyright 2026 Open Rattle contributors. `watch` was written here, and its licence is that of this project. `normalization` is from another origin, under MIT or Apache-2.0, and its data under the Unicode License v3: the three texts are in [its folder](normalization). `regex-lite` is from [rust-lang/regex](https://github.com/rust-lang/regex), version 0.1.9 at commit `0c07fae444adf0802d84455e689f1143d2dd7790`, under MIT or Apache-2.0: the two texts are in [its folder](regex-lite). Copyright (c) 2014 The Rust Project Developers. `terminal` is from vt100, under MIT, and vte, under Apache-2.0 or MIT, with widths from Open Rattle and screens of fleetmates, under MIT, in which `/home/` became `/work/`: the texts are in [its folder](terminal).
-- **What was changed**<br>Each source starts with a note of where it came from. In `toml/src/tests.rs`, a comment stands after three example addresses, because a check of this project asks for it, and one stands in `server/src/tests/h2.rs` too. In `server`, 16 tests are left to `rustc`, and `server/src/lib.rs` says that the crate `https` is not here. `orm` came without its files for PostgreSQL, and three of its tests are left to `rustc`. Its proof of the text of the SQL was not taken: `orm/src/sql.rt` is here because a test compares it with the code. `image` came without its files for JPEG, and one of its tests asks that such a file is refused. `client` came without what is listed under [A client without TLS](#a-client-without-tls); its `Request::new` refuses `https://`, one of its tests was changed for that, and three were added.
+- **What was changed**<br>Each source starts with a note of where it came from. In `toml/src/tests.rs`, a comment stands after three example addresses, because a check of this project asks for it, and one stands in `server/src/tests/h2.rs` too. In `server`, 16 tests are left to `rustc`, and `server/src/lib.rs` says that the crate `https` is not here. `orm` came without its files for PostgreSQL, and three of its tests are left to `rustc`. Its proof of the text of the SQL was not taken: `orm/src/sql.rt` is here because a test compares it with the code. `image` came without its files for JPEG, and one of its tests asks that such a file is refused. `lsp` came with its folder `editor`, and with the changes that [its part of this page](#a-language-server-for-programs) names, two tests for them, and one `*` in a test. `client` came without what is listed under [A client without TLS](#a-client-without-tls); its `Request::new` refuses `https://`, one of its tests was changed for that, and three were added.
 
 [`take.py`](take.py) writes the files from a checkout of the origin, with their notes. With `--check` it compares every file, and the workflow [`stack`](../../.github/workflows/stack.yml) does that on each run. A pull request may change a library here before the origin does, or in another way. [`ahead.txt`](ahead.txt) names those files with the pull request, `take.py --ahead` writes that, and such a file is not compared. To take a newer commit, change `COMMIT` there, or the commit of one library in `LATER`, run it, and run the tests.

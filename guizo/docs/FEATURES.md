@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 116 work, 17 work in part, and 18 are not there yet.
+This page has 151 things that you may look for in a language. 116 work, 18 work in part, and 17 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -179,7 +179,7 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **A language server for proofs**: works<br>**Shown by:** [`what_the_front_end_caught_is_a_diagnostic`](../../antt/crates/antt-lsp/src/tests.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>For AnTT, and not for the programs. It is not in the archive that you install.
 - **Formatting proofs in the editor as `antt fmt` does**: works<br>**Shown by:** [`the_editor_formats_as_antt_fmt_does_and_says_why_it_does_not`](../../antt/crates/antt/tests/cli_fmt_operators.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Names in a debugger or a profile**: partly<br>**Shown by:** [REFERENCE.md](../../rattle/docs/REFERENCE.md)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Functions have names. There are no line numbers, and an inlined function shows as its caller.
-- **A language server for programs**: not yet<br>**Shown by:** Nothing of it is in the tree<br>There is one for proofs only.
+- **A language server for programs**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/lsp/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. It is not in the archive that you install: you build it. Tested, not proved.
 
 ## Libraries for programs
 

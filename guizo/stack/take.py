@@ -30,7 +30,8 @@ HERE = Path(__file__).resolve().parent
 SOURCES = (".rs", ".rt")
 COMMIT = "a0582d826dd6f805ca2345c12ac156852eceab3c"
 # The libraries that the origin wrote later than that, each with the commit that it was taken from.
-LATER = {"image": "f144776868b4908d77edc4db565615448bd2c98c", "orm": "36cabc6416eb132fd070071e7f00646da05bde2b"}
+LATER = {"image": "f144776868b4908d77edc4db565615448bd2c98c", "lsp": "96275ebad9e52ca070c1cddf1e181b188da997a1",
+         "orm": "36cabc6416eb132fd070071e7f00646da05bde2b"}
 # Files that stay in the origin. Two are for PostgreSQL, whose client signs in with cryptography and is not here.
 # Those of `image` are for JPEG: they follow the code of libjpeg and name no licence of it, so a person has to look first.
 LEFT_OUT = frozenset({"orm/src/backend/postgres.rs", "orm/src/tests/server.rs", "image/src/jpeg.rs",
@@ -252,6 +253,105 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
              '"http://example.com@evil.test/"] { // leakscan:allow email\n'),  # leakscan:allow email
         ],
     ),
+    "lsp/src/check.rs": (
+        "this note was added, a shell gives the check its output file, which the library of Guizo cannot do yet, and what the check started is stopped with it",
+        [
+            ("//! Runs the check command beside the server, once the typing pauses.\n",
+             "//! Runs the check command beside the server, once the typing pauses.\n"
+             "//!\n"
+             "//! What it prints goes into a file. A shell opens that one and then becomes the\n"
+             "//! command, in a session of its own. `guizo check` is a script that starts the\n"
+             "//! compiler, so to stop it is to stop all that it started.\n"),
+            ("use std::fs::{self, File};\n", "use std::fs::File;\n"),
+            ("/// How long nothing has to change", "/// Opens the file of the report, and becomes the command that stands behind it.\n"
+             "const INTO_REPORT: &str = \"exec >\\\"$1\\\" 2>&1; shift; exec setsid \\\"$@\\\"\";\n\n"
+             "/// How a shell ends that could not run the command, or did not find it.\nconst NOT_RUN: [i32; 2] = [126, 127];\n\n"
+             "/// How long nothing has to change"),
+            ("        // Neither does anything to one that has ended and was waited for.\n",
+             "        // One that has ended was waited for, and its number may be that of another by now.\n"
+             "        if let Ok(None) = self.0.try_wait() {\n"
+             "            let _ = Command::new(\"/bin/sh\")\n"
+             "                .args([\"-c\", \"kill -s KILL -- \\\"-$1\\\"\", \"stop\"])\n"
+             "                .arg(self.0.id().to_string())\n"
+             "                .stderr(Stdio::null())\n"
+             "                .status();\n"
+             "        }\n"
+             "        // Neither does anything to one that has ended and was waited for.\n"),
+            ("        let passed = status?.is_some_and(|s| s.success());\n"
+             "        Ok(Some(Ended { report: String::from_utf8_lossy(&report).into_owned(), passed, shadow }))\n",
+             "        let report = String::from_utf8_lossy(&report).into_owned();\n"
+             "        let status = status?;\n"
+             "        if status.and_then(|s| s.code()).is_some_and(|code| NOT_RUN.contains(&code)) {\n"
+             "            return Err(io::Error::other(report));\n"
+             "        }\n"
+             "        Ok(Some(Ended { report, passed: status.is_some_and(|s| s.success()), shadow }))\n"),
+            ("    let report = fs::File::create(shadow.file(\"report\"))?;\n    let child = Command::new(program)\n",
+             "    let child = Command::new(\"/bin/sh\")\n        .args([\"-c\", INTO_REPORT, \"check\"])\n"
+             "        .arg(shadow.file(\"report\"))\n        .arg(program)\n"),
+            ("        .stdin(Stdio::null())\n        .stdout(report.try_clone()?)\n        .stderr(report)\n", "        .stdin(Stdio::null())\n"),
+        ],
+    ),
+    "lsp/src/shadow.rs": (
+        "this note was added, and the copy has the name of the workspace and a path that comes again, since `guizo check` takes the name of a crate from its folder and keeps what held by its path",
+        [
+            ("use std::collections::HashMap;\nuse std::io::{self, Write};\n", "use std::collections::HashMap;\nuse std::ffi::{OsStr, OsString};\nuse std::io::{self, Write};\n"),
+            ("use std::sync::atomic::{AtomicU32, Ordering};\nuse std::time::{SystemTime, UNIX_EPOCH};\nuse std::{env, fs, process};\n", "use std::{env, fs};\n"),
+            ("pub struct Shadow {\n    folder: PathBuf,\n}\n",
+             "pub struct Shadow {\n    folder: PathBuf,\n    /// The name of the workspace's folder.\n    name: OsString,\n}\n\n"
+             "/// How many copies there can be at once, with those that a killed server left.\nconst MOST: u32 = 1000;\n"),
+            (("        let time = SystemTime::now()", "        // From here on, a failure drops it"),
+             "        // The first name that is free, so that the next copy is where this one was.\n"
+             "        // `create` refuses a folder that exists, so nobody else can have made it.\n"
+             "        let mut number = 0;\n"
+             "        let folder = loop {\n"
+             "            let folder = env::temp_dir().join(format!(\"rattle-lsp-{number}\"));\n"
+             "            match create(&folder) {\n"
+             "                Ok(()) => break folder,\n"
+             "                Err(e) if e.kind() == io::ErrorKind::AlreadyExists && number < MOST => number += 1,\n"
+             "                Err(e) => return Err(e),\n"
+             "            }\n"
+             "        };\n"),
+            ("        let shadow = Shadow { folder: folder.canonicalize()? };\n",
+             "        let name = root.file_name().unwrap_or(OsStr::new(\"workspace\")).to_owned();\n"
+             "        let shadow = Shadow { folder: folder.canonicalize()?, name };\n"
+             "        create(&shadow.file(\"workspace\"))?;\n"),
+            ("        self.folder.join(\"workspace\")\n", "        self.file(\"workspace\").join(&self.name)\n"),
+        ],
+    ),
+    "lsp/src/tests.rs": (
+        "this note was added, one text is given to `fs::write` as a `&str`, since ours takes no `&&str`, and two tests were added, of the copy and of a check that is stopped",
+        [("/// An editor that speaks to a server.\n",
+          "// The Guizo project added these two.\n\n#[test]\nfn the_copy_has_the_name_of_the_workspace_and_a_path_that_comes_again() {\n"
+          "    let folder = Folder::new(&[(\"my crate/src/lib.rt\", \"\")]);\n"
+          "    let root = folder.0.join(\"my crate\");\n"
+          "    let copy = || Shadow::new(&root, &HashMap::new()).unwrap();\n"
+          "    let (one, other) = (copy(), copy());\n"
+          "    assert_ne!(one.root(), other.root());\n"
+          "    for shadow in [&one, &other] {\n"
+          "        assert_eq!(shadow.root().file_name(), Some(std::ffi::OsStr::new(\"my crate\")));\n"
+          "        assert!(shadow.root().join(\"src/lib.rt\").exists());\n"
+          "    }\n"
+          "    // Other tests make copies too, so the same path is free again soon, and not always at once.\n"
+          "    let first = one.root();\n"
+          "    drop(one);\n"
+          "    assert!((0..1000).any(|_| copy().root() == first));\n"
+          "}\n\n"
+          "#[test]\nfn what_a_check_started_is_stopped_with_it() {\n"
+          "    let folder = Folder::new(&[]);\n"
+          "    let file = folder.0.join(\"number\");\n"
+          "    let script = format!(\"sleep 60 & echo $! > '{}'; wait\", file.display());\n"
+          "    let mut editor = Editor::new(&[\"sh\", \"-c\", &script], &[(\"src/lib.rt\", \"\")]);\n"
+          "    editor.open(\"src/lib.rt\", \"a\");\n"
+          "    editor.start();\n"
+          "    let comes = |what: &dyn Fn() -> bool| (0..1000).any(|_| what() || { std::thread::sleep(Duration::from_millis(10)); false });\n"
+          "    assert!(comes(&|| fs::read_to_string(&file).is_ok_and(|text| text.ends_with('\\n'))));\n"
+          "    let started = Path::new(\"/proc\").join(fs::read_to_string(&file).unwrap().trim());\n"
+          "    assert!(started.exists());\n"
+          "    editor.change(\"src/lib.rt\", \"b\");\n"
+          "    assert!(comes(&|| !started.exists()));\n"
+          "}\n\n/// An editor that speaks to a server.\n"),
+         ("            fs::write(path, text).unwrap();\n        }\n        folder\n", "            fs::write(path, *text).unwrap();\n        }\n        folder\n")],
+    ),
     "redis/src/lib.rs": (
         "this note was added, and TLS left out",
         [
@@ -384,7 +484,7 @@ ONE_NOTE = {f"ui/src/tests/golden/page.{it}.rs": "ui/src/tests/golden" for it in
 # A test compares the code of this file with another one, and passes over comments that begin so.
 INNER_NOTE = frozenset({"http/src/head.rt"})
 # What a crate has beside src/ that its tests read.
-BESIDE = {"ui": ["editor"]}
+BESIDE = {"lsp": ["editor"], "ui": ["editor"]}
 NOTE = """\
 // SPDX-License-Identifier: Apache-2.0
 //

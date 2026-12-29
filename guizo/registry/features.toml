@@ -1334,9 +1334,11 @@ note = "Functions have names. There are no line numbers, and an inlined function
 [[feature]]
 area = "tools"
 name = "A language server for programs"
-state = "not yet"
-absent = ["guizo/lsp", "rattle/tools/lsp"]
-note = "There is one for proofs only."
+state = "partly"
+origin = "lsp"
+file = "guizo/stack/lsp/src/lib.rs"
+shows = "a language server for Rattle source files"
+note = "Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. It is not in the archive that you install: you build it. Tested, not proved."
 
 # Libraries for programs
 

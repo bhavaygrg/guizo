@@ -8,6 +8,7 @@ terminal:terminal:
 datetime:datetime:
 json:json:
 csv:csv:
+lsp:lsp:json
 toml:toml:
 regex-lite:regex_lite:
 compress:compress:
