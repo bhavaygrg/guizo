@@ -7,6 +7,7 @@ files = [
   "rattle/bazel/harness/plain.rt",
   "rattle/bazel/harness/protocol.rt",
   "rattle/tests/runner/check.sh",
+  "rattle/tests/runner/expectations/locations.txt",
   "rattle/tests/runner/expectations/report.txt",
   "rattle/tests/runner/expectations/src/lib.rs",
 ]
