@@ -22,6 +22,8 @@ tls:tls:crypto
 x509:x509:crypto,tls
 uuid:uuid:crypto
 ws:ws:http,compress
+http3:http3:crypto,http2,tls
+https:https:http,http3,crypto,tls,server,ws
 client:client:http,ws,server,tls,x509,crypto
 redis:redis:crypto,tls,x509
 postgres:postgres:crypto,tls,x509

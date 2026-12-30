@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/server/src/lib.rs, commit
 // a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and what it says of the crate `https`, which is not here.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! `server`: the I/O half of the Rattle back end. See issue #69 (B1).
 //!
@@ -82,7 +82,7 @@
 //! (The async mode needs no such connection, its tasks are woken.)
 //!
 //! A `Transport` is what `Server<T>` leaves open: how a socket becomes the stream that requests are read from
-//! (`Plain` is the socket itself, and the only one here: there is no TLS). `Transport::accept` runs on the connection's own
+//! (`Plain` is the socket itself; the `https` crate has TLS). `Transport::accept` runs on the connection's own
 //! thread before its first request, with a deadline of `HANDSHAKE_TIMEOUT` in total. For a transport that is not
 //! `RAW`, at most `MAX_HANDSHAKES` connections are in `accept` at once (a new one is closed at once, with no
 //! answer, since its protocol has not begun), a connection that fails is closed and counted
@@ -385,7 +385,7 @@ impl Transport for Plain {
 /// A listener ready to serve. Take a `Stopper` from it before `serve`, and
 /// give that to whatever decides when to stop (a signal thread, a test).
 /// `Server` is plain HTTP; `Server::with_transport` serves another transport
-/// (none is here, so there is no TLS).
+/// (the `https` crate has TLS).
 pub struct Server<T: Transport = Plain> {
     listener: TcpListener,
     shared: Arc<Shared>,

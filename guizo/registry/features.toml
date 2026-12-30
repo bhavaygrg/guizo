@@ -50,7 +50,7 @@ missing = "Starting another program"
 id = "network"
 name = "Networking"
 there = "Addresses, TCP, UDP, and HTTP without its sockets"
-missing = "A review of the TLS, and QUIC beyond its handshake"
+missing = "A client of QUIC, a review of the TLS"
 
 [[area]]
 id = "foreign"
@@ -80,7 +80,7 @@ missing = "Line numbers in a debugger"
 id = "programs"
 name = "Libraries for programs"
 there = "JSON, CSV, TOML, dates, gzip, a web server, a small database, regular expressions, SHA-256"
-missing = "HTTPS in the web server, an interface on a screen"
+missing = "A review of the encryption, an interface on a screen"
 
 [[area]]
 id = "systems"
@@ -941,7 +941,7 @@ state = "partly"
 origin = "tls"
 file = "guizo/stack/tls/src/lib.rs"
 shows = "TLS 1.3 (RFC 9846) as pure code, in two halves"
-note = "TLS 1.3 only, and of QUIC only the handshake. Experimental, and without a review. Tested, not proved, and with no hosted run yet."
+note = "TLS 1.3 only, and QUIC for a server alone. Experimental, and without a review. Tested, not proved, and with no hosted run yet."
 
 [[feature]]
 area = "network"
@@ -1513,7 +1513,7 @@ run = "stack"
 test = "server::tests::h2::a_get_gets_its_response_over_http2"
 file = "guizo/stack/server/src/lib.rs"
 shows = "The same port speaks HTTP/2 with prior knowledge"
-note = "HTTP/1.1 and HTTP/2, without TLS. A function that panics ends the whole program. Tested, not proved."
+note = "HTTP/1.1 and HTTP/2, and `https` puts it behind an experimental TLS. A function that panics ends the whole program. Tested, not proved."
 
 [[feature]]
 area = "programs"

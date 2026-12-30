@@ -52,9 +52,9 @@ says one-name-twice 1 'a,a\n1,2\n' 'csv_to_json: record 1: two columns are calle
 says too-few 1 'a,b\n1,2\n3\n' 'csv_to_json: record 2: 1 fields under 2 columns\n'
 
 # The one that serves a folder: what a client gets over HTTP/1.1, over HTTP/2 and in a WebSocket.
-"$stack/build.sh" "$stack/examples/serve_folder.rs" "$work/serve.guizo" files http server ws
+"$stack/build.sh" "$stack/examples/serve_folder.rs" "$work/serve.guizo" files http https server ws
 externs=()
-wanted=" compress http http2 runtime server no_panic datetime files ws "
+wanted=" compress http http2 runtime server no_panic datetime files crypto tls x509 ws http3 https client "
 while IFS=: read -r folder name uses _; do
   [[ $wanted == *" $name "* ]] || continue
   used=()
@@ -131,15 +131,6 @@ done
 
 # The one that asks for a page: from a server whose certificate is for `localhost`, under a root made here.
 "$stack/build.sh" "$stack/examples/get_page.rs" "$work/get.guizo" client tls
-externs=()
-wanted=" compress http http2 runtime server crypto tls x509 ws client "
-while IFS=: read -r folder name uses _; do
-  [[ $wanted == *" $name "* ]] || continue
-  used=()
-  for one in ${uses//,/ }; do used+=(--extern "$one=$work/lib$one.rlib"); done
-  rustc --edition 2024 -L "$work" ${used[@]+"${used[@]}"} --crate-type rlib --crate-name "$name" "$stack/$folder/src/lib.rs" -o "$work/lib$name.rlib"
-  externs+=(--extern "$name=$work/lib$name.rlib")
-done < <(grep -v '^#' "$stack/crates.txt")
 rustc --edition 2024 -L "$work" "${externs[@]}" "$stack/examples/get_page.rs" -o "$work/get.rust"
 new_key=(-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes)
 for name in root other; do
@@ -188,6 +179,33 @@ gets other-root 1 "https://localhost:$port/hello.txt" "$work/other.pem" 'get_pag
 gets other-name 1 "https://127.0.0.1:$port/hello.txt" "$work/root.pem" 'get_page: '
 kill "$server" 2> /dev/null || fail "the server of the pages ended by itself"
 wait "$server" 2> /dev/null || true
+
+# The one that serves a folder, over TLS: what that program and curl get from it.
+for kind in guizo rust; do
+  "$work/serve.$kind" "$work/site" 127.0.0.1:0 "$work/leaf.pem" "$work/leaf.key" > "$out/tls.$kind.url" 2> "$out/tls.$kind.err" &
+  server=$!
+  for _ in $(seq 100); do
+    [ ! -s "$out/tls.$kind.url" ] || break
+    sleep 0.1
+  done
+  url=$(head -n 1 "$out/tls.$kind.url")
+  port=${url%/}
+  port=${port##*:}
+  gets "served-by-$kind" 0 "https://localhost:$port/hello.txt" "$work/root.pem" 'Hello from a folder'
+  gets "served-by-$kind-other-root" 1 "https://localhost:$port/hello.txt" "$work/other.pem" 'get_page: '
+  for version in 1.1 2; do
+    said=$(curl -sS --max-time 20 "--http$version" --cacert "$work/root.pem" -w '%{http_code} %{http_version}' "https://localhost:$port/hello.txt" 2>&1) || true
+    [ "$said" = $'Hello from a folder\n'"200 $version" ] || fail "served by $kind over TLS: curl got: $said"
+  done
+  if curl -sS --max-time 20 --cacert "$work/other.pem" "https://localhost:$port/hello.txt" > "$out/tls.$kind.curl" 2>&1; then
+    fail "served by $kind over TLS: curl took a certificate under another root"
+  fi
+  kill "$server" 2> /dev/null || fail "serve_folder over TLS, $kind: it ended by itself"
+  wait "$server" 2> /dev/null || true
+done
+if "$work/serve.guizo" "$work/site" 127.0.0.1:0 "$work/leaf.pem" "$work/other.key" > "$out/other-key.out" 2>&1; then
+  fail "serve_folder took a key that is not the one of the certificate"
+fi
 
 # ---- the script that judges the crates ------------------------------------------------------------------
 mkdir -p "$work"/crates/{good,bad,broken}/src

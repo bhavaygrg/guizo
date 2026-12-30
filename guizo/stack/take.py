@@ -61,14 +61,6 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
             ('Some("10.0.0.1"));\n', 'Some("10.0.0.1")); // leakscan:allow private-ipv4\n'),  # leakscan:allow private-ipv4
         ],
     ),
-    "server/src/lib.rs": (
-        "this note was added, and what it says of the crate `https`, which is not here",
-        [
-            ("//! (`Plain` is the socket itself; the `https` crate has TLS). `Transport::accept` runs",
-             "//! (`Plain` is the socket itself, and the only one here: there is no TLS). `Transport::accept` runs"),
-            ("/// (the `https` crate has TLS).\n", "/// (none is here, so there is no TLS).\n"),
-        ],
-    ),
     "image/src/lib.rs": (
         "this note was added, and JPEG left out, so a file of that format is `Unsupported`",
         [
@@ -251,6 +243,23 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
              "//! ChaCha20, Poly1305 and the AEAD built from them. They were not taken, and nobody\n"
              "//! checked them here. Keys are not wiped from memory. It has had no outside review, and\n"),
         ],
+    ),
+    "https/src/tests.rs": (
+        "this note was added, and two tests take what OpenSSL 3.0 prints too",
+        [
+            ('assert!(out.contains("0 s:CN=localhost") && out.contains("1 s:CN=Test CA"), "{out}");\n',
+             'let out = out.replace(" = ", "="); // OpenSSL 3.0 has spaces there, and later ones have none.\n'
+             '    assert!(out.contains("0 s:CN=localhost") && out.contains("1 s:CN=Test CA"), "{out}");\n'),
+            ('assert!(out.to_lowercase().contains("no application protocol"), "{out}");\n',
+             '// OpenSSL 3.0 has no name for this alert, only its number.\n'
+             '    assert!(out.to_lowercase().contains("no application protocol") || out.contains("alert number 120"), "{out}");\n'),
+        ],
+    ),
+    "https/src/tests/h3.rs": (
+        "this note was added, and what needs a panic to be caught is asked with `rustc` only",
+        [('[("/first", 500), ("/panic", 500), ("/odd", 500), ("/early", 501), ("/hi", 200)] {\n        assert_eq!(it.get(path).0, status, "{path}");\n    }\n',
+          '[("/first", 500), ("/odd", 500), ("/early", 501), ("/hi", 200)] {\n        assert_eq!(it.get(path).0, status, "{path}");\n    }\n'
+          '    ' + ONLY_RUSTC + '    assert_eq!(it.get("/panic").0, 500);\n')],
     ),
     "tls/src/lib.rs": (
         "this note was added, and the tests that start `openssl` are built with Guizo too",

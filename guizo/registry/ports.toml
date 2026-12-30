@@ -300,7 +300,7 @@ cryptographic = false
 ported = "2026-12-25"
 compared = "2026-12-25"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/ws", "guizo/stack/server", "guizo/stack/client", "guizo/stack/files", "guizo/stack/examples"]
+used_by = ["guizo/stack/ws", "guizo/stack/server", "guizo/stack/client", "guizo/stack/files", "guizo/stack/examples", "guizo/stack/https"]
 
 [[port]]
 name = "http2"
@@ -317,7 +317,7 @@ cryptographic = false
 ported = "2026-12-25"
 compared = "2026-12-25"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/server"]
+used_by = ["guizo/stack/server", "guizo/stack/http3"]
 
 [[port]]
 name = "server"
@@ -334,7 +334,7 @@ cryptographic = false
 ported = "2026-12-27"
 compared = "2026-12-27"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/client", "guizo/stack/files", "guizo/stack/examples"]
+used_by = ["guizo/stack/client", "guizo/stack/files", "guizo/stack/examples", "guizo/stack/https"]
 
 [[port]]
 name = "ws"
@@ -351,7 +351,7 @@ cryptographic = true
 ported = "2026-12-25"
 compared = "2026-12-25"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/examples"]
+used_by = ["guizo/stack/examples", "guizo/stack/https", "guizo/stack/client"]
 
 [[port]]
 name = "files"
@@ -606,7 +606,7 @@ cryptographic = true
 ported = "2026-12-29"
 compared = "2026-12-29"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/tls", "guizo/stack/x509", "guizo/stack/uuid", "guizo/stack/client", "guizo/stack/redis", "guizo/stack/postgres"]
+used_by = ["guizo/stack/tls", "guizo/stack/x509", "guizo/stack/uuid", "guizo/stack/client", "guizo/stack/redis", "guizo/stack/postgres", "guizo/stack/http3", "guizo/stack/https"]
 
 [[port]]
 name = "tls"
@@ -623,7 +623,7 @@ cryptographic = true
 ported = "2026-12-29"
 compared = "2026-12-29"
 evidence = ["guizo/stack/README.md"]
-used_by = ["guizo/stack/x509", "guizo/stack/client", "guizo/stack/redis", "guizo/stack/postgres", "guizo/stack/examples"]
+used_by = ["guizo/stack/x509", "guizo/stack/client", "guizo/stack/redis", "guizo/stack/postgres", "guizo/stack/examples", "guizo/stack/http3", "guizo/stack/https"]
 
 [[port]]
 name = "x509"
@@ -675,3 +675,37 @@ ported = "2026-12-29"
 compared = "2026-12-29"
 evidence = ["guizo/stack/README.md"]
 used_by = ["guizo/stack/orm"]
+
+[[port]]
+name = "http3"
+origin = "open-rattle"
+commit = "a0582d826dd6f805ca2345c12ac156852eceab3c"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/http3"]
+changes = "The folder src was taken. Each source starts with a note of where it came from: guizo/stack/take.py writes the notes and the edits, and compares every file. Nothing else was changed. Its page was not taken."
+level = "PORTED"
+property = "Nothing is proved. Its own tests pass, built with the compiler of this project and built with rustc. Tests stand behind it, and no review and no proof. What it does about timing, and that keys are not wiped, is in guizo/stack/README.md."
+classification = "EXPERIMENTAL"
+cryptographic = true
+ported = "2026-12-29"
+compared = "2026-12-29"
+evidence = ["guizo/stack/README.md"]
+used_by = ["guizo/stack/https"]
+
+[[port]]
+name = "https"
+origin = "open-rattle"
+commit = "a0582d826dd6f805ca2345c12ac156852eceab3c"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/https"]
+changes = "The folder src was taken. Each source starts with a note of where it came from: guizo/stack/take.py writes the notes and the edits, and compares every file. Two tests take what OpenSSL 3.0 prints too, and one asks for a panic with rustc only. Its page was not taken."
+level = "PORTED"
+property = "Nothing is proved. Its own tests pass, built with the compiler of this project and built with rustc. A function that panics ends the program. Tests stand behind it, and no review and no proof. What it does about timing, and that keys are not wiped, is in guizo/stack/README.md."
+classification = "EXPERIMENTAL"
+cryptographic = true
+ported = "2026-12-29"
+compared = "2026-12-29"
+evidence = ["guizo/stack/README.md"]
+used_by = ["guizo/stack/examples"]
