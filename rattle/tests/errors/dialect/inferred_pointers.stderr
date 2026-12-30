@@ -1,4 +1,4 @@
-error: a value is dropped while it is borrowed
+error[short-lived-value]: a value is dropped while it is borrowed
   --> inferred_pointers.rs:14:5
    |
 14 |     }

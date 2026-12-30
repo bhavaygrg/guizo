@@ -1,19 +1,7 @@
-error: not supported yet: a `repr` other than a struct's `C`, `transparent` or `align`, or an enum's integer type of up to 64 bits or, if it has no fields, `C`
- --> enums.rt:4:8
-  |
-4 | #[repr(C)]
-  |        ^
-
-error: not supported yet: a `repr` other than a struct's `C`, `transparent` or `align`, or an enum's integer type of up to 64 bits or, if it has no fields, `C`
-  --> enums.rt:10:11
-   |
-10 | #[repr(C, u8)]
-   |           ^^
-
-error: not supported yet: a `repr` other than a struct's `C`, `transparent` or `align`, or an enum's integer type of up to 64 bits or, if it has no fields, `C`
+error: not supported yet: a `repr` other than a struct's `C`, `transparent`, `packed` or `align`, or an enum's `C` or integer type of up to 64 bits
   --> enums.rt:15:8
    |
 15 | #[repr(C)]
    |        ^
 
-found 3 errors
+found 1 error

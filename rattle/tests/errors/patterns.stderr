@@ -78,7 +78,7 @@ note: the move is at patterns.rt:77:9
 77 |     let [first, _] = array;
    |         ^^^^^^^^^^
 
-error: a constant in a pattern needs a type that derives `PartialEq`
+error: a constant in a pattern can hold no NaN and no function pointer, and only types that derive `PartialEq`
   --> patterns.rt:94:12
    |
 94 |     if let ONE = *value {}
