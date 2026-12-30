@@ -6,6 +6,10 @@
 `passed` has the name of each test that passed with the compiler of Guizo. A run that failed is refused, and so is a
 folder that has other libraries than its commit, other counts than its lists, or another compiler than the record names.
 
+A test that is not in `passed` has to have its reason in the sources of the commit. A test with `#[ignore]` is listed in
+`ignored`, and never counts as passed. A test that only rustc ran has to be marked `panic = "unwind"`, on itself or on a
+module that it stands in. A library has no test with Guizo only where rustc finds none either.
+
     gh run view RUN --json conclusion,createdAt,databaseId,event,headBranch,headSha,url,workflowName > run.json
     gh run download RUN --name stack --dir FOLDER
     python3 guizo/stack/record.py FOLDER run.json
@@ -38,14 +42,44 @@ def git(*arguments: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *arguments], capture_output=True, check=True).stdout.decode("utf-8")
 
 
-def passed(log: Path) -> set[str]:
-    """The tests of a list, where every one has to say `ok`."""
-    lines = [line.split(" ", 1) for line in log.read_text(encoding="utf-8").splitlines()]
-    if bad := [name for state, name in lines if state != "ok"]:
+def results(log: Path) -> tuple[set[str], set[str]]:
+    """The tests of a list that passed and those that were ignored. Every line has to say one of the two."""
+    lines = [line.split(maxsplit=1) for line in log.read_text(encoding="utf-8").splitlines()]
+    if bad := [name for state, name in lines if state not in ("ok", "ignored")]:
         raise Unfit(f"{log.name}: {bad[0]} did not pass")
     if len({name for _, name in lines}) != len(lines):
         raise Unfit(f"{log.name} has a test twice")
-    return {name for _, name in lines}
+    return ({name for state, name in lines if state == "ok"},
+            {name for state, name in lines if state == "ignored"})
+
+
+# The attributes and comments that stand above an item.
+_ABOVE = r"((?:^[ \t]*(?:#\[.*|//.*)\n)*)^[ \t]*(?:pub(?:\([a-z]+\))?[ \t]+)?"
+
+
+def unwind_only(source, test: str) -> bool:
+    """Whether the test, or a module that it stands in, is marked to be built only where a panic can be caught.
+    `source` gives the text of a file of the crate, or None."""
+    *modules, function = test.split("::")[1:]
+    folder, text = "src", source("src/lib.rs") or ""
+    for module in modules:
+        found = re.search(_ABOVE + rf"mod {module}\b[ \t]*([;{{])", text, re.MULTILINE)
+        if not found:
+            return False
+        if 'panic = "unwind"' in found[1]:
+            return True
+        folder = f"{folder}/{module}"
+        if found[2] == ";":
+            text = source(f"{folder}.rs") or source(f"{folder}/mod.rs") or ""
+    found = re.search(_ABOVE + rf"fn {function}\b", text, re.MULTILINE)
+    return bool(found) and 'panic = "unwind"' in found[1]
+
+
+def file_at(commit: str, path: str) -> str | None:
+    try:
+        return git("show", f"{commit}:{path}")
+    except subprocess.CalledProcessError:
+        return None
 
 
 def record(folder: Path, run: dict) -> dict:
@@ -61,15 +95,31 @@ def record(folder: Path, run: dict) -> dict:
     if set(rows) != {(crate, kind) for crate in names for kind in KINDS}:
         raise Unfit("the run and its commit have other libraries")
     tests: dict[str, set[str]] = {kind: set() for kind in KINDS}
+    ignored: dict[str, set[str]] = {kind: set() for kind in KINDS}
+    folders = {name: folder for folder, name in names.items()}
     counts: dict[str, dict[str, int]] = {crate: {} for crate in names}
     for (crate, kind), row in rows.items():
-        found = passed(out / "log" / f"{names[crate]}.{kind}.results")
-        if [row[key] for key in ("library", "tests", "passed", "failed", "ignored")] != ["built", "ran", str(len(found)), "0", "0"]:
+        state = "ran"
+        if kind == "guizo" and row["tests"] == "none" and \
+                [rows[crate, "rust"][key] for key in ("tests", "passed", "ignored")] == ["ran", "0", "0"]:
+            state, found, left = "none", set(), set()
+        else:
+            found, left = results(out / "log" / f"{names[crate]}.{kind}.results")
+        # The table has no count for a library with no list of tests.
+        counted = ["", "", ""] if state == "none" else [str(len(found)), "0", str(len(left))]
+        if [row[key] for key in ("library", "tests", "passed", "failed", "ignored")] != ["built", state, *counted]:
             raise Unfit(f"{crate} with {kind}: the table and the list of the tests don't agree")
         tests[kind] |= found
+        ignored[kind] |= left
         counts[crate][KINDS[kind]] = len(found)
     if only := sorted(tests["guizo"] - tests["rust"]):
         raise Unfit(f"{only[0]} passed with Guizo and not with rustc")
+    if only := sorted(ignored["guizo"] ^ ignored["rust"]):
+        raise Unfit(f"{only[0]} is ignored with one compiler only")
+    for name in sorted(tests["rust"] - tests["guizo"]):
+        folder = folders[name.split("::")[0]]
+        if not unwind_only(lambda path: file_at(commit, f"guizo/stack/{folder}/{path}"), name):
+            raise Unfit(f"{name} did not run with Guizo, and no mark of it says why")
 
     said = re.search(r"^Compiler: (\S+)\. The other one: (rustc .+?\))\.", (out / "summary.md").read_text(encoding="utf-8"), re.MULTILINE)
     offered = tomllib.loads(git("show", f"{commit}:guizo/toolchain/released.toml"))["record"]
@@ -89,6 +139,7 @@ def record(folder: Path, run: dict) -> dict:
         "libraries": counts,
         "passed": sorted(tests["guizo"]),
         "passed_only_with_rustc": sorted(tests["rust"] - tests["guizo"]),
+        "ignored": sorted(ignored["guizo"]),
     }
 
 

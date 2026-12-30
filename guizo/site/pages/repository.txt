@@ -41,7 +41,7 @@ You write what a function must do beside its code. The compiler writes the progr
 {{use_commands}}
 ```
 
-For Linux on x86-64, with AVX2: {{archive_mb}} MB to download, {{installed_gb}} GB on disk, no password. [About the install](https://guizo-lang.org/install/)
+For Linux on x86-64, with a processor of the level x86-64-v3 (AVX2 alone is not enough): {{archive_mb}} MB to download, {{installed_gb}} GB on disk, no password. [About the install](https://guizo-lang.org/install/)
 
 Rather check first? [Verify the signed statement of who made the archive](https://guizo-lang.org/install/#first) before anything runs.
 

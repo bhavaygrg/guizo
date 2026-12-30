@@ -17,7 +17,7 @@ paper: orange
 <div>
 <pre class="code" id="install-command">{{install_command}}</pre>
 <button class="plain" type="button" data-copy="install-command" hidden>Copy</button>
-<p>It downloads {{archive_mb}} MB and takes {{installed_gb}} GB in <code>~/.guizo</code>. It needs Linux on x86-64, and a processor with AVX2. On Windows that means WSL 2, where nobody has tried it yet.</p>
+<p>It downloads {{archive_mb}} MB and takes {{installed_gb}} GB in <code>~/.guizo</code>. It needs Linux on x86-64, and a processor of the level x86-64-v3. AVX2 alone is not enough: the script also asks <code>/proc/cpuinfo</code> for <code>bmi1</code>, <code>bmi2</code>, <code>f16c</code>, <code>fma</code>, <code>abm</code> and <code>movbe</code>, and stops if one is missing, as can happen in a virtual machine. On Windows that means WSL 2, where nobody has tried it yet.</p>
 <p>The script has the SHA-256 of the archive written in it, and stops before it unpacks another one. It is {{script_lines}} lines long, so you can <a href="{{up}}install.sh">read it first</a>. To remove everything, delete <code>~/.guizo</code> and <code>~/.cache/guizo</code>.</p>
 </div>
 </section>

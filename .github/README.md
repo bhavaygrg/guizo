@@ -42,7 +42,7 @@ export PATH="$HOME/.guizo/bin:$PATH"
 guizo run --proved ~/.guizo/examples/installments 10000 3
 ```
 
-For Linux on x86-64, with AVX2: 316 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
+For Linux on x86-64, with a processor of the level x86-64-v3 (AVX2 alone is not enough): 316 MB to download, 3.4 GB on disk, no password. [About the install](https://guizo-lang.org/install/)
 
 Rather check first? [Verify the signed statement of who made the archive](https://guizo-lang.org/install/#first) before anything runs.
 

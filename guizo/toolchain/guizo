@@ -46,7 +46,8 @@ proofs/.
 
 options:
   --release          optimize (-O3)
-  -o, --output FILE  also write the program to FILE
+  -o, --output FILE  also write the program to FILE, which is never a source. A proved program whose proofs
+                     use axioms has the list of them beside it, in FILE.axioms.
   --name NAME        the name of the crate, if not the one of the file or folder
   --axiom NAME       let the proofs use an axiom, such as Prim.Axiom.lem
   --only NAME        with `guizo check`, check the functions whose names begin so, and those that they use
@@ -301,6 +302,8 @@ prove() {
   step verdict || { say "$name is refused: there is no verdict for the whole program"; return 1; }
   [ -s "$stem.verdict" ] || { say "$name is refused: the last step wrote no program"; return 1; }
   cp "$stem.verdict" "$program"
+  # A verdict that rests on axioms has their list beside it, and the program does not go without it.
+  [ ! -f "$stem.verdict.axioms" ] || cp "$stem.verdict.axioms" "$program.axioms"
 }
 
 # Builds the program and checks no proof.
@@ -311,6 +314,36 @@ build() {
   [ -z "$threads" ] || words+=(--threads "$threads")
   for one in ${library//,/ }; do words+=("$one=$folder/$one/$one.rti"); done
   "$compiler" "${words[@]}" "$name=$source,$(layout DEPS)" >&2
+}
+
+# Refuses an -o that would write over a source, and leaves in $output the name of the file to write.
+check_output() {
+  local real same=
+  [ ! -d "$output" ] || output=${output%/}/$name.bin
+  [ -e "$output" ] || return 0
+  real=$(readlink -f -- "$output")
+  [ -z "$crate" ] || same=$(find -L "$crate" -type f \( -name '*.rt' -o -name '*.rs' -o -name '*.antt' \) -samefile "$real" -print -quit)
+  case $real in *.rt | *.rs | *.antt) same=$real ;; esac
+  [ ! "$real" -ef "$source" ] || same=$source
+  [ -z "$same" ] || die "$output is a source, and a program is never written over one"
+}
+
+# Writes the program to the file of -o, and the list of its axioms beside it. The file is made in the folder
+# of its destination and then renamed, so it can run whatever was there, and no half of it is left. A list of
+# an earlier program goes.
+give_output() {
+  local scratch
+  # A device or a pipe is written to, and never replaced.
+  if [[ $output == /dev/* ]] || { [ -e "$output" ] && [ ! -f "$output" ]; }; then
+    cp "$program" "$output"
+    return
+  fi
+  scratch=$(mktemp -d "$(dirname -- "$output")/.guizo.XXXXXX")
+  cp "$program" "$scratch/program" || { rm -rf "$scratch"; die "$output cannot be written"; }
+  rm -f -- "$output.axioms"
+  [ ! -f "$program.axioms" ] || cp "$program.axioms" "$output.axioms"
+  mv -f -- "$scratch/program" "$output"
+  rmdir "$scratch"
 }
 
 command=${1:-}
@@ -351,13 +384,14 @@ level=() axioms=() files=() arguments=() name="" output="" threads="" input="" s
 library=$(layout LIBRARY)
 read_words "$@"
 find_program
+[ -z "$output" ] || [ "$command" = check ] || check_output
 
 # Each program has a folder of its own, by where it is and by whether it is proved, checked or built.
 work=${XDG_CACHE_HOME:-$HOME/.cache}/guizo/$name-$(printf '%s\n%s\n' "$source" "$proved${trial[*]:+ in a trial}" | sha256sum | cut -c 1-16)
 mkdir -p "$work"
 stem=$work/$name
 program=$work/$name.bin
-rm -f "$program" "$stem.verdict"
+rm -f "$program" "$program.axioms" "$stem.verdict" "$stem.verdict.axioms"
 
 if [ "$command" = check ]; then
   [ -z "$output" ] || die "\`guizo check\` writes no program"
@@ -374,7 +408,7 @@ else
   say "$name was built, and none of its proofs was checked"
 fi
 if [ -n "$output" ]; then
-  cp "$program" "$output"
+  give_output
 fi
 if [ "$command" = run ]; then
   exec "$program" ${arguments[@]+"${arguments[@]}"}

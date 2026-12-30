@@ -11,6 +11,7 @@ on:
     paths: &paths
       - "guizo/stack/**"
       - "guizo/ci/stack*.sh"
+      - "guizo/ci/one-source.sh"
       - "guizo/toolchain/released.toml"
       - "rattle/bazel/harness/**"
       - "rattle/bazel/run_tests.sh"

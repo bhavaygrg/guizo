@@ -157,6 +157,8 @@ $reason" ;;
     [ "$wrong" != gives-no-verdict ] || refuse 1 'error: there is no verdict'
     [ "$wrong" != writes-no-program ] || exit 0
     make_program "${output%.verdict}.rtb"
+    # A verdict that rests on an axiom leaves the list of them beside the program.
+    case " $* " in *" --axiom "*) echo 'axioms Prim.Axiom.lem' > "$output.axioms" ;; esac
     ;;
 esac
 EOF
@@ -177,6 +179,7 @@ tar -C "$work/recorded" -czf "$work/recorded.tar.gz" checked
   echo "version: v9.9.9"
   for folder in rattle antt x86-model; do echo "git_object_of_$folder: $(git -C "$work/checkout" rev-parse "HEAD:$folder")"; done
   echo "recorded_proofs_sha256: $(sha256sum "$work/recorded.tar.gz" | cut -d ' ' -f 1)"
+  echo "compiler_sha256: $(sha256sum "$home/bin/rattle" | cut -d ' ' -f 1)"
 } > "$home/BUILD-INFO"
 echo 0123456 > "$home/COMMIT"
 
@@ -226,6 +229,34 @@ theorem --axiom Prim.Axiom.lem --crate-name installments --output CACHE/installm
 verdict --axiom Prim.Axiom.lem -O3 --crate-name installments --output CACHE/installments.verdict --threads 3 --bodies CACHE/installments.rtb CACHE/installments.theorem" "a proof has its three steps, with the files and the options of the program"
 program=$(cat "$work/out")
 if [ -x "$program" ]; then ok "a proved program is there"; else bad "a proved program is not there"; fi
+
+# The list of the axioms of a proved program goes where the program goes, and an old one does not stay.
+ask nothing 0 'installments is proved' prove --axiom Prim.Axiom.lem -o "$work/out-program" "$split"
+if grep -qsF Prim.Axiom.lem "$work/out-program.axioms"; then ok "the program of -o has the list of its axioms"; else bad "the program of -o has no list of its axioms"; fi
+if grep -qsF Prim.Axiom.lem "$program.axioms"; then ok "the program of the cache has the list of its axioms"; else bad "the program of the cache has no list of its axioms"; fi
+ask refuses-everything 1 'is refused' prove -o "$work/out-program" "$split"
+if [ -x "$work/out-program" ] && [ -f "$work/out-program.axioms" ]; then ok "a refused proof leaves the program of -o and its list"; else bad "a refused proof changed the program of -o"; fi
+ask nothing 0 'installments is proved' prove -o "$work/out-program" "$split"
+if [ -e "$work/out-program.axioms" ]; then bad "the list of the axioms of an earlier program stays"; else ok "a program with no axiom has no list"; fi
+echo old > "$work/out-program.axioms"
+ask nothing 0 'none of its proofs was checked' build -o "$work/out-program" "$split"
+if [ -e "$work/out-program.axioms" ]; then bad "an unproved program has the list of a proved one"; else ok "an unproved program has no list of axioms"; fi
+
+# -o never writes over a source, and what it writes can run.
+cp "$hello" "$work/hello.rt"
+cp "$work/hello.rt" "$work/hello.before"
+ask nothing 2 'is a source' build -o "$work/hello.rt" "$work/hello.rt"
+ln "$work/hello.rt" "$work/hello-link"
+ask nothing 2 'is a source' prove -o "$work/hello-link" "$work/hello.rt"
+cp -r "$split" "$work/installments"
+ask nothing 2 'is a source' build -o "$work/installments/proofs/Lib.antt" "$work/installments"
+if cmp -s "$work/hello.rt" "$work/hello.before" && cmp -s "$split/proofs/Lib.antt" "$work/installments/proofs/Lib.antt"; then ok "the sources stay"; else bad "-o wrote over a source"; fi
+: > "$work/reserved"
+chmod 600 "$work/reserved"
+ask nothing 0 'none of its proofs was checked' build -o "$work/reserved" "$hello"
+if [ -x "$work/reserved" ] && [ "$("$work/reserved")" = hello ]; then ok "a program over an empty file can run"; else bad "a program over an empty file can't run"; fi
+ask nothing 0 'none of its proofs was checked' build -o /dev/null "$hello"
+if [ -n "$(find "$work" -name '.guizo.*')" ]; then bad "a folder of -o stays"; else ok "no folder of -o stays"; fi
 
 ask does-not-compile 1 'installments does not compile' prove "$split"
 if [ -e "$program" ]; then bad "the program of an earlier proof stays when the source is refused"; else ok "the program of an earlier proof goes when the source is refused"; fi
@@ -468,6 +499,24 @@ tar -C "$work/made" -czf "$work/broken.tar.gz" "$name"
 GUIZO_ARCHIVE=$work/broken.tar.gz GUIZO_SHA256=$(sha256sum "$work/broken.tar.gz" | cut -d ' ' -f 1) install 1 'the compiler does not run on this machine'
 if [ "$("$work/home/bin/guizo" run "$work/home/examples/hello.rt" 2> /dev/null)" = hello ]; then ok "a compiler that does not run leaves the earlier installation as it was"; else bad "a compiler that does not run took the earlier installation with it"; fi
 
+# The second move of the change fails, or the script is stopped between the two: the earlier one comes back.
+echo mine > "$work/home/mine"
+for stop in 'exit 1' 'kill -TERM $PPID; exit 1' 'kill -HUP $PPID; exit 1'; do
+  printf '#!/bin/sh\ncase $1 in */new/*) %s ;; esac\nexec %s "$@"\n' "$stop" "$(command -v mv)" > "$work/bin/mv"
+  chmod +x "$work/bin/mv"
+  GUIZO_ARCHIVE=$work/$name.tar.gz install 1 'The sha256 is'
+  if [ "$(cat "$work/home/mine" 2> /dev/null)" = mine ]; then ok "the earlier installation is there after: $stop"; else bad "the earlier installation is gone after: $stop"; fi
+done
+rm "$work/bin/mv"
+
+for folder in empty-info no-compiler; do
+  rm -rf "${work:?}/home"
+  mkdir -p "$work/home/bin"
+  echo "of someone" > "$work/home/file"
+  if [ "$folder" = empty-info ]; then : > "$work/home/BUILD-INFO"; else echo "compiler_sha256: 0" > "$work/home/BUILD-INFO"; fi
+  install 1 'has files and is no installation of Guizo'
+  if [ "$(cat "$work/home/file" 2> /dev/null)" = "of someone" ]; then ok "the files of someone else stay: $folder"; else bad "the files of someone else are gone: $folder"; fi
+done
 rm -rf "${work:?}/home"
 mkdir "$work/home"
 echo "of someone" > "$work/home/file"

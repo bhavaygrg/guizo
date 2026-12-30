@@ -239,7 +239,8 @@ ride v0.1.0 (/work/ride)
 | `lock`, `vendor`, `tree`, `metadata` | Same | The cases with their names |
 | `update`, `search`, `publish`, `yank` | They need an index that you name | `no-index`, and the tests |
 | `toolchain` | Changed. It can link another installation of Guizo | `toolchain-link`, `toolchain-which`, `run-with-toolchain` |
-| `install`, `proof-status` | Same. They are for a folder with Bazel | Only in the tests |
+| `install` | Same. It is for a folder with Bazel | Only in the tests |
+| `proof-status` | Shows what `rattle.toml` says was proved, and says that it checked nothing | Only in the tests |
 
 ## What was left out
 

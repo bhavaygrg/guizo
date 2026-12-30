@@ -180,12 +180,15 @@ test_guizo() {
     echo "not linked" > "$log.tests"
     return
   fi
-  # What a test prints must not stand among the results.
+  # What a test prints must not stand among the results. The second word is the file that plain.rt creates once
+  # its test returns. run_tests.sh takes a status of 50 without it from the second program it is given, so that
+  # one is another, which has no test: a test that calls exit(50) fails.
   mkdir -p "$out/log/$name.printed"
   # shellcheck disable=SC2016 # The dollar is for that script.
-  printf '#!/bin/sh\nexec "%s" "$1" > "%s/$1"\n' "$program" "$out/log/$name.printed" > "$program.sh"
-  chmod +x "$program.sh"
-  (cd "$crates" && "$run_tests" "$program.sh" "$program.sh" "$log.list" "${STACK_TEST_TIMEOUT:-60}") > "$log.run" 2> "$log.errors" || true
+  printf '#!/bin/sh\nexec "%s" "$@" > "%s/$1"\n' "$program" "$out/log/$name.printed" > "$program.sh"
+  printf '#!/bin/sh\nexit 52\n' > "$program.none.sh"
+  chmod +x "$program.sh" "$program.none.sh"
+  (cd "$crates" && "$run_tests" "$program.sh" "$program.none.sh" "$log.list" "${STACK_TEST_TIMEOUT:-60}") > "$log.run" 2> "$log.errors" || true
   sed -E '/^[0-9]+ passed, [0-9]+ failed$/d; s/^(ok|FAILED|ignored) +/\1 /' "$log.run" | sort > "$log.results"
   if [ "$(grep -c . "$log.list")" = "$(grep -cE '^(ok|FAILED|ignored) ' "$log.results")" ]; then
     echo ran > "$log.tests"

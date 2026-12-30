@@ -10,7 +10,7 @@ Guizo is an independent fork of [Rattle](https://github.com/anthropics/rattle), 
 curl -fsSL https://guizo-lang.org/install.sh | sh
 ```
 
-It needs a processor of the level x86-64-v3, which has AVX2, and `bash`, `tar`, `sha256sum` and either `zstd` or `gzip`, which nearly every distribution has. Everything goes in `~/.guizo`, or in the folder that `GUIZO_HOME` names, and nothing asks for a password. To remove it, delete that folder, and `~/.cache/guizo`, where programs are built.
+It needs a processor of the level x86-64-v3, which has AVX2, and `bash`, `tar`, `sha256sum` and either `zstd` or `gzip`, which nearly every distribution has. Everything goes in `~/.guizo`, or in the folder that `GUIZO_HOME` names, and nothing asks for a password. An update replaces that folder whole, so keep nothing of your own in it. To remove it, delete that folder, and `~/.cache/guizo`, where programs are built.
 
 The script has the SHA-256 of the archive written in it, and stops before it unpacks an archive with another one. It is short, so you can read it first. You can also do by hand what it does: get `guizo-x86_64-linux.tar.zst` from [the release](https://github.com/guizo-lang/guizo/releases), compare its SHA-256 with the one in `SHA256SUMS` there, unpack it, and move the folder to `~/.guizo`.
 

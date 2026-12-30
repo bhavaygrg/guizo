@@ -39,7 +39,7 @@ the index, by name (`cargo guizo add http`, rfcs/0157-packages.md, step 5).
   cargo guizo remove NAME...   take dependencies out of Rattle.json, as `cargo remove`
   cargo guizo add --path DIR   use the package in a folder, in place of any other
                                 version of it
-  cargo guizo proof-status     render the verdict table: what proved what
+  cargo guizo proof-status     show what rattle.toml says was proved; it checks nothing
   cargo guizo metadata [FOLDER]
                                 print the package and its dependencies as JSON,
                                 from local files only
@@ -701,9 +701,8 @@ def cmd_remove(args):
 
 
 def cmd_proof_status(args):
-    """Render the verdict table from rattle.toml's [proof] receipts: what this
-    project proved, and what its dependencies proved. The receipts a package
-    manager should show, not assert."""
+    """Show what rattle.toml says was proved. It is what the package declares: nothing
+    here reads a source, a verdict or a program, so none of it counts as checked."""
     root = Path.cwd()
     rt = root / "rattle.toml"
     if not rt.exists():
@@ -722,16 +721,13 @@ def cmd_proof_status(args):
         die("`proof` of %s has to be a table" % rt)
     rows = [(name, proved, proof)]
     if args.json:
-        out = [{"package": n, "proved": p, "proof": pr} for n, p, pr in rows]
+        out = [{"package": n, "declared_proved": p, "checked_here": False, "proof": pr} for n, p, pr in rows]
         # TOML reads a bare date or time as one, and a receipt may hold one: the
         # table prints it, so JSON shows the same text instead of failing.
         print(json.dumps(out, indent=2, default=str))
         return
-    marks = {True: "✓ proved", False: "✗ unproved"}
-    try:  # a Windows pipe is often cp1252, which has no check mark
-        "".join(marks.values()).encode(sys.stdout.encoding or "utf-8")
-    except UnicodeEncodeError:
-        marks = {True: "proved", False: "unproved"}
+    marks = {True: "declared proved", False: "declared unproved"}
+    print("What rattle.toml says. Nothing was checked here: `guizo prove` checks a program.", file=sys.stderr)
     for n, p, pr in rows:
         extra = ""
         if pr and pr.get("checked"):
@@ -6984,7 +6980,7 @@ class Build:
         source = self.made(stem + ".rt")
         text = _TEST_PROGRAM % (kind, " always io { ⊤ }" if kind == "io_tests" else "",
                                 "\n    let _end = ::%s::%s::End;" % (crate.name, _COVER_MODULE)
-                                if crate.name in self.marked else "")
+                                if crate.name in self.marked else "", _TEST_MAIN[kind])
         write_own(source, self.root, text)
         runner = Crate(_TEST_CRATE, source, self.out, "bin", [], crate.package)
         program = self.made(stem)
@@ -8136,24 +8132,41 @@ impl Outcome for u8 {
 
 fn main() -> u8%s
 {%s
-    the_tests!(run_requested)
-}
+%s}
 """
+# What `main` does in the two programs. A test with no `io` clause may call `exit`, so its program creates the
+# file that its second argument names once the test returns, as rattle/bazel/harness/plain.rt does.
+_TEST_MAIN = {
+    "tests": """\
+    let status = the_tests!(run_requested);
+    if status != 52 {
+        if let Some(path) = std::env::args().nth(2) {
+            let _ = std::fs::File::create(path);
+        }
+    }
+    status
+""",
+    "io_tests": "    the_tests!(run_requested)\n",
+}
 _TEST_PASSED, _TEST_ERROR, _TEST_ELSEWHERE = 50, 51, 52
 _TEST_SECONDS = 60
 
 
 def run_test(program, number, folder):
-    """One test in its own process: (exit status or None for too long, its stdout, its stderr)."""
-    try:
-        done = subprocess.run([str(program), number], cwd=str(folder), stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TEST_SECONDS)
-        status, out, err = done.returncode, done.stdout, done.stderr
-    except subprocess.TimeoutExpired as e:
-        status, out, err = None, e.stdout or b"", e.stderr or b""
-    except OSError as e:
-        die("could not start %s: %s" % (program, e))
-    return status, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+    """One test in its own process: (exit status or None for too long, its stdout, its stderr, whether
+    it created the file that says that the test returned)."""
+    with tempfile.TemporaryDirectory() as scratch:
+        marker = os.path.join(scratch, "returned")
+        try:
+            done = subprocess.run([str(program), number, marker], cwd=str(folder), stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TEST_SECONDS)
+            status, out, err = done.returncode, done.stdout, done.stderr
+        except subprocess.TimeoutExpired as e:
+            status, out, err = None, e.stdout or b"", e.stderr or b""
+        except OSError as e:
+            die("could not start %s: %s" % (program, e))
+        returned = os.path.exists(marker)
+    return status, out.decode("utf-8", "replace"), err.decode("utf-8", "replace"), returned
 
 
 # Where the message of a panic starts, as rattle/bazel/run_tests.sh finds it.
@@ -8168,13 +8181,14 @@ def panic_message(err):
     return err[found[0].end():] if found else None
 
 
-def test_failure(end, status, err):
-    """Why a test failed, or None: "end" is how it has to end, as `Build.list_tests` gives it."""
+def test_failure(end, status, err, returned=True):
+    """Why a test failed, or None: "end" is how it has to end, as `Build.list_tests` gives it. "returned"
+    is false when the program of the tests with no `io` clause did not create its file."""
     if status is None:
         return "still ran after %d seconds" % _TEST_SECONDS
     word, _, message = end.partition(" ")
     if word != "panics":
-        if status == _TEST_PASSED:
+        if status == _TEST_PASSED and returned:
             return None
         if status == _TEST_ERROR:
             return "returned an error"
@@ -8218,15 +8232,16 @@ def run_crate_tests(job, crate, words, no_run=False, tally=None):
             ignored += 1
             print("test %s ... ignored" % name)
             continue
-        status, out, err = run_test(programs["tests"], number, job.project.folder)
+        status, out, err, returned = run_test(programs["tests"], number, job.project.folder)
         if status == _TEST_ELSEWHERE:  # it has an `io` clause
             if "io_tests" not in programs:
                 sys.stdout.flush()
                 programs["io_tests"] = job.build_tests(crate, "io_tests")
             if programs["io_tests"] is None:
                 return None
-            status, out, err = run_test(programs["io_tests"], number, job.project.folder)
-        why = test_failure(end, status, err)
+            status, out, err, _ = run_test(programs["io_tests"], number, job.project.folder)
+            returned = True  # that program creates no file, and its tests have no way to exit
+        why = test_failure(end, status, err, returned)
         print("test %s ... %s" % (name, "ok" if why is None else "FAILED"))
         if why is not None:
             failed.append((name, why, out, err))
@@ -8910,7 +8925,7 @@ def main():
                    "require; one is used only when its sha256 is the one in the entry")
     p.set_defaults(fn=cmd_remove)
 
-    p = sub.add_parser("proof-status", help="render the verdict table (what proved what)")
+    p = sub.add_parser("proof-status", help="show what rattle.toml says was proved; checks nothing")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.set_defaults(fn=cmd_proof_status)
 
