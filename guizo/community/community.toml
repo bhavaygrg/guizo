@@ -15,7 +15,7 @@ licence = "Apache-2.0 OR MIT"
 by = "johnpyp"
 what = "A family of libraries that share one way to read and write records. Formats: JSON, YAML, TOML, CBOR, Protocol Buffers, FlatBuffers and JSON Schema. Text: regular expressions, Markdown, Unicode, character sets and diffs. Pictures: JPEG, PNG, GIF, WebP, TIFF and BMP. And dates with time zones, Zstandard, gRPC, terminal apps, command lines, Mermaid and LaTeX."
 proved = "Small parts, such as which field of a record comes next, and the core of Base64. The rest is tested, and not proved."
-take = ["lib/bigint", "lib/bitflags", "lib/cbor", "lib/cli", "lib/collation", "lib/compact_str", "lib/compression", "lib/datetime", "lib/diff", "lib/digest", "lib/dotenv", "lib/emoji", "lib/encoding", "lib/eventfd", "lib/flatbuffers", "lib/glob", "lib/grapheme", "lib/grpc", "lib/hpack", "lib/http2", "lib/ignore", "lib/json", "lib/jsonschema", "lib/kasuari", "lib/latex", "lib/markdown", "lib/media", "lib/mermaid", "lib/normalization", "lib/printer", "lib/protobuf", "lib/regex", "lib/search", "lib/serde", "lib/sql", "lib/terminal_text", "lib/text", "lib/toml", "lib/tui", "lib/width", "lib/yaml"]
+take = ["lib/bigint", "lib/bitflags", "lib/cbor", "lib/cli", "lib/collation", "lib/compact_str", "lib/compression", "lib/datetime", "lib/diff", "lib/dotenv", "lib/emoji", "lib/encoding", "lib/eventfd", "lib/flatbuffers", "lib/glob", "lib/grapheme", "lib/grpc", "lib/hpack", "lib/http2", "lib/ignore", "lib/json", "lib/jsonschema", "lib/kasuari", "lib/latex", "lib/markdown", "lib/media", "lib/mermaid", "lib/normalization", "lib/printer", "lib/protobuf", "lib/regex", "lib/search", "lib/serde", "lib/sql", "lib/terminal_text", "lib/text", "lib/toml", "lib/tui", "lib/width", "lib/yaml"]
 leave = ["lib/latex/image", "lib/cli/examples", "lib/http2/tls", "lib/json/bench", "lib/json/examples", "lib/search/io", "lib/tui/crossterm", "lib/tui/examples"]
 
 [[origin]]
@@ -256,6 +256,126 @@ licence = "MIT"
 by = "strict_der contributors"
 what = "Strict canonical DER parser and encoder."
 proved = "Only canonical lengths, booleans, bit strings and OIDs parse."
+take = ["."]
+
+[[origin]]
+folder = "clasp"
+repository = "https://github.com/clasp-rt/clasp"
+commit = "12a5faa4e1bc29a7aa1ae7b41b2761f63b335648"
+licence = "Apache-2.0"
+by = "clasp authors"
+what = "Command line argument parser with help, colors, typo suggestions, shell completion and a runtime builder, in the style of clap."
+proved = "core, fmt, suggest and complete are #![total] (the checker accepts no panic and termination); no axioms found; the only stated contract seen is byte equality (core/src/parse.rt bytes_eq)."
+take = ["core", "std", "dyn", "fmt", "suggest", "complete"]
+
+[[origin]]
+folder = "testing"
+repository = "https://github.com/jrusso1020/rattle-pack"
+commit = "b708903a6f95c33ba8c34f71e400555bb16425e5"
+licence = "MIT"
+by = "James Russo and Rattle Pack contributors"
+what = "Deterministic property testing for bytes, integers and text, with shrinking and replay. In-memory readers and writers that inject short transfers and I/O errors from a script."
+proved = "Contracts in verified.rt prove the shrink step keeps the value in range, respects the attempt budget and keeps a failing input, and first_failure returns the first failing case."
+take = ["crates/check", "crates/iotest"]
+
+[[origin]]
+folder = "rason"
+repository = "https://github.com/relationalproof/rason"
+commit = "5ac73b353ad22e74385e06df3d09c555919461e4"
+licence = "Apache-2.0"
+by = "Rason authors (relationalproof; LICENSE has no filled copyright line)"
+what = "Strict JSON parser and serializer with typed decoding and borrowed strings."
+proved = "Contracts prove that accepted numbers match the RFC 8259 number automaton, that the unchecked UTF-8 conversions are valid, and that float conversion returns a value only when finite; no postulate or axiom found."
+take = ["."]
+
+[[origin]]
+folder = "html5-parser"
+repository = "https://github.com/olivetty/html5-parser"
+commit = "95132d547c65e15f054602df9ff3bff5fd49ba8d"
+licence = "MIT (WHATWG data BSD-3-Clause)"
+by = "olivetty; tables from the HTML Standard © WHATWG (Apple, Google, Mozilla, Microsoft)"
+what = "HTML5 tokenizer and tree builder that follows the WHATWG standard, with no dependencies."
+proved = "The proved .rt tokenizer and tree builder never abort and always terminate on any input; correctness of the tree is tested, not proved."
+take = ["."]
+
+[[origin]]
+folder = "mark"
+repository = "https://github.com/benelog/rattle-mark"
+commit = "47aa455f9baa2bea239d0c042e2a77e57a2ac9b6"
+licence = "MIT (ports MIT and BSD-3-Clause code)"
+by = "Sanghyuk Jung; goldmark © Yusuke Inuzuka; bluemonday © David Kitchen; The Go Authors"
+what = "Markdown (CommonMark plus GFM) to HTML that is safe to put in a page, with raw HTML removed."
+proved = "For every input the output is made only of fixed tags, escaped text and listed attributes with escaped values and relative/http/https/mailto URLs, and render never panics and always ends; matching CommonMark is tested, not proved."
+take = ["."]
+
+[[origin]]
+folder = "semver"
+repository = "https://github.com/Zdgsd/rattle-semver"
+commit = "1901da7c5f47f44952765cd701fe6bec2f268a64"
+licence = "Apache-2.0"
+by = "Zdgsd"
+what = "Parses and compares semantic versions and checks exact, caret and tilde ranges."
+proved = "The build proves the parser never reads out of bounds or overflows; version ordering is tested, not proved."
+take = ["."]
+changes = "A version before a release stays out of a caret or a tilde range that does not name one of the same numbers."
+
+[[origin]]
+folder = "args"
+repository = "https://github.com/by77er/rattle-args"
+commit = "e6c300c65dacdf55098e88579f211e8d3c1d35d7"
+licence = "Apache-2.0"
+by = "by77er"
+what = "Reads command line arguments into a derived struct, with subcommands, help text and error messages."
+proved = "Reading arguments never panics and always ends, and accepts exactly the command lines of the grammar in specs/Grammar.antt, giving the values the grammar says."
+take = ["args"]
+
+[[origin]]
+folder = "hangul"
+repository = "https://github.com/kmsk99/rattle-hangul"
+commit = "24dbc054dd801e9e4db41586dd2112556be24c23"
+licence = "MIT"
+by = "kmsk99; es-hangul © 2024 Viva Republica, Inc"
+what = "Korean Hangul utilities: take syllables apart and put them together, keyboard layout conversion, pronunciation and number reading."
+proved = "Syllable composition and decomposition are inverses and match the Unicode formula, and number reading is injective below 10^20; agreement with official pronunciation rules is partial and documented."
+take = ["hangul"]
+
+[[origin]]
+folder = "opus"
+repository = "https://github.com/discordRT/opus"
+commit = "57c84f07e655ccbb665e1c76bdef93a97d37c99c"
+licence = "MIT"
+by = "VYRRON"
+what = "Reads Ogg Opus files into Opus packets (no audio decoding), checks page CRCs and paces playback."
+take = ["."]
+
+[[origin]]
+folder = "text-search"
+repository = "https://github.com/papaonlegs/rattle-search"
+commit = "fe1a976803b1c177a479c99b2dc3b8dd81302709"
+licence = "MIT"
+by = "Farouk Umar"
+what = "Small in-memory full-text index with weighted fields and BM25 ranking."
+proved = "The library is total, and search returns the best k matching documents in order with the scores computed from the index tables; that the tables and the formula are right BM25 is only tested."
+take = ["."]
+
+[[origin]]
+folder = "html-builder"
+repository = "https://github.com/jtrefry/rattle-framework-html"
+commit = "0a7abb942362dc4156ded7d18abbb14ce225019e"
+licence = "MIT"
+by = "James Trefry"
+what = "HTML builder that escapes all text and attribute values, blocks event handlers and srcdoc, and filters URL schemes."
+proved = "Contracts prove that text() and attribute escaping append exactly the escaped text and append() concatenates the other markup."
+take = ["."]
+
+[[origin]]
+folder = "bytes"
+repository = "https://github.com/MacHatter1/rattle-bytes"
+commit = "98c07161c89a4215feb3e79b1b2eec03939fade2"
+licence = "MIT"
+by = "Rattle Bytes contributors"
+what = "Bounds-checked reading of bytes and integers with a cursor that does not move on failure."
+proved = "Each read is total and, when enough bytes remain, returns exactly those bytes and advances the cursor; otherwise returns None or false and leaves it unchanged."
 take = ["."]
 
 [[origin]]

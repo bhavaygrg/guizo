@@ -1,0 +1,78 @@
+--- a/src/lib.rt
++++ b/src/lib.rt
+@@ -1,4 +1,5 @@
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by the Guizo project: bounded the point count taken from a chunk, fixed delta-of-delta values that did not fit their bit width, and stopped a bucket start from overflowing.
+ 
+ //! `rattle-tsdb`: Columnar Time-Series Engine with Facebook Gorilla (VLDB 2015) delta-of-delta
+ //! timestamp + IEEE-754 XOR floating-point bit-stream compression, inverted tag indexing,
+@@ -202,13 +203,13 @@
+             let dod = delta.wrapping_sub(self.prev_delta);
+             if dod == 0 {
+                 self.bw.write_bit(false);
+-            } else if (-63..=64).contains(&dod) {
++            } else if (-64..=63).contains(&dod) {
+                 self.bw.write_bits(0b10, 2);
+                 self.bw.write_signed(dod, 7);
+-            } else if (-255..=256).contains(&dod) {
++            } else if (-256..=255).contains(&dod) {
+                 self.bw.write_bits(0b110, 3);
+                 self.bw.write_signed(dod, 9);
+-            } else if (-2047..=2048).contains(&dod) {
++            } else if (-2048..=2047).contains(&dod) {
+                 self.bw.write_bits(0b1110, 4);
+                 self.bw.write_signed(dod, 12);
+             } else {
+@@ -270,7 +271,8 @@
+     }
+ 
+     let mut br = BitStreamReader::new(&raw[4..]);
+-    let mut out = Vec::with_capacity(count);
++    // A point takes at least two bits, so a short chunk cannot hold many points.
++    let mut out = Vec::with_capacity(count.min(raw.len() * 4));
+ 
+     let mut prev_ts = br.read_bits(64)? as i64;
+     let mut prev_val_bits = br.read_bits(64)?;
+@@ -561,7 +563,7 @@
+ 
+         let mut buckets: BTreeMap<i64, RollupBucket> = BTreeMap::new();
+         for pt in all_points {
+-            let b_start = pt.timestamp_ms.div_euclid(bucket_ms) * bucket_ms;
++            let b_start = pt.timestamp_ms.div_euclid(bucket_ms).saturating_mul(bucket_ms);
+             match buckets.get_mut(&b_start) {
+                 Some(b) => {
+                     b.count += 1;
+@@ -688,4 +690,33 @@
+         assert_eq!(rollups[0].max, 49.0);
+         assert!((rollups[0].avg() - 44.5).abs() < 1e-9);
+     }
++
++    #[test]
++    fn a_short_chunk_with_a_huge_count_is_an_error() {
++        assert_eq!(
++            decode_gorilla_chunk(&[0xFF, 0xFF, 0xFF, 0xFF]),
++            Err(TsdbError::CorruptedBitStream)
++        );
++    }
++
++    #[test]
++    fn timestamps_at_the_edge_of_each_bit_width_survive_a_round_trip() {
++        for dod in [64i64, 256, 2048, -64, -256, -2048] {
++            let stamps = [10_000i64, 20_000, 30_000 + dod];
++            let mut enc = GorillaChunkEncoder::new();
++            for &ts in &stamps {
++                enc.push(ts, 1.0);
++            }
++            let decoded = decode_gorilla_chunk(&enc.to_bytes()).unwrap();
++            assert_eq!(decoded[2].timestamp_ms, stamps[2]);
++        }
++    }
++
++    #[test]
++    fn rollup_of_the_smallest_timestamp_does_not_overflow() {
++        let mut db = TsdbEngine::new(16);
++        db.insert("m", &[], i64::MIN, 1.0);
++        let rollups = db.query_rollup("m", &[], i64::MIN, 0, 3).unwrap();
++        assert_eq!(rollups[0].bucket_start_ms, i64::MIN);
++    }
+ }

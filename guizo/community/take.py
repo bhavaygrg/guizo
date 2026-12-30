@@ -4,6 +4,7 @@
 """Takes the libraries of community.toml from clones of their projects, or checks that they are what was taken.
 
     take.py CLONES [--only FOLDER...]   writes the folders, files.txt and README.md; CLONES holds OWNER__NAME folders
+    take.py --page                      writes README.md again, from results.jsonl and what is here
     take.py --check                     compares the folders with files.txt, and README.md with community.toml
 
 A file has the bytes of the origin, unless a patch of fixes/ changes it. files.txt has the SHA-256 of each file, and
@@ -130,7 +131,8 @@ def tests(folder, results):
     if folder not in results:
         return "Not measured."
     passed, built, wrong = results[folder]
-    text = f"{passed} pass, and {built} libraries and programs compile."
+    crates = "1 library or program compiles" if built == 1 else f"{built} libraries and programs compile"
+    text = f"{passed} pass, and {crates}." if passed else f"It has none that run here. {crates}."
     return text + (f" Not well: {', '.join(f'`{it}`' for it in wrong)}." if wrong else "")
 
 
@@ -176,10 +178,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("clones", type=pathlib.Path, nargs="?")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--page", action="store_true")
     parser.add_argument("--only", nargs="+", default=[])
     options = parser.parse_args()
     origins = tomllib.loads((HERE / "community.toml").read_text(encoding="utf-8"))["origin"]
     found = read_list()
+    if options.page:
+        README.write_text(page(origins, found), encoding="utf-8", newline="\n")
+        return 0
     if options.check:
         problems = check(origins, found)
         print("\n".join(problems) or f"{sum(map(len, found.values()))} files of {len(found)} projects are as they were taken")
