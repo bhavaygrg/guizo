@@ -51,6 +51,8 @@ STEPS = (
     Step("addresses of the commits", (RUN, "identity-check")),
     Step("links, tables and numbers of the pages", (RUN, "docs-check", "--worktree"),
          "If a page fell behind: python3 guizo/tools/run.py refresh, and commit what it wrote."),
+    Step("libraries of the community", ("-B", "guizo/community/take.py", "--check"),
+         "A file there keeps the bytes of its origin. A change goes to guizo/community/fixes, as guizo/community/README.md says."),
     Step("names that Windows refuses", (RUN, "windows-paths", "--worktree")),
     Step("lines that the pages cite", (RUN, "citation-check", "--worktree")),
     Step("tables of the mutations", (RUN, "mutation-gate", "--check", *TABLES),

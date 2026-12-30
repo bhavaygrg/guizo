@@ -14,8 +14,10 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from . import scan
+
 FOLDER = "guizo/community/"
-THEIRS = ("email", "windows-user-path")
+THEIRS = ("email", "windows-user-path", scan.NOT_TEXT)
 
 
 class Taken:
@@ -34,5 +36,9 @@ class Taken:
 
     @staticmethod
     def are_theirs(finding: str) -> bool:
-        """Whether a finding of the leak scan is of a kind that whoever wrote the file may have published of their own will."""
+        """Whether a finding of the leak scan is of a kind that whoever wrote the file may have published of their own will.
+
+        So is a file that is not text, such as an archive of test cases: nobody can read it here, and its bytes are the
+        ones that its origin shows to everybody.
+        """
         return finding.split(": ", 2)[1] in THEIRS

@@ -170,7 +170,7 @@ class TheCommand(unittest.TestCase):
             self.assertEqual((scanned[0], scanned[1].count(":1: github-token: ")), (1, 4), scanned[1])
 
     def test_an_address_in_a_file_that_was_taken_is_its_author_s_and_a_token_is_not(self) -> None:
-        taken, changed = b"write to them@example.net\n", b"write to somebody@example.net\n"
+        taken, changed = b"write to them@example.com\n", b"write to somebody@example.com\n"
         named = "".join(f"{hashlib.sha256(taken).hexdigest()} {'0' * 64} {name}\n" for name in ("a.md", "b.md"))
         own = f"{hashlib.sha256(changed).hexdigest()} - own.md\n"
         self.commit("three files", {"guizo/community/files.txt": f"# hash, hash there, name\n{named}{own}".encode(),
@@ -184,13 +184,13 @@ class TheCommand(unittest.TestCase):
         self.assertIn("community/a.md:1: github-token: ", self.scan()[1])
 
     def test_a_line_of_the_core_is_not_the_fork_s_to_take_out(self) -> None:
-        self.commit("the core", {"other.md": b"write to them@example.net\n"})
+        self.commit("the core", {"other.md": b"write to them@example.com\n"})
         core = self.git("rev-parse", "HEAD")
         files = {"policy.toml": f'owned = ["guizo/"]\ncore_commit = "{core}"\n[[divergence]]\npath = "other.md"\n'.encode(),
-                 "other.md": b"write to them@example.net\nand a line\n"}
+                 "other.md": b"write to them@example.com\nand a line\n"}
         self.commit("a file of the core, changed", files)
         self.assertEqual((self.scan(), self.scan_commits()), ((0, ""), (0, "")))
-        self.commit("one address more", {"other.md": b"write to them@example.net\nor to somebody@example.net\n"})
+        self.commit("one address more", {"other.md": b"write to them@example.com\nor to somebody@example.com\n"})
         for scanned in (self.scan(), self.scan_commits()):
             self.assertEqual((scanned[0], scanned[1].count(": email: ")), (1, 1), scanned[1])
 

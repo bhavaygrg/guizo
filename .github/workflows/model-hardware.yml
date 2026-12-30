@@ -60,6 +60,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Lean, the version in the models' lean-toolchain
+        shell: bash
         env:
           VERSION: 4.33.1
           ARCHIVE: ${{ matrix.archive }}
@@ -74,6 +75,7 @@ jobs:
           tar --zstd -xf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/$ARCHIVE/bin" >> "$GITHUB_PATH"
       - name: Run the instructions, compare, and find a planted error
+        shell: bash
         env:
           MODEL: ${{ matrix.model }}
         run: |
