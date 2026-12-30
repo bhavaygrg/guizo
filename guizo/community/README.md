@@ -46,8 +46,9 @@ Columnar arrays and record batches with a small Arrow-like file format.
 
 - **From:** [PraxisGrove/rattle-arrow](https://github.com/PraxisGrove/rattle-arrow), commit `587b47617b62`, by PraxisGrove
 - **Licence:** Apache-2.0
-- **Tests with Guizo:** 1 pass, and 1 library or program compiles.
+- **Tests with Guizo:** 7 pass, and 1 library or program compiles.
 - **What its authors prove:** Nothing.
+- **Changed here:** A count in a damaged file no longer asks for more memory than the file could fill. Files: `src/lib.rt`
 
 ## [`bytes`](bytes)
 
@@ -55,7 +56,7 @@ Bounds-checked reading of bytes and integers with a cursor that does not move on
 
 - **From:** [MacHatter1/rattle-bytes](https://github.com/MacHatter1/rattle-bytes), commit `98c07161c89a`, by Rattle Bytes contributors
 - **Licence:** MIT
-- **Tests with Guizo:** 7 pass, and 3 libraries and programs compile.
+- **Tests with Guizo:** 7 pass, and 3 libraries and programs compile. 1 of its targets need something that is not here, and were not tried.
 - **What its authors prove:** Each read is total and, when enough bytes remain, returns exactly those bytes and advances the cursor; otherwise returns None or false and leaves it unchanged. Guizo did not check it again.
 
 ## [`centproof`](centproof)
@@ -317,7 +318,7 @@ Reads Ogg Opus files into Opus packets (no audio decoding), checks page CRCs and
 
 - **From:** [discordRT/opus](https://github.com/discordRT/opus), commit `57c84f07e655`, by VYRRON
 - **Licence:** MIT
-- **Tests with Guizo:** 43 pass, and 2 libraries and programs compile.
+- **Tests with Guizo:** 43 pass, and 2 libraries and programs compile. 1 of its targets need something that is not here, and were not tried.
 - **What its authors prove:** Nothing.
 
 ## [`protobuf`](protobuf)
@@ -372,8 +373,9 @@ A family of libraries that share one way to read and write records. Formats: JSO
 
 - **From:** [johnpyp/rattle-libs](https://github.com/johnpyp/rattle-libs), commit `e5e4f1ad5a63`, by johnpyp
 - **Licence:** Apache-2.0 OR MIT
-- **Tests with Guizo:** 1589 pass, and 125 libraries and programs compile.
+- **Tests with Guizo:** 1610 pass, and 132 libraries and programs compile. 12 of its targets need something that is not here, and were not tried.
 - **What its authors prove:** Small parts, such as which field of a record comes next, and the core of Base64. The rest is tested, and not proved. Guizo did not check it again.
+- **Not here:** `lib/cryptography`. It is built on assembly for x86-64 that nobody read for this folder, and the tests here compile no foreign code. So `rattle_digest` and `fingerprint` of `lib/digest` do not build. Its xxHash and its older digests do. For SHA-2 and the like, see `guizo/stack/crypto`, which is experimental too.
 
 ## [`rattlesat`](rattlesat)
 
@@ -390,8 +392,9 @@ Roaring compressed bitmaps with serialization.
 
 - **From:** [PraxisGrove/rattle-roaring](https://github.com/PraxisGrove/rattle-roaring), commit `33fc7fa63022`, by PraxisGrove
 - **Licence:** Apache-2.0
-- **Tests with Guizo:** 1 pass, and 1 library or program compiles.
+- **Tests with Guizo:** 5 pass, and 1 library or program compiles.
 - **What its authors prove:** Nothing.
+- **Changed here:** A damaged bitmap is refused. Files: `src/lib.rt`
 
 ## [`sbe`](sbe)
 
@@ -436,8 +439,9 @@ Reads and writes SQLite database files without the C library.
 
 - **From:** [PraxisGrove/rattle-sqlite](https://github.com/PraxisGrove/rattle-sqlite), commit `68986ea2205b`, by PraxisGrove
 - **Licence:** Apache-2.0
-- **Tests with Guizo:** 1 pass, and 1 library or program compiles.
+- **Tests with Guizo:** 6 pass, and 1 library or program compiles.
 - **What its authors prove:** Nothing.
+- **Changed here:** A damaged file gives an error, and not a panic or a search without end. Files: `src/lib.rt`
 
 ## [`stats`](stats)
 
@@ -510,7 +514,7 @@ Checks certificates that a CNF formula is unsatisfiable.
 
 - **From:** [BackendCat/unsatcert](https://github.com/BackendCat/unsatcert), commit `8556d366aecc`, by BackendCat
 - **Licence:** MIT
-- **Tests with Guizo:** 54 pass, and 3 libraries and programs compile.
+- **Tests with Guizo:** 54 pass, and 3 libraries and programs compile. 1 of its targets need something that is not here, and were not tried.
 - **What its authors prove:** Ok from verify means no assignment satisfies the formula in the given DIMACS bytes. Guizo did not check it again.
 
 ## [`url`](url)
