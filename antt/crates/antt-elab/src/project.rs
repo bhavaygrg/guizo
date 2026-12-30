@@ -269,6 +269,30 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     look_at(p).ok().flatten()
 }
 
+/// What is said in place of the words of a refusal that would quote a text reached through a symbolic link.
+pub(crate) const NOTHING_IS_QUOTED: &str = "this does not read as antt. The file is a symbolic link, which may lead anywhere, so none of its text is quoted";
+
+/// Whether the file at `path` is a symbolic link, or the system cannot say what stands there.
+pub(crate) fn may_lead_anywhere(path: Option<&Path>) -> bool {
+    path.is_some_and(|p| match p.symlink_metadata() {
+        Ok(it) => it.file_type().is_symlink(),
+        Err(e) => !nothing_is_there(&e),
+    })
+}
+
+/// Takes the text of a file out of `message`, a refusal to lex, lay out or parse it, where the file at `path` is a symbolic link: the
+/// link may lead to a key or a token, and such a refusal quotes what it cannot read. The refusal of a text nested too deep quotes
+/// none of it, and is left.
+pub fn quote_nothing_through_a_link(message: &mut crate::message::Message, path: Option<&Path>) {
+    let too_deep = matches!(
+        message.matter(),
+        Some(crate::matter::Matter::ResourceLimit(_))
+    );
+    if !too_deep && may_lead_anywhere(path) {
+        *message = NOTHING_IS_QUOTED.into();
+    }
+}
+
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
 type Stood = (Option<std::fs::FileType>, bool);
 
@@ -861,25 +885,6 @@ impl Project {
         [folder.with_extension("antt"), inside]
     }
 
-    /// A place of `m`'s file at which the system can't say what stands, and why: a path that is too long, that goes
-    /// through too many links, or that lies below a folder closed to the reader. A file may stand there, which
-    /// [`what_is_at`] would take for nothing. `None`: the system can look at each place.
-    pub(crate) fn unseen_place(&self, m: &ModuleRef) -> Option<String> {
-        let src = self.libraries[m.library].src()?;
-        let places = match m.name.is_empty() {
-            true => vec![src.join(format!("{ROOT_FILE}.antt"))],
-            false => Self::places_below(src, &m.name).to_vec(),
-        };
-        places
-            .iter()
-            .find_map(|place| match place.symlink_metadata() {
-                Err(e) if !nothing_is_there(&e) => {
-                    Some(format!("can't look at {}: {e}", place.display()))
-                }
-                _ => None,
-            })
-    }
-
     /// That both places have a file for `m`, if they do. (One behind a link to a folder is none.)
     pub(crate) fn has_two_files(&self, m: &ModuleRef, look: &mut Look<'_>) -> Option<String> {
         let src = self.libraries[m.library]
@@ -1465,13 +1470,13 @@ mod tests {
         let looked = Looked::default();
         let said = looked.a_file_of("q.K", &project);
         assert!(
-            said.as_ref().is_err_and(|why| why.contains("K/Lib.antt")),
+            matches!(&said, Some(Err(why)) if why.contains("K/Lib.antt")),
             "{said:?}"
         );
         // (where it can look, it says what stands there)
-        assert_eq!(looked.a_file_of("s.K", &project), Ok(Some(true)));
-        assert_eq!(looked.a_file_of("s.Gone", &project), Ok(Some(false)));
-        assert_eq!(looked.a_file_of("nobody.K", &project), Ok(None));
+        assert_eq!(looked.a_file_of("s.K", &project), Some(Ok(true)));
+        assert_eq!(looked.a_file_of("s.Gone", &project), Some(Ok(false)));
+        assert_eq!(looked.a_file_of("nobody.K", &project), None);
         std::fs::remove_dir_all(&room).expect("removed");
     }
 

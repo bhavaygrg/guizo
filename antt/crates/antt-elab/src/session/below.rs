@@ -779,16 +779,19 @@ fn beside_the_parts(dir: &std::path::Path, which: &str) -> std::path::PathBuf {
 
 /// Takes the folder of parts out of `dir` by one rename, so that its sum never lies over only some of its files.
 pub(crate) fn remove_the_parts(dir: &std::path::Path) -> std::io::Result<()> {
-    use std::io::ErrorKind::{NotADirectory, NotFound};
+    use std::io::ErrorKind::{InvalidFilename, NotADirectory, NotFound};
     let (folder, old) = (dir.join(CARRIED), beside_the_parts(dir, "old"));
     let absent = || {
-        let missing = |e: std::io::Error| matches!(e.kind(), NotFound | NotADirectory);
+        // (Where the path is too long for the folder's name, it is too long for a new file too.)
+        let missing =
+            |e: std::io::Error| matches!(e.kind(), NotFound | NotADirectory | InvalidFilename);
         std::fs::symlink_metadata(&folder).is_err_and(missing)
     };
     match std::fs::rename(&folder, &old) {
         Ok(()) => std::fs::remove_dir_all(old),
         Err(e) if e.kind() == NotFound => Ok(()),
-        Err(e) if e.kind() == NotADirectory && absent() => Ok(()),
+        // (A rename can fail before it looks for the folder: on a read-only mount, or where the new name makes the path too long.)
+        Err(_) if absent() => Ok(()),
         Err(e) => Err(e),
     }
 }
@@ -1389,6 +1392,34 @@ mod tests {
         link(&two, &folder).expect("a link again");
         assert!(!lower.folders_have_stayed(true) && !lower.folders_have_stayed(false));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A rename can fail before it looks for the folder: on a read-only mount, or, as here, where the new name makes the
+    /// path too long. That is no error if no parts lie there, and it still is one if they do. (A test of the Guizo project.)
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_rename_that_never_looked_is_an_error_only_over_old_parts() {
+        let root = std::env::temp_dir().join(format!("antt-no-parts-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        // (Linux takes a path of at most 4,095 bytes. In `dir` the name `carried` still fits, and no name beside it does.)
+        let mut dir = root.clone();
+        while dir.as_os_str().len() < 4080 {
+            let rest = 4080 - dir.as_os_str().len();
+            dir.push("d".repeat(rest.clamp(2, 200) - 1));
+        }
+        std::fs::create_dir_all(&dir).expect("a directory");
+        let parts = dir.join(super::CARRIED);
+        let moved = std::fs::rename(&parts, super::beside_the_parts(&dir, "old"));
+        assert!(moved.is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound));
+
+        assert!(super::remove_the_parts(&dir).is_ok());
+        // (one level further down, `carried` does not fit either)
+        assert!(super::remove_the_parts(&dir.join("dddddddd")).is_ok());
+
+        std::fs::create_dir(&parts).expect("a folder");
+        assert!(super::remove_the_parts(&dir).is_err());
+        assert!(parts.exists());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// Removing old parts succeeds when none exist (including beneath a regular file) and fails

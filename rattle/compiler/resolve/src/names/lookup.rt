@@ -197,9 +197,16 @@ impl Names {
                 target,
             )),
             Some(_) => Err(Error::Private),
-            None if name == "super" && namespace == Namespace::Types => Ok(Target::Module(
-                self.named_parent(parent).ok_or(Error::UnknownName)?,
-            )),
+            // Only after `self` or another `super`, which name a module around this one: from any other module
+            // it would reach a parent that the path itself can't.
+            None if name == "super"
+                && namespace == Namespace::Types
+                && self.can_see(module, Visibility::Within(parent)) =>
+            {
+                Ok(Target::Module(
+                    self.named_parent(parent).ok_or(Error::UnknownName)?,
+                ))
+            }
             None if namespace == Namespace::Types
                 && (parent == ItemId::root(ALL_CRATES)
                     || (parent == self.root && self.starts_at_root(module))) =>

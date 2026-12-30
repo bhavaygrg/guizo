@@ -200,6 +200,25 @@ require_finished() {
   [ ! "$failed" ] || exit 1
 }
 
+# compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
+compile() (
+  finished=$(mktemp -d)
+  trap 'wait; rm -rf "$finished"' EXIT
+  jobs=()
+  for crate in $(crates "$3"); do
+    job=$(name "$crate")
+    echo "  $job"
+    { source_step "$1" "$2" "$crate" "${4:-object}"; : > "$finished/$job.${4:-object}"; } &
+    jobs+=("$job.${4:-object}")
+    { source_step "$1" "$2" "$crate" interface; : > "$finished/$job.interface"; } &
+    source_step "$1" "$2" "$crate" codegen-interface
+    wait $! 2> /dev/null || true
+    require_finished "$job.interface"
+  done
+  wait
+  require_finished "${jobs[@]}"
+)
+
 # write_shims COMPILER FOLDER. Writes FOLDER/antt.shims, the Rust source that the image's functions come from.
 # The interfaces of compiler/antt and of the crates below it have to be in FOLDER already.
 write_shims() {

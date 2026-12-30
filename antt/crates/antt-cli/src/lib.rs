@@ -198,18 +198,6 @@ fn usage(registry: NativeRegistry) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// A word that is no command, however it was asked about (`antt W --help`, `antt help W`): its name and the commands there are, in two lines on
-/// standard error, and not the whole usage text, which would say nothing of the mistake; exit 2.
-fn no_such_command(word: &str) -> ExitCode {
-    let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
-    say(format_args!("antt: `{word}` is not a command"));
-    say(format_args!(
-        "usage: antt COMMAND …, with COMMAND one of {} (`antt help` has every command and flag)",
-        commands.join(", ")
-    ));
-    ExitCode::from(2)
-}
-
 /// What each command does, in a line, for its own help ([`help_for`]).
 const COMMANDS: [(&str, &str); 11] = [
     (
@@ -829,16 +817,6 @@ fn write_over(file: &mut std::fs::File, text: &[u8]) -> std::io::Result<()> {
     std::io::Seek::rewind(file)?;
     std::io::Write::write_all(file, text)?;
     file.set_len(text.len() as u64)
-}
-
-/// Writes `text` over the file at `path`, for [`replace`] where a new file would part it from its other names, its owner or its group.
-#[cfg(unix)]
-fn in_place(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .truncate(true)
-        .open(path)?;
-    std::io::Write::write_all(&mut file, text.as_bytes())
 }
 
 /// `antt check FILE.antt` on a surface file: elaborate it declaration by declaration through
@@ -6335,7 +6313,11 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         [cmd, rest @ ..] if rest.iter().any(|a| a == "--help" || a == "-h") => Some(cmd),
         _ => None,
     };
-    let help_first = matches!(
+    if let Some(help) = of.and_then(|cmd| help_for(cmd, registry)) {
+        out.line(format_args!("{help}"));
+        return out.ends(ExitCode::SUCCESS);
+    }
+    if matches!(
         args.first().map(String::as_str),
         Some("help" | "--help" | "-h")
     ) {

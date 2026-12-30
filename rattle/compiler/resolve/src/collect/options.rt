@@ -281,6 +281,8 @@ impl Definitions {
                     settings.arrays_lend_items = is_before_2021;
                     settings.boxed_slices_lend_items = is_before_2024;
                     settings.diverging_is_unit = is_before_2024;
+                    settings.never_fallback = !is_before_2024;
+                    settings.comparing_patterns = false;
                 }
             } else if declared_in(self.names(), &files, module) == Some(Extension::Rs)
                 && !self.settings.by_module.contains_key(&module)
