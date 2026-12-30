@@ -3,14 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compiles whole projects of other people from their BUILD.bazel files, and runs their tests, with no Bazel.
 
-    projects.py TOOLCHAIN RATTLE SCRATCH FOLDER... [--jobs N] [--box IMAGE] [--results FILE [--update]]
+    projects.py TOOLCHAIN RATTLE SCRATCH FOLDER... (--box IMAGE | --trusted) [--jobs N] [--results FILE [--update]]
 
 Each FOLDER is the root of a project: what `//` means in its BUILD files. `@rattle//` is RATTLE, the `rattle` folder of
 this repository. The steps are those of quick_tests.py: every build is unproved. What an earlier run left in
 SCRATCH/NAME is removed, so that no result is of an older source.
 
-Compiling runs nothing of a project. Its tests are its own programs, and with --box they run in a container of that
-image, with no network, no rights and nothing of this machine but the test itself. Use it for code that nobody read.
+A project may be code that nobody read, so --box names the image of a container for it, with no network and no rights.
+The compiler runs there, and sees the project, this repository, the toolchain and SCRATCH: a source that includes a
+file of this machine finds none. The tests of the project run there too, and see only themselves. Outside of the
+container a project is only listed and its BUILD.bazel files parsed, by build_files.py, which runs nothing of them. A
+project with a symbolic link that leaves it, or that leads back to a folder it is in, is refused as a whole.
+With --trusted all of it runs on this machine, for projects that you did read.
 
 The results are lines of JSON, [project, package, target, state, message]. With --update the lines of the projects that
 were not asked for stay as they were in FILE, and all lines of the others are replaced. States:
@@ -25,6 +29,7 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -34,8 +39,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import quick_tests as quick  # noqa: E402
 
 BOX = ["docker", "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
-       "--security-opt", "no-new-privileges", "--memory", "1500m", "--cpus", "1", "--pids-limit", "256", "--ulimit",
-       "core=0", "--ulimit", "stack=8388608", "--tmpfs", "/tmp:size=64m", "-u", "1000:1000", "-w", "/w"]
+       "--security-opt", "no-new-privileges", "--cpus", "1", "--pids-limit", "256", "--ulimit",
+       "core=0", "--ulimit", "stack=8388608", "--tmpfs", "/tmp:size=64m",
+       "-u", f"{getattr(os, 'getuid', int)()}:{getattr(os, 'getgid', int)()}"]
 SUITE_SECONDS, TEST_SECONDS = 900, 60
 # How a project may name the rules and the library of this repository.
 OURS = ("@rattle//", "@@rattle//", "@rattle+//")
@@ -44,9 +50,17 @@ OURS = ("@rattle//", "@@rattle//", "@rattle+//")
 class Project(quick.Packages):
     """The packages of a project, and behind them those of this repository."""
 
-    def __init__(self, toolchain, rattle, root, scratch):
+    def __init__(self, toolchain, rattle, root, scratch, box):
         super().__init__(toolchain, root, scratch)
-        self.ours = rattle
+        self.ours, self.project, self.box = rattle, root, box
+
+    def boxed(self, command):
+        if not self.box:
+            return command
+        seen = [f"--volume={it}:{it}:ro" for it in dict.fromkeys([self.toolchain, self.ours, self.project])]
+        limits = ["timeout", "--kill-after=5", str(quick.STEP_SECONDS)]
+        return [*BOX, "--memory", "8g", *seen, f"--volume={self.scratch}:{self.scratch}", "-w", str(self.project),
+                self.box, *limits, *command]
 
     def package(self, name):
         with self.lock:
@@ -78,6 +92,18 @@ class Package(quick.Package):
         return str(self.all.ours / root) if self.folder.is_relative_to(self.all.ours) else root
 
 
+def leaving_links(root):
+    """The symbolic links of a project that lead out of it, or back to a folder that they are in."""
+    found = []
+    for home, folders, files in os.walk(root):
+        for it in (pathlib.Path(home, name) for name in folders + files):
+            if it.is_symlink():
+                end = pathlib.Path(os.path.realpath(it))
+                if not end.is_relative_to(root) or it.parent.is_relative_to(end):
+                    found.append(it.relative_to(root).as_posix())
+    return sorted(found)
+
+
 def outcome(work, good, refused):
     """The state and the message of what `work` does."""
     try:
@@ -106,7 +132,7 @@ def run_tests(packages, package, program, folder, box):
     files = [str(seen / it) for it in ("run.sh", "plain", "io", "list")]
     command = ["timeout", str(SUITE_SECONDS), "bash", *files, str(TEST_SECONDS)]
     if box:
-        command = [*BOX, "-v", f"{folder}:/w", box, *command]
+        command = [*BOX, "--memory", "1500m", "-v", f"{folder}:/w", "-w", "/w", box, *command]
     ran = subprocess.run(command, cwd=folder, capture_output=True, timeout=SUITE_SECONDS + 100)
     said = ran.stdout.decode(errors="replace").splitlines()
     wrong = [it for it in said if it.startswith("FAILED")]
@@ -149,7 +175,9 @@ def main():
     parser.add_argument("scratch", type=pathlib.Path)
     parser.add_argument("folders", type=pathlib.Path, nargs="+")
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--box", metavar="IMAGE")
+    where = parser.add_mutually_exclusive_group(required=True)
+    where.add_argument("--box", metavar="IMAGE")
+    where.add_argument("--trusted", action="store_true")
     parser.add_argument("--results", type=pathlib.Path)
     parser.add_argument("--update", action="store_true")
     options = parser.parse_args()
@@ -167,7 +195,12 @@ def main():
             scratch = options.scratch.resolve() / root.name
             shutil.rmtree(scratch, ignore_errors=True)
             scratch.mkdir(parents=True)
-            packages = Project(toolchain, rattle, root, scratch)
+            links = leaving_links(root)
+            if links:
+                lines.append([root.name, "", "-", "refused", "links that leave the project: " + ", ".join(links[:5])])
+                print(f"refused: {root.name}: {lines[-1][4]}", flush=True)
+                continue
+            packages = Project(toolchain, rattle, root, scratch, options.box)
             for build in sorted(root.rglob("BUILD.bazel")):
                 name = build.parent.relative_to(root).as_posix().removeprefix(".")
                 waiting.append(pool.submit(one_package, packages, root.name, name, scratch, options.box))

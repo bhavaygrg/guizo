@@ -18,11 +18,15 @@ import concurrent.futures
 import glob as globs
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_files import Anything, Reader, Refused  # noqa: E402
 
 PANICKED, OVERFLOWED = 132, 133
 STEP_SECONDS, TEST_SECONDS = 600, 120
@@ -41,26 +45,15 @@ Crate = collections.namedtuple("Crate", "package name root deps options")
 Test = collections.namedtuple("Test", "label run")
 
 
-class Anything:
-    """What a rule that this doesn't know returns."""
-
-    def __call__(self, *_, **__):
-        return self
-
-    def __getattr__(self, _):
-        return self
-
-    def __add__(self, other):
-        return other
-
-    __radd__ = __add__
-
-    def __iter__(self):
-        return iter(())
+def inside_path(path):
+    """The path, if it can't leave the folder that it starts from: what is written here is named by such paths."""
+    if pathlib.PurePosixPath(path).is_absolute() or ".." in pathlib.PurePosixPath(path).parts:
+        raise Refused(f"the path {path!r} may leave its folder")
+    return path
 
 
 class Package:
-    """One BUILD.bazel, read as Python, which its language is nearly a part of."""
+    """One BUILD.bazel, which is read and never run: build_files.py says how."""
 
     def __init__(self, all_packages, name):
         self.all, self.name, self.folder = all_packages, name, all_packages.rattle / name
@@ -83,17 +76,9 @@ class Package:
             "OVERFLOWED": OVERFLOWED,
         }
         self.rules = rules
-        self.names = collections.defaultdict(Anything, rules)
-        self.names["__builtins__"] = {
-            key: getattr(__import__("builtins"), key)
-            for key in "all any bool dict enumerate int len list max min print range reversed sorted str tuple type zip True False None".split()
-        }
-        text = (self.folder / "BUILD.bazel").read_text(encoding="utf-8")
-        self.run_text(text)
-
-    def run_text(self, text):
-        code = compile(text, str(self.folder / "BUILD.bazel"), "exec")
-        exec(code, self.names)  # The file is this repository's own.
+        self.names = dict(rules)
+        file = self.folder / "BUILD.bazel"
+        Reader(self.names).read(file.read_text(encoding="utf-8"), str(file))
 
     def load(self, file, *names, **renamed):
         for new, old in [(it, it) for it in names] + list(renamed.items()):
@@ -111,6 +96,9 @@ class Package:
         return declare
 
     def glob(self, include, exclude=(), **_):
+        for pattern in [*include, *exclude]:
+            inside_path(pattern)
+
         def find(patterns):
             return {
                 pathlib.Path(it).as_posix()
@@ -127,6 +115,7 @@ class Package:
     def root(self, stem, options):
         given = options.get("root")
         if given:
+            inside_path(given.lstrip("/"))
             package, _, file = given.removeprefix("//").rpartition(":")
             return f"{package}/{file}" if given.startswith("//") else self.inside(given.removeprefix(":"))
         found = [f"{stem}{end}" for end in (".rt", ".rs") if (self.folder / f"{stem}{end}").exists()]
@@ -144,6 +133,8 @@ class Package:
         return package, name or package.rpartition("/")[2]
 
     def declare(self, name, stem, deps, options, test_deps=()):
+        if not re.fullmatch(r"\w[\w.+-]*", name):
+            raise Refused(f"{name!r} is no name of a crate")
         root = self.root(stem, options)
         self.crates[name] = Crate(self.name, name, root, list(deps), options)
         with_tests = options | {"keeps_tests": True}
@@ -224,6 +215,7 @@ class Packages:
     def package(self, name):
         with self.lock:
             if name not in self.packages:
+                inside_path(name)
                 if not (self.rattle / name / "BUILD.bazel").exists():
                     raise Skip(f"there is no package {name}")
                 self.packages[name] = Package(self, name)
@@ -281,10 +273,15 @@ class Packages:
             words += ["--env", f"{name}/{key}={value}"]
         return words + (["--tests"] if options.get("keeps_tests") else [])
 
+    def boxed(self, command):
+        """The command that compiles. projects.py puts it in a container."""
+        return command
+
     def step(self, step, crate, output, words):
         output.parent.mkdir(parents=True, exist_ok=True)
         command = [self.compiler, step, *self.words(crate), "--threads", "1", "--output", output, *words]
-        done = subprocess.run([str(it) for it in command], cwd=self.rattle, capture_output=True, timeout=STEP_SECONDS)
+        command = self.boxed([str(it) for it in command])
+        done = subprocess.run(command, cwd=self.rattle, capture_output=True, timeout=STEP_SECONDS)
         if b"so it needs an `--image`" in done.stderr:
             raise Skip("foreign code")
         if done.returncode:

@@ -62,7 +62,7 @@ class ResultsTest(Folder):
             self.assertEqual(list(scratch.iterdir()), [])
             return [[project, name, "x", "compiles", "new"]]
         self.build("in/a", "")
-        words = ["projects.py", "toolchain", "rattle", str(self.root / "scratch"), str(self.root / "in/a"), *words]
+        words = ["projects.py", "toolchain", "rattle", str(self.root / "scratch"), str(self.root / "in/a"), "--trusted", *words]
         with mock.patch.object(projects, "one_package", one_package), mock.patch.object(projects, "Project"), \
                 mock.patch.object(sys, "argv", words), contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
@@ -84,7 +84,7 @@ class ResultsTest(Folder):
 
     def test_a_project_is_never_in_the_folder_that_is_removed(self):
         self.build("in/a", "")
-        words = ["projects.py", "toolchain", "rattle", str(self.root / "in"), str(self.root / "in/a")]
+        words = ["projects.py", "toolchain", "rattle", str(self.root / "in"), str(self.root / "in/a"), "--trusted"]
         with mock.patch.object(sys, "argv", words), contextlib.redirect_stderr(io.StringIO()):
             self.assertRaises(SystemExit, projects.main)
         self.assertTrue((self.root / "in/a/BUILD.bazel").exists())

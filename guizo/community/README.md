@@ -21,8 +21,12 @@ the packages that you need, with their licence, and keep their paths.
 To run the tests of all of them, or of some, with a toolchain that you unpacked:
 
 ```sh
-python3 guizo/ci/projects.py TOOLCHAIN rattle /tmp/scratch guizo/community/coilson guizo/community/lz4
+docker pull ubuntu:24.04
+python3 guizo/ci/projects.py TOOLCHAIN rattle /tmp/scratch --box ubuntu:24.04 guizo/community/coilson guizo/community/lz4
 ```
+
+With `--box` the compiler and the tests run in a container with no network, and the `BUILD.bazel` files are parsed and
+never run. Use it for every project that you did not read yourself.
 
 ## Add one
 
