@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/request.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and `Request::new` refuses an `https://` URL.
+// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Writing a request: request line, fields and body, as bytes.
 //!
@@ -41,11 +41,7 @@ impl Request {
         if !is_token(method) || method == "CONNECT" {
             return Err(Error::BadRequest("the method is not a token, or is CONNECT"));
         }
-        let url = Url::parse(url)?;
-        if url.secure {
-            return Err(Error::BadUrl("https:// is refused: this client has no TLS, and sends nothing in the clear in its place"));
-        }
-        Ok(Request { method: method.to_string(), url, headers: Vec::new(), body: Vec::new(), expect_continue: false })
+        Ok(Request { method: method.to_string(), url: Url::parse(url)?, headers: Vec::new(), body: Vec::new(), expect_continue: false })
     }
 
     /// Adds a field, refusing one that would break the request.

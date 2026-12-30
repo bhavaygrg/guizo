@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/tests.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, the tests of what is not here left out, one changed for `https://`, three added and comments for leak-scan.
+// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
+// Modified by the Guizo project: this note was added, the tests that start `openssl` are built with Guizo too, and comments after three addresses for leak-scan.
 
 //! The properties the module docs claim: the pure parts on bytes, the
 //! whole exchange on an in-memory stream, and the client over real
@@ -770,12 +770,30 @@ fn an_answer_sent_before_the_body_was_read_still_counts() {
 }
 
 #[test]
+// On macOS and Windows the reset that the close sends drops the answer the client had not read yet.
+#[cfg_attr(target_os = "macos", ignore = "macOS drops unread data when the peer resets")]
+#[cfg_attr(windows, ignore = "Windows drops unread data when the peer resets")]
+fn an_opened_answer_is_read_when_the_write_fails() {
+    let (listener, address) = bind();
+    let peer = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.read_exact(&mut [0u8; 1]).unwrap();
+        stream.write_all(b"HTTP/1.1 413 Content Too Large\r\nContent-Length: 0\r\n\r\n").unwrap();
+        // Closes here, with most of the request unread: more than any socket buffers.
+    });
+    let request = Request::new("POST", &format!("http://{address}/")).unwrap().body(&vec![b'x'; 64 << 20]);
+    let opened = open(&request, &options()).unwrap();
+    assert_eq!(opened.head.status, 413);
+    peer.join().unwrap();
+}
+
+#[test]
 fn refusals_timeouts_and_a_trickling_peer_are_told_apart() {
     // Nobody listens at port 1, and the system hands it to no other test. (A URL cannot have port 0.)
     let nobody = "http://127.0.0.1:1/";
     assert!(matches!(send(&get(nobody), &options()), Err(Error::Connect(_))));
-    // `Url` reads an https URL, and no request is made for one.
-    assert!(matches!(Request::new("GET", "https://h/"), Err(Error::BadUrl(_))));
+    // An https URL is read; whether it may be used depends on `Options.tls` (see `tests/tls.rs`).
+    assert!(Request::new("GET", "https://h/").is_ok());
     assert!(matches!(Request::new("GET", "http://u@h/"), Err(Error::BadUrl(_))));
     assert!(matches!(get("http://h/").header("Host", "x"), Err(Error::BadRequest(_))));
 
@@ -893,34 +911,15 @@ fn looking_up_a_host_has_the_deadline_too() {
     let refused = resolve(Instant::now() + Duration::from_secs(30), || Err(std::io::ErrorKind::NotFound.into()));
     assert_eq!(refused, Err(Error::Connect(std::io::ErrorKind::NotFound)));
 }
-// The Guizo project added these three.
-
-#[test]
-fn a_request_for_an_https_url_cannot_be_made() {
-    for text in ["https://127.0.0.1/", "HTTPS://localhost:80/x", "hTtPs://[::1]:8080/"] {
-        let error = Request::new("GET", text).unwrap_err();
-        assert!(matches!(error, Error::BadUrl(why) if why.contains("no TLS")), "{text}: {error:?}");
-    }
-}
-
-#[test]
-fn a_redirect_to_https_is_given_to_the_caller_and_cannot_be_followed() {
-    let script = b"HTTP/1.1 301 Moved\r\nLocation: https://h/\r\nContent-Length: 0\r\n\r\n";
-    let (address, thread) = peer(script.to_vec(), usize::MAX);
-    let answer = send(&get(&format!("http://{address}/")), &options()).unwrap();
-    thread.join().unwrap();
-    assert_eq!(answer.status, 301);
-    let to = answer.header("location").unwrap();
-    assert!(matches!(Request::new("GET", to), Err(Error::BadUrl(_))));
-}
-
-#[test]
-fn a_bare_line_break_in_a_field_of_an_answer_is_refused() {
-    for field in ["X: a\rSet-Cookie: b", "X: a\nSet-Cookie: b", "X\r: a", "X: a\r"] {
-        let wire = format!("HTTP/1.1 200 OK\r\n{field}\r\nContent-Length: 0\r\n\r\n");
-        let answer = read("GET", wire.as_bytes(), &options());
-        assert!(matches!(answer, Err(Error::Malformed(_))), "{field:?}");
-    }
-}
-
+mod secure;
+// The live tests start `openssl`. Their server listens on a Unix socket.
+#[cfg(unix)]
+mod tls;
+#[cfg(unix)]
+mod client_auth;
 mod expect100;
+mod cookie;
+mod public_suffix;
+mod websocket;
+mod pool;
+mod pooled_tls;

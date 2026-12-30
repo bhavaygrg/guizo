@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/redis/src/error.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and the error of TLS left out.
+// b7c5523198dd64b5ce3c4af05b75945800cb9eba, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! The errors of the client, and what each one means for the connection.
 
@@ -17,11 +17,17 @@ pub enum Error {
     Timeout,
     /// The connection failed after it was made (including: the server closed it).
     Io(io::ErrorKind),
+    /// The secure channel failed: the certificate was refused (the name, the
+    /// chain, the time, the signature), the server answered with something
+    /// that is not TLS or asked for a client certificate, it sent an alert, or
+    /// it was gone before the handshake was done.
+    Tls(tls::stream::Error),
     /// The server sent something that is not the protocol. The connection is
     /// unusable afterwards.
     Protocol(&'static str),
     /// A reply is over a limit (depth, element count, bulk size, line
-    /// length, reply size). The connection is unusable afterwards.
+    /// length, reply size), or a message does not fit in the queue of a
+    /// `Subscriber`. The connection is unusable afterwards.
     TooLarge(&'static str),
     /// The server replied with an error (`-ERR ...` or a RESP3 blob error).
     /// The connection stays usable: the error reply is a whole reply, and the
@@ -51,6 +57,7 @@ impl fmt::Display for Error {
             Error::Connect(k) => write!(f, "cannot connect: {k}"),
             Error::Timeout => f.write_str("timed out"),
             Error::Io(k) => write!(f, "connection failed: {k}"),
+            Error::Tls(e) => e.fmt(f),
             Error::Protocol(w) => write!(f, "protocol error: {w}"),
             Error::TooLarge(w) => write!(f, "too large: {w}"),
             Error::Server(m) => write!(f, "server error: {m}"),

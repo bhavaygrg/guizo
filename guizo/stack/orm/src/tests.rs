@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/tests.rs, commit
 // 36cabc6416eb132fd070071e7f00646da05bde2b, under Apache-2.0.
-// Modified by the Guizo project: this note was added, the tests of the adapter for `postgres` left out, and the one that catches a panic left to `rustc`.
+// Modified by the Guizo project: this note was added, and the test that catches a panic left to `rustc`.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -11,6 +11,7 @@
 
 mod compile;
 mod parser;
+mod server;
 mod suite;
 
 use crate::statement::{self, RESERVED, can_ask, Cell, Dialect, Names, Places, Statement, Type, Value};

@@ -129,6 +129,66 @@ for kind in guizo rust; do
   diff "$work/serve.wanted" "$out/serve.$kind.out" >&2 || fail "serve_folder, $kind: a client got something else"
 done
 
+# The one that asks for a page: from a server whose certificate is for `localhost`, under a root made here.
+"$stack/build.sh" "$stack/examples/get_page.rs" "$work/get.guizo" client tls
+externs=()
+wanted=" compress http http2 runtime server crypto tls x509 ws client "
+while IFS=: read -r folder name uses _; do
+  [[ $wanted == *" $name "* ]] || continue
+  used=()
+  for one in ${uses//,/ }; do used+=(--extern "$one=$work/lib$one.rlib"); done
+  rustc --edition 2024 -L "$work" ${used[@]+"${used[@]}"} --crate-type rlib --crate-name "$name" "$stack/$folder/src/lib.rs" -o "$work/lib$name.rlib"
+  externs+=(--extern "$name=$work/lib$name.rlib")
+done < <(grep -v '^#' "$stack/crates.txt")
+rustc --edition 2024 -L "$work" "${externs[@]}" "$stack/examples/get_page.rs" -o "$work/get.rust"
+new_key=(-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes)
+for name in root other; do
+  openssl req -x509 "${new_key[@]}" -days 2 -subj "/CN=Test $name" -keyout "$work/$name.key" -out "$work/$name.pem" 2> /dev/null
+done
+openssl req "${new_key[@]}" -subj /CN=server -keyout "$work/leaf.key" -out "$work/leaf.csr" 2> /dev/null
+printf 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n' > "$work/leaf.ext"
+openssl x509 -req -in "$work/leaf.csr" -CA "$work/root.pem" -CAkey "$work/root.key" -CAcreateserial -days 2 \
+  -extfile "$work/leaf.ext" -out "$work/leaf.pem" 2> /dev/null
+cat > "$work/tls.py" << 'END'
+import functools
+import http.server
+import ssl
+import sys
+
+leaf, key, folder = sys.argv[1:]
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.minimum_version = ssl.TLSVersion.TLSv1_3
+context.load_cert_chain(leaf, key)
+server.socket = context.wrap_socket(server.socket, server_side=True)
+print(server.server_address[1], flush=True)
+server.serve_forever()
+END
+python3 "$work/tls.py" "$work/leaf.pem" "$work/leaf.key" "$work/site" > "$out/tls.port" 2> "$out/tls.err" &
+server=$!
+for _ in $(seq 100); do
+  [ ! -s "$out/tls.port" ] || break
+  sleep 0.1
+done
+port=$(cat "$out/tls.port")
+# gets NAME STATUS URL ROOTS WANTED: both programs must end with the status, and print the wanted text.
+gets() {
+  local name=$1 kind status
+  for kind in guizo rust; do
+    status=0
+    "$work/get.$kind" "$3" "$4" > "$out/$name.$kind.out" 2>&1 || status=$?
+    [ "$status" = "$2" ] || fail "$name, $kind: it ended with $status, and not with $2"
+    grep -qF -- "$5" "$out/$name.$kind.out" || fail "$name, $kind: it does not say: $5"
+  done
+}
+gets page 0 "https://localhost:$port/hello.txt" "$work/root.pem" 'Hello from a folder'
+gets no-page 1 "https://localhost:$port/nothing" "$work/root.pem" 'the status is 404'
+gets other-root 1 "https://localhost:$port/hello.txt" "$work/other.pem" 'get_page: '
+gets other-name 1 "https://127.0.0.1:$port/hello.txt" "$work/root.pem" 'get_page: '
+kill "$server" 2> /dev/null || fail "the server of the pages ended by itself"
+wait "$server" 2> /dev/null || true
+
 # ---- the script that judges the crates ------------------------------------------------------------------
 mkdir -p "$work"/crates/{good,bad,broken}/src
 cat > "$work/crates/good/src/lib.rs" << 'END'

@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/backend.rs, commit
 // 36cabc6416eb132fd070071e7f00646da05bde2b, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and the adapter for `postgres` left out, which is not here.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -14,6 +14,7 @@
 //! describe is the adapter's to answer (`Backend::ask`).
 
 mod db;
+mod postgres;
 
 use std::fmt;
 
@@ -24,7 +25,8 @@ use crate::statement::{self, Dialect, Statement, Type, Value};
 pub enum Error {
     /// The statement can't be asked, so nothing was sent: `statement::can_ask` says no.
     Refused,
-    /// The error of the database's own client, as it came. `db` gives a text and no type.
+    /// The error of the database's own client, as it came. To act on one, ask for its type:
+    /// `error.downcast_ref::<postgres::Error>()`. `db` gives a text and no type.
     Database(Box<dyn std::error::Error + Send + Sync>),
     /// A row does not fit the struct: the table in the database is another than the one declared.
     Row(String),

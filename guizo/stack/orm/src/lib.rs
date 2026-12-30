@@ -2,13 +2,13 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/lib.rs, commit
 // 36cabc6416eb132fd070071e7f00646da05bde2b, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and what it says of `postgres`, which is not here.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
 
 //! `orm`: describe a table as a struct, and read and write its rows with typed
-//! queries instead of SQL strings. It works with `db`, and
+//! queries instead of SQL strings. It works with `db` and `postgres`, and
 //! another crate can add a database. Part of issue #69; the design is RFC 1542.
 //!
 //! ```text
@@ -23,7 +23,7 @@
 //!
 //! Owns: a statement as data and its SQL (`statement`), the `table!` macro and
 //! typed columns (`table`), queries (`query`), and `Backend`, what a database
-//! has to do, with an adapter for `db` (`backend`). Never
+//! has to do, with one adapter each for `db` and `postgres` (`backend`). Never
 //! absorbs: a database, a network protocol, or changes of a schema that is in
 //! use (`migrate` keeps those).
 //!

@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 116 work, 18 work in part, and 17 are not there yet.
+This page has 151 things that you may look for in a language. 116 work, 20 work in part, and 15 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -128,11 +128,11 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **TCP**: works<br>**Shown by:** [`runtime::tests::net::many_streams_progress_at_once_on_one_thread`](../../rattle/library/third_party/rust/std/src/net/tcp.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>A test of [the async runtime](../stack/runtime/README.md) uses it, on one machine. No run of ours has asked for the tests of Rattle, which need a network of their own.
 - **UDP**: works<br>**Shown by:** [`runtime::tests::udp::datagrams_keep_their_ends_and_name_their_sender`](../../rattle/library/third_party/rust/std/src/net/udp.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The same as for TCP.
 - **Looking up the name of a host**: partly<br>**Shown by:** [README.md](../../rattle/library/std/README.md)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The DNS loopback workflow builds the resolver fixture with the published Linux toolchain. A passing public run still needs to be recorded.
+- **TLS and QUIC**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/tls/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>TLS 1.3 only, and of QUIC only the handshake. Experimental, and without a review. Tested, not proved, and with no hosted run yet.
 - **HTTP/1.1**: partly<br>**Shown by:** [`http::tests::routes_match_whole_segments_first_route_wins`](../../guizo/stack/http/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It reads requests, writes responses and finds the function for a path. It opens no socket. Tested, not proved.
 - **HTTP/2**: partly<br>**Shown by:** [`http2::tests::a_get_request_gets_its_response_over_one_connection`](../../guizo/stack/http2/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>The server's side of a connection, from bytes to bytes. It opens no socket. Tested, not proved.
 - **Serving a folder of files**: partly<br>**Shown by:** [`files::tests::files_are_served_over_a_real_socket_with_etag_range_and_conditions`](../../guizo/stack/files/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It answers a request that was read, with parts of a file and with an answer that says that nothing changed. The web server sends it. Tested, not proved.
 - **WebSocket**: partly<br>**Shown by:** [`ws::tests::handshake::a_client_opening_is_accepted_by_the_server_and_its_answer_by_the_client`](../../guizo/stack/ws/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Both sides of a connection, over any stream that reads and writes. It opens no socket. Tested, not proved.
-- **TLS and QUIC**: not yet<br>**Shown by:** [issue 22](https://github.com/guizo-lang/guizo/issues/22)
 
 ## C and Rust
 
@@ -198,12 +198,12 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **Pictures in PNG, read, written and made smaller**: works<br>**Shown by:** [`image::png::tests::every_colour_type_depth_and_interlacing_reads_as_other_decoders_read_it`](../../guizo/stack/image/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>JPEG is not read. Tested, not proved.
 - **JSON Pointer and JSON Patch**: works<br>**Shown by:** [`json::patch::tests::a1_adding_an_object_member`](../../guizo/stack/json/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Tested, not proved.
 - **A small SQL database in one file**: works<br>**Shown by:** [`db::stress_tests::index_is_rebuilt_after_commit_and_reopen`](../../guizo/stack/db/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Tested, not proved.
+- **Encryption**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/crypto/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Experimental, and without a review: not for a secret that matters. Tested, not proved, and with no hosted run yet.
 - **A web server**: partly<br>**Shown by:** [`server::tests::h2::a_get_gets_its_response_over_http2`](../../guizo/stack/server/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 and HTTP/2, without TLS. A function that panics ends the whole program. Tested, not proved.
-- **An HTTP client**: partly<br>**Shown by:** [`client::tests::the_client_talks_to_the_stack_server`](../../guizo/stack/client/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 only. There is no TLS, so an address that starts with https is refused. Tested, not proved.
+- **An HTTP client**: partly<br>**Shown by:** [`client::tests::the_client_talks_to_the_stack_server`](../../guizo/stack/client/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 only, over TLS 1.3 or plain. The TLS is experimental, and without a review. Tested, not proved.
 - **Typed queries, with a table as a struct**: partly<br>**Shown by:** [`orm::tests::suite::the_embedded_database_passes_the_suite`](../../guizo/stack/orm/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It works with the database in one file, and not with PostgreSQL. Tested, not proved.
-- **A client for PostgreSQL or Redis**: partly<br>**Shown by:** [`redis::tests::pipelining_sends_all_commands_and_reads_all_replies`](../../guizo/stack/redis/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Redis only, and without TLS. There is none for PostgreSQL. Tested, not proved.
+- **A client for PostgreSQL or Redis**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/postgres/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>One for each, over TLS 1.3 or plain. The TLS is experimental, and without a review. Tested, not proved, and with no hosted run yet.
 - **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui::tests::rendered_html_parses_back_to_the_same_tree`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. Nothing of it runs in the browser or draws on a screen. Tested, not proved.
-- **Encryption**: not yet<br>**Shown by:** [issue 21](https://github.com/guizo-lang/guizo/issues/21)
 - **A web framework**: not yet<br>**Shown by:** Nothing of it is in the tree
 
 ## Systems

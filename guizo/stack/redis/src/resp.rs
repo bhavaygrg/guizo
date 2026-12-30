@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/redis/src/resp.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// b7c5523198dd64b5ce3c4af05b75945800cb9eba, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! RESP2 and RESP3 (the protocol of Redis, after `HELLO 3`): values, an
@@ -323,17 +323,16 @@ fn bulk_string(bytes: &[u8], limits: &Limits) -> Result<Parsed, Error> {
         return Err(Error::TooLarge("a bulk string from the server"));
     }
     let data_start = 1 + header_used;
-    // A `max_bulk` near `usize::MAX` on a 32-bit target must not overflow.
-    if len > usize::MAX - data_start - 2 {
-        return Err(Error::TooLarge("a bulk string from the server"));
-    }
-    if bytes.len() < data_start + len + 2 {
+    // A `max_bulk` or `max_line` near `usize::MAX` must not overflow or underflow.
+    let end = data_start.checked_add(len).and_then(|v| v.checked_add(2))
+        .ok_or(Error::TooLarge("a bulk string from the server"))?;
+    if bytes.len() < end {
         return Ok(Parsed::NeedMore);
     }
-    if &bytes[data_start + len..data_start + len + 2] != b"\r\n" {
+    if &bytes[data_start + len..end] != b"\r\n" {
         return Err(Error::Protocol("a bulk string is not followed by \\r\\n"));
     }
-    Ok(Parsed::Done(Value::BulkString(Some(bytes[data_start..data_start + len].to_vec())), data_start + len + 2))
+    Ok(Parsed::Done(Value::BulkString(Some(bytes[data_start..data_start + len].to_vec())), end))
 }
 
 /// Reads the count of an aggregate header and checks it against the element

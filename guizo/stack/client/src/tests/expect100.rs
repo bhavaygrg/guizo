@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/tests/expect100.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! `Expect: 100-continue` (RFC 9110 section 10.1.1) in `send`, against a

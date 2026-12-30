@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/tests/suite.rs, commit
 // 36cabc6416eb132fd070071e7f00646da05bde2b, under Apache-2.0.
-// Modified by the Guizo project: this note was added, what asks a server of PostgreSQL left out, and the two tests that catch a panic or start themselves again left to `rustc`.
+// Modified by the Guizo project: this note was added, and the two tests that catch a panic or start themselves again left to `rustc`.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -132,6 +132,12 @@ impl Idle for db::store::Database {
     }
 }
 
+impl Idle for postgres::Connection {
+    fn is_idle(&self) -> bool {
+        self.tx_status() == postgres::TxStatus::Idle
+    }
+}
+
 fn unfinished<B: Backend + Idle>(db: &mut B) {
     one_note(db);
     let spoil = |db: &mut B| {
@@ -258,6 +264,49 @@ fn the_embedded_database_passes_the_suite() {
     std::fs::remove_file(&path).unwrap();
 }
 
+/// A connection to the scratch database that `ORM_POSTGRES` names as `host:port:user:password:database`, if it is set.
+/// Each test drops its own schema, so that two can run at once.
+fn server(schema: &str) -> Option<postgres::Connection> {
+    use postgres::{Config, Connection, Options};
+    let spec = std::env::var("ORM_POSTGRES").ok()?;
+    let parts: Vec<&str> = spec.split(':').collect();
+    let [host, port, user, password, database] = parts[..] else { panic!("ORM_POSTGRES is host:port:user:password:database") };
+    let config = Config::new(host, port.parse().unwrap(), user).password(password).database(database);
+    let mut db = Connection::connect(&config, &Options::default()).unwrap();
+    db.execute(&format!("CREATE SCHEMA IF NOT EXISTS {schema}"), &[]).unwrap();
+    db.execute(&format!("SET search_path TO {schema}"), &[]).unwrap();
+    Some(db)
+}
+
+#[test]
+fn a_postgres_server_passes_the_suite() {
+    let Some(mut db) = server("orm_suite") else { return };
+    db.execute("DROP TABLE IF EXISTS notes", &[]).unwrap();
+    suite(&mut db);
+    db.execute("DROP SCHEMA orm_suite CASCADE", &[]).unwrap();
+}
+
+#[test]
+fn an_unfinished_transaction_on_a_postgres_server_is_rolled_back() {
+    let Some(mut db) = server("orm_unfinished") else { return };
+    unfinished(&mut db);
+    // The connection is lost in the middle: it refuses every later statement, and the server keeps nothing.
+    one_note(&mut db);
+    let mut other = server("orm_unfinished").unwrap();
+    let pid = i64::from(db.backend_pid().unwrap());
+    let lost = transaction(&mut db, |db| {
+        delete_all(notes::table).execute(db)?;
+        other.query("SELECT pg_terminate_backend($1::int)", &[&pid]).unwrap();
+        notes::table.count(db)
+    });
+    assert!(matches!(lost, Err(Error::Database(_))), "{lost:?}");
+    assert!(!db.is_usable());
+    assert!(notes::table.count(&mut db).is_err());
+    assert!(transaction(&mut db, |_| Ok(())).is_err());
+    is_as_before(&mut other);
+    other.execute("DROP SCHEMA orm_unfinished CASCADE", &[]).unwrap();
+}
+
 /// A panic ends a program built with Rattle at once, with nothing rolled back by it. This is such an end.
 #[cfg(panic = "unwind")]
 #[test]
@@ -265,15 +314,23 @@ fn a_program_that_dies_in_a_transaction_keeps_nothing() {
     const FILE: &str = "ORM_TEST_DIES_WITH";
     if let Some(path) = std::env::var_os(FILE) {
         let mut db = db::store::Database::open(path.as_ref()).unwrap();
-        let _ = transaction(&mut db, |db| -> Result<(), Error> {
+        let _ = transaction(&mut db, |db| {
             delete_all(notes::table).execute(db)?;
-            std::process::abort()
+            let Some(mut server) = server("orm_dies") else { std::process::abort() };
+            transaction(&mut server, |server| -> Result<(), Error> {
+                delete_all(notes::table).execute(server)?;
+                std::process::abort()
+            })
         });
         return;
     }
     let path = std::env::temp_dir().join(format!("orm-dies-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
     one_note(&mut db::store::Database::open(&path).unwrap());
+    let mut server = server("orm_dies");
+    if let Some(server) = &mut server {
+        one_note(server);
+    }
     let ended = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "tests::suite::a_program_that_dies_in_a_transaction_keeps_nothing"])
         .env(FILE, &path)
@@ -282,4 +339,8 @@ fn a_program_that_dies_in_a_transaction_keeps_nothing() {
     assert_eq!(ended.status.code(), None, "it ended by itself: {}", String::from_utf8_lossy(&ended.stdout));
     is_as_before(&mut db::store::Database::open(&path).unwrap());
     std::fs::remove_file(&path).unwrap();
+    if let Some(server) = &mut server {
+        is_as_before(server);
+        server.execute("DROP SCHEMA orm_dies CASCADE", &[]).unwrap();
+    }
 }

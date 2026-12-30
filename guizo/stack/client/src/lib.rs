@@ -1,46 +1,81 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/lib.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and TLS, WebSocket, the pool of connections and the cookies left out.
+// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
-//! `client`: an HTTP/1.1 client over a plain `TcpStream`.
-//!
-//! There is no TLS here. `Request::new` refuses an `https://` URL, so what was
-//! meant to be encrypted is never sent in the clear. `http://` is plain: anybody
-//! on the way can read and change what goes and what comes back. Use it for
-//! services on this machine or on a private network.
+//! `client`: an HTTP/1.1 client for the Rattle back end. See issue #280.
 //!
 //! Owns: `send`, which connects, writes one request and reads the answer,
 //! and `open`, which gives the head and leaves the body to be read as it
-//! arrives (a stream of events). Each uses one connection for one request,
-//! with `Connection: close`. Redirects are not followed: where a 3xx answer
-//! leads is for the caller to judge, and a client that follows blindly can be
-//! sent to a place the caller never named.
+//! arrives (a stream of events).
+//! `websocket::connect` opens a WebSocket over the same connecting code.
+//! `pool::Pool` keeps idle connections and sends over them, reusing a
+//! connection only when the answer was read whole, is HTTP/1.1, neither
+//! side said `close`, no byte came after the end of the answer, and the
+//! body did not end at the connection close (a write that failed, or a
+//! request that carried a body with an error answer, is never pooled), and
+//! retrying once on a fresh connection when a reused one dies before any
+//! byte of the answer. `send` takes `&self`, so several threads can share
+//! one pool; an idle connection is peeked before reuse: a byte already
+//! waiting or an end of file means it is dropped and a fresh one is taken.
+//! `http://` is plain: use it for services on a private network, never across
+//! the internet. `https://` and `wss://` are TLS 1.3 (#271) and need
+//! `Options.tls`, the roots to trust: without them the URL is refused, never
+//! sent in the clear and never sent unchecked. The certificate is checked
+//! (chain to one of those roots, the URL's host as the name, the system clock
+//! read once for each handshake) before a byte of the request leaves; see
+//! `tls::stream` for what the stream keeps (an end of the connection without
+//! `close_notify` is an error, so a cut-off answer is never taken for a whole
+//! one). `send` and `open` use one request for each connection, always with
+//! `Connection: close`; the pool leaves the connection open. Redirects are not followed:
+//! where a 3xx answer leads is for the caller to judge, and a client that
+//! follows blindly can be sent to a place the caller never named.
 //!
 //! `send` sends a request that opts into `Expect: 100-continue` (RFC 9110
 //! section 10.1.1, `Request::expect_continue`) in two parts: the head first,
 //! then a wait for `100 Continue` with a short deadline (`CONTINUE_WAIT`,
 //! never past the overall `Options.timeout`), then the body. A final status
-//! instead of `100` is returned without the body being sent.
+//! instead of `100` (a `401` or `417` say) is returned without the body
+//! being sent; other interim `1xx` answers are skipped; if no answer arrives
+//! in time the body is sent anyway. `open` writes the head and the body
+//! together: the field is written, but no wait for `100` happens there.
+//! `pool::Pool::send` does the same wait on a pooled connection, and keeps
+//! the connection only when the body was sent and the answer ended it
+//! cleanly: after a final status that came instead of `100` the body was
+//! never sent, so the server may still wait for it, and the connection is
+//! dropped.
 //!
-//! What it decides is in modules without IO: `url` reads a URL, `request`
-//! writes the request bytes, `response` reads the head and finds the end of
-//! the body; chunks are decoded by `http::chunked`.
+//! Everything it decides is in the pure modules: `url` reads a URL,
+//! `request` writes the request bytes, `response` reads the head and finds the
+//! end of the body; chunks are decoded by `http::chunked`. `cookie` keeps a
+//! jar of `Set-Cookie` answers and sends `Cookie` on later requests, off
+//! unless the caller creates one; `public_suffix` reads the public suffix
+//! list, with which the jar refuses a cookie for all of `co.uk`. What stays
+//! here is trusted I/O.
 //!
-//! What it keeps, tested in `tests.rs`: the answer is the same whether bytes
-//! arrive all at once or one at a time; a body that ends early is an error,
-//! never a short answer; the head and the fields have a limit; the error tells
-//! a bad URL, a bad request, no connection, a timeout, a malformed answer and
-//! an answer that is too large apart. For `send`, the body has a limit too, and
-//! one deadline covers the whole exchange: looking up the host, connecting,
-//! writing and reading. `open` is for an answer of any length: the deadline
-//! covers it up to the head, then each read of the body waits at most that
-//! long, and `max_body` refuses only a `Content-Length` above it.
+//! The properties it keeps, tested in `tests.rs`: the answer is the same
+//! whether bytes arrive all at once or one at a time; a body that ends early
+//! is an error, never a short answer; head, fields and body each have a
+//! limit; one deadline covers the whole exchange, so a server that sends a
+//! byte now and then cannot hold the caller; the error tells a bad URL, a
+//! bad request, no connection, a timeout, a malformed answer and an answer
+//! that is too large apart. The deadline holds in each part of the exchange:
+//! looking up the host, connecting, and a write of any size to a peer that
+//! reads slowly (the timeout of a socket counts each wait, not the whole
+//! call, so each write is given at most `WRITE_SLICE` bytes).
+//!
+//! Like `ui`, these files are Rattle's Rust dialect (`.rs`), so Rattle builds
+//! them; contracts come when a file is renamed to `.rt`.
 
+pub mod cookie;
+pub mod pool;
+pub mod public_suffix;
+mod punycode;
 pub mod request;
 pub mod response;
 pub mod url;
+pub mod websocket;
 
 use request::Request;
 use url::Url;
@@ -49,7 +84,13 @@ use response::{chunk_error, chunk_limits, framing, parse_head, Framing, Head, Pa
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{channel, RecvTimeoutError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tls::client::{ClientConfig, ServerName};
+use tls::stream::TlsStream;
+use x509::trust::RootVerifier;
+
+pub use x509::trust::Roots;
 
 /// How many 1xx answers are skipped before the final one.
 pub const MAX_INTERIM: usize = 8;
@@ -70,11 +111,15 @@ pub struct Options {
     pub max_headers: usize,
     /// The largest body, after any chunked coding is removed.
     pub max_body: usize,
+    /// The certificates to trust for `https://` and `wss://`: the chain of the server has to end in one of
+    /// them, and be for the host of the URL. `None` (the default): those URLs are refused with `BadUrl`. There
+    /// is no way to ask for no check. An `http://` URL ignores this.
+    pub tls: Option<Arc<Roots>>,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { timeout: Duration::from_secs(30), max_head: 16 * 1024, max_headers: 100, max_body: 10 * 1024 * 1024 }
+        Options { timeout: Duration::from_secs(30), max_head: 16 * 1024, max_headers: 100, max_body: 10 * 1024 * 1024, tls: None }
     }
 }
 
@@ -109,6 +154,9 @@ pub enum Error {
     Malformed(&'static str),
     /// The head, the fields or the body is over its limit.
     TooLarge(&'static str),
+    /// The TLS handshake or channel failed: a certificate that was refused (the text says which: not for the
+    /// name, expired, no path to a trusted root, ...), an alert, or the connection ended without `close_notify`.
+    Tls(tls::stream::Error),
 }
 
 const BODY_ENDED: &str = "the body ended early";
@@ -118,7 +166,7 @@ impl Error {
     /// Whether the connection ended before the body did: the answer was cut
     /// off, and what came of it could be read.
     pub fn is_cut_off(&self) -> bool {
-        matches!(self, Error::Malformed(BODY_ENDED | CHUNKS_ENDED))
+        matches!(self, Error::Malformed(BODY_ENDED | CHUNKS_ENDED) | Error::Tls(tls::stream::Error::Truncated))
     }
 }
 
@@ -128,6 +176,7 @@ pub fn send(request: &Request, options: &Options) -> Result<Response, Error> {
     let mut conn = dial(request.url(), options, deadline)?;
     // A server may answer, with 413 say, and close before it has read the
     // whole body. The writing fails then, but the answer is there to read.
+    // (a secure connection says goodbye with a `close_notify` when it is dropped here)
     let (written, answer, _) = converse(&mut conn, request, options, deadline, false);
     match answer {
         Ok(answered) => Ok(answered.response),
@@ -143,7 +192,7 @@ pub(crate) trait Link: Read + Write + Explain {
 
 impl Link for Conn {
     fn set_deadline(&mut self, deadline: Instant) {
-        self.deadline = deadline;
+        Conn::set_deadline(self, deadline);
     }
 }
 
@@ -193,12 +242,69 @@ pub(crate) fn converse<L: Link>(link: &mut L, request: &Request, options: &Optio
     }
 }
 
-/// One connection of this client: what an exchange reads and writes.
-type Conn = Within;
+/// One connection of this client, plain or secured: what an exchange reads and writes.
+enum Conn {
+    Plain(Within),
+    Tls(TlsStream<TcpStream>),
+}
 
-/// Connects to the host of `url` by `deadline`. `Request::new` lets no `https://` URL come this far.
-fn dial(url: &Url, _options: &Options, deadline: Instant) -> Result<Conn, Error> {
-    Ok(Within { stream: connect(url, deadline)?, deadline })
+impl Conn {
+    /// The time by which the next reads and writes have to be done.
+    fn set_deadline(&mut self, deadline: Instant) {
+        match self {
+            Conn::Plain(within) => within.deadline = deadline,
+            Conn::Tls(stream) => stream.set_deadline(Some(deadline)),
+        }
+    }
+}
+
+impl Read for Conn {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            Conn::Plain(within) => within.read(buf),
+            Conn::Tls(stream) => stream.read(buf),
+        }
+    }
+}
+
+impl Write for Conn {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Conn::Plain(within) => within.write(buf),
+            Conn::Tls(stream) => stream.write(buf),
+        }
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Conn::Plain(within) => within.flush(),
+            Conn::Tls(stream) => stream.flush(),
+        }
+    }
+}
+
+/// Connects to the host of `url` by `deadline` and, for `https`, runs the TLS handshake in the time that is
+/// left. Nothing is sent before the certificate has been checked.
+fn dial(url: &Url, options: &Options, deadline: Instant) -> Result<Conn, Error> {
+    if !url.secure {
+        return Ok(Conn::Plain(Within { stream: connect(url, deadline)?, deadline }));
+    }
+    // Before any traffic: a secure URL without roots is refused outright, so no connection is made that
+    // could not be checked.
+    let secure = secure_config(url, options)?;
+    let stream = connect(url, deadline)?;
+    TlsStream::connect(stream, secure, Some(deadline)).map(Conn::Tls).map_err(connect_failure)
+}
+
+/// What the TLS client of a secure `url` needs: the name to check and the roots to trust. No check can be left
+/// out: a `None` of `options.tls` is an error.
+fn secure_config(url: &Url, options: &Options) -> Result<Arc<ClientConfig>, Error> {
+    let roots = options.tls.clone().ok_or(Error::BadUrl("an https:// or wss:// URL needs Options.tls, the roots to trust"))?;
+    // The host of the URL is the name that the certificate has to be for, as written there.
+    let name = ServerName::parse(&url.host).map_err(|_| Error::BadUrl("the host is not a name that a certificate can be for"))?;
+    let mut config = ClientConfig::new(name, Box::new(RootVerifier::new(roots)));
+    // This client speaks HTTP/1.1 and nothing else: a server that offers both says so.
+    config.alpn = vec![b"http/1.1".to_vec()];
+    Ok(Arc::new(config))
 }
 
 /// Connects to the host of `url` by `deadline`, trying each address.
@@ -305,8 +411,13 @@ impl Body {
 pub fn open(request: &Request, options: &Options) -> Result<Opened, Error> {
     let deadline = Instant::now().checked_add(options.timeout).ok_or(Error::BadRequest("the timeout is too long"))?;
     let mut conn = dial(request.url(), options, deadline)?;
-    conn.write_all(&request.to_bytes()).map_err(|e| conn.explain(e))?;
-    let (head, _, early) = read_head(&mut conn, options, 0)?;
+    // A server may answer, with 413 say, and close before it has read the
+    // whole body. The writing fails then, but the answer is there to read.
+    let written = conn.write_all(&request.to_bytes()).map_err(|e| conn.explain(e));
+    let (head, _, early) = match read_head(&mut conn, options, 0) {
+        Ok(head) => head,
+        Err(error) => return written.and(Err(error)),
+    };
     let mut chunks = None;
     let (stream, left) = match framing(request.method(), &head, options)? {
         Framing::None => (None, Some(0)),
@@ -384,7 +495,8 @@ fn failure(e: io::Error) -> Error {
     }
 }
 
-/// Says what an `io::Error` of a connection means.
+/// Says what an `io::Error` of a connection means. A secure stream knows why it failed (a refused certificate is
+/// not "invalid data"), and an `io::Error` cannot carry that, so the stream is asked.
 trait Explain {
     fn explain(&self, e: io::Error) -> Error {
         failure(e)
@@ -392,6 +504,24 @@ trait Explain {
 }
 
 impl Explain for Within {}
+
+impl Explain for TlsStream<TcpStream> {
+    fn explain(&self, e: io::Error) -> Error {
+        match (e.kind(), self.error()) {
+            (io::ErrorKind::UnexpectedEof | io::ErrorKind::InvalidData, Some(tls)) => Error::Tls(tls),
+            _ => failure(e),
+        }
+    }
+}
+
+impl Explain for Conn {
+    fn explain(&self, e: io::Error) -> Error {
+        match self {
+            Conn::Plain(within) => within.explain(e),
+            Conn::Tls(stream) => stream.explain(e),
+        }
+    }
+}
 
 /// A reader that nothing is known about: the errors are what `failure` says.
 struct Unknown<'a, R>(&'a mut R);
@@ -403,6 +533,13 @@ impl<R: Read> Read for Unknown<'_, R> {
 }
 
 impl<R> Explain for Unknown<'_, R> {}
+
+fn connect_failure(e: tls::stream::ConnectError) -> Error {
+    match e {
+        tls::stream::ConnectError::Tls(tls) => Error::Tls(tls),
+        tls::stream::ConnectError::Io(e) => failure(e),
+    }
+}
 
 /// Reads more from `stream` onto `buf`; 0 means the other side closed.
 fn read_more(stream: &mut (impl Read + Explain), buf: &mut Vec<u8>) -> Result<usize, Error> {
@@ -444,7 +581,6 @@ fn read_head(stream: &mut (impl Read + Explain), options: &Options, mut interim:
 
 /// What a read of a final answer gives: the answer, how its body ended, its HTTP version, and whether any bytes
 /// came after its end (see `receive_framed`).
-#[allow(dead_code)] // The pool of the origin, which is not here, reads the last three.
 pub(crate) struct Answered {
     pub(crate) response: Response,
     pub(crate) framing: Framing,
