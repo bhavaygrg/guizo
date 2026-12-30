@@ -59,10 +59,14 @@ class AddressTest(unittest.TestCase):
         self.assertEqual([place.run(100), place.run("101")], [f"https://github.com/{OLD}/actions/runs/100", f"https://github.com/{NEW}/actions/runs/101"])
         self.assertEqual((place.forge, place.issues), (f"https://github.com/{NEW}", f"https://github.com/{OLD}/issues"))
 
-    def test_no_page_of_the_tree_sends_a_reader_to_the_first_repository(self) -> None:
+    def test_only_the_note_on_the_front_page_names_the_first_repository(self) -> None:
         place = address.read(ROOT)
-        if place.now != place.first:
-            self.assertEqual(address.pages(ROOT, place.first), [])
+        found = address.pages(ROOT, place.first) if place.now != place.first else []
+        for name in found:
+            with self.subTest(page=name):
+                self.assertEqual(name, ".github/README.md")
+                lines = [it for it in (ROOT / name).read_text(encoding="utf-8").splitlines() if f"{place.first})" in it]
+                self.assertEqual([it.startswith("> The project goes on here. ") for it in lines], [True])
 
 
 if __name__ == "__main__":
