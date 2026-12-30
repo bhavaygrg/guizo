@@ -30,27 +30,10 @@ fail() {
 }
 
 # ---- the examples ---------------------------------------------------------------------------------------
-"$stack/build.sh" "$stack/examples/csv_to_json.rs" "$work/guizo" csv json
+"$here/one-source.sh" "$out/one-source" "$GUIZO_HOME" || fail "one-source.sh"
 for name in csv json; do
   rustc --edition 2024 --crate-type rlib --crate-name "$name" "$stack/$name/src/lib.rs" -o "$work/lib$name.rlib"
 done
-rustc --edition 2024 --extern "csv=$work/libcsv.rlib" --extern "json=$work/libjson.rlib" "$stack/examples/csv_to_json.rs" -o "$work/rust"
-
-# says NAME STATUS INPUT WANTED: both programs must end with the status, and print the wanted text.
-says() {
-  local name=$1 kind status
-  for kind in guizo rust; do
-    status=0
-    printf '%b' "$3" | "$work/$kind" > "$out/$name.$kind.out" 2>&1 || status=$?
-    [ "$status" = "$2" ] || fail "$name, $kind: it ended with $status, and not with $2"
-    printf '%b' "$4" | cmp - "$out/$name.$kind.out" || fail "$name, $kind: it printed something else"
-  done
-}
-says records 0 'name,said\nAna,"yes, ""now"""\nJosé,\n' '{"name":"Ana","said":"yes, \\"now\\""}\n{"name":"José","said":""}\n'
-says no-last-line-break 0 'a,b\r\n1,2' '{"a":"1","b":"2"}\n'
-says open-quote 1 'a,b\n1,"2\n' 'csv_to_json: line 3: UnterminatedQuote\n'
-says one-name-twice 1 'a,a\n1,2\n' 'csv_to_json: record 1: two columns are called a\n'
-says too-few 1 'a,b\n1,2\n3\n' 'csv_to_json: record 2: 1 fields under 2 columns\n'
 
 # The one that serves a folder: what a client gets over HTTP/1.1, over HTTP/2 and in a WebSocket.
 "$stack/build.sh" "$stack/examples/serve_folder.rs" "$work/serve.guizo" files http https server ws

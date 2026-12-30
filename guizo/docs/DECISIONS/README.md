@@ -17,6 +17,7 @@ Architecture decision records. One file per decision, numbered in order, never r
 | [0011](0011-float-suffixes.md) | A decimal number with a float's suffix is read as a float. | Accepted |
 | [0012](0012-check-a-downloaded-program.md) | A program that was downloaded is checked with the scripts of rattlelang/rattle, by Rishi Jindal. | Accepted |
 | [0013](0013-sockets-of-virtual-machines.md) | A program may open a socket between a virtual machine and its host. | Accepted |
+| [0014](0014-one-source-for-other-systems.md) | A program for macOS or Windows is built by `rustc`, from the source that Guizo builds for Linux. | Accepted |
 
 ## When a record is needed
 
