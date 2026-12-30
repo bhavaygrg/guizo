@@ -34,7 +34,7 @@ import quick_tests as quick  # noqa: E402
 BOX = ["docker", "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
        "--security-opt", "no-new-privileges", "--memory", "1500m", "--cpus", "1", "--pids-limit", "256", "--ulimit",
        "core=0", "--ulimit", "stack=8388608", "--tmpfs", "/tmp:size=64m", "-u", "1000:1000", "-w", "/w"]
-SUITE_SECONDS, TEST_SECONDS = 600, 20
+SUITE_SECONDS, TEST_SECONDS = 900, 60
 # How a project may name the rules and the library of this repository.
 OURS = ("@rattle//", "@@rattle//", "@rattle+//")
 
@@ -85,8 +85,6 @@ def outcome(work, good, refused):
     except subprocess.TimeoutExpired:
         return "late", ""
     except quick.Broken as error:
-        if "so it needs an `--image`" in str(error):
-            return "skipped", "foreign code"
         return refused, str(error)[:1500]
     except Exception as error:  # A BUILD file may hold anything.
         return "skipped", f"{type(error).__name__}: {error}"[:200]

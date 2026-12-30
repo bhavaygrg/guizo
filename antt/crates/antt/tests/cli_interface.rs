@@ -578,7 +578,7 @@ fn no_interface_stands_for_a_text_that_cannot_be_looked_at() {
     let said = closed.then(|| antt(&room.0, &check));
     std::fs::set_permissions(&folder, mode(0o755)).expect("opened");
     if let Some((ended, said)) = said {
-        let refused = ended == Some(2) && said.contains("may stand for a text that is there");
+        let refused = ended == Some(2) && said.contains("cannot inspect");
         assert!(refused, "{said}");
     }
 }

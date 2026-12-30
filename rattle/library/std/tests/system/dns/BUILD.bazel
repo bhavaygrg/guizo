@@ -10,6 +10,7 @@ program_test(
     interpret = False,
     output = "localhost.txt",
     proved = False,
+    root = "localhost.rt",
     deps = ["//library/std"],
 )
 

@@ -64,8 +64,9 @@ class Package:
 
     def __init__(self, all_packages, name):
         self.all, self.name, self.folder = all_packages, name, all_packages.rattle / name
-        self.crates, self.tests, self.skipped, self.unknown = {}, [], [], set()
+        self.crates, self.tests, self.skipped, self.aliases = {}, [], [], {}
         rules = {
+            "alias": self.alias,
             "errors_test": self.errors_test,
             "glob": self.glob,
             "joined_test": lambda name, **_: self.skipped.append((name, "a foreign image")),
@@ -96,7 +97,10 @@ class Package:
 
     def load(self, file, *names, **renamed):
         for new, old in [(it, it) for it in names] + list(renamed.items()):
-            self.names[new] = self.rules.get(old) or (Anything() if old.isupper() else self.stub(old))
+            # A rule of the package itself has the name of one of ours, and does something else.
+            theirs = file.startswith(":") or file.endswith("/tests:defs.bzl") and not file.endswith("//tests:defs.bzl")
+            known = None if theirs else self.rules.get(old)
+            self.names[new] = known or (Anything() if old.isupper() else self.stub(old))
 
     def stub(self, rule):
         def declare(*_, name=None, **__):
@@ -147,6 +151,9 @@ class Package:
 
     def library(self, name, deps=(), uses_core=True, test_deps=(), **options):
         self.declare(name, "src/lib", (["//library/core"] if uses_core else []) + list(deps), options, test_deps)
+
+    def alias(self, name, actual, **_):
+        self.aliases[name] = actual
 
     def binary(self, name, deps=(), test_deps=(), **options):
         self.declare(name, "src/main", ["//library/core"] + list(deps), options, test_deps)
@@ -223,7 +230,10 @@ class Packages:
             return self.packages[name]
 
     def crate(self, package, name):
-        found = self.package(package).crates.get(name)
+        home = self.package(package)
+        if name in home.aliases:
+            return self.crate(*home.label(home.aliases[name]))
+        found = home.crates.get(name)
         if not found:
             raise Skip(f"//{package}:{name} is no crate of ours")
         if found.options.get("cc_deps") or found.options.get("rust_deps"):
@@ -275,6 +285,8 @@ class Packages:
         output.parent.mkdir(parents=True, exist_ok=True)
         command = [self.compiler, step, *self.words(crate), "--threads", "1", "--output", output, *words]
         done = subprocess.run([str(it) for it in command], cwd=self.rattle, capture_output=True, timeout=STEP_SECONDS)
+        if b"so it needs an `--image`" in done.stderr:
+            raise Skip("foreign code")
         if done.returncode:
             raise Broken(f"{step} of //{crate.package}:{crate.name} ended with {done.returncode}\n"
                          + done.stderr.decode(errors="replace")[:3000])
