@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# Copyright 2026 Caio Figueirôa
+# SPDX-License-Identifier: Apache-2.0
+"""Compiles whole projects of other people from their BUILD.bazel files, and runs their tests, with no Bazel.
+
+    projects.py TOOLCHAIN RATTLE SCRATCH FOLDER... [--jobs N] [--box IMAGE] [--results FILE]
+
+Each FOLDER is the root of a project: what `//` means in its BUILD files. `@rattle//` is RATTLE, the `rattle` folder of
+this repository. The steps are those of quick_tests.py: every build is unproved. SCRATCH may be filled.
+
+Compiling runs nothing of a project. Its tests are its own programs, and with --box they run in a container of that
+image, with no network, no rights and nothing of this machine but the test itself. Use it for code that nobody read.
+
+The results are lines of JSON, [project, package, target, state, message]. States:
+  compiles, refused    of a library or a program
+  passes, fails        of the tests of a library
+  tests refused        they don't compile or link
+  skipped, late        something is missing here, or a step took too long
+The exit status is 1 if anything was refused or failed.
+"""
+
+import argparse
+import collections
+import concurrent.futures
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import quick_tests as quick  # noqa: E402
+
+BOX = ["docker", "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
+       "--security-opt", "no-new-privileges", "--memory", "1500m", "--cpus", "1", "--pids-limit", "256", "--ulimit",
+       "core=0", "--ulimit", "stack=8388608", "--tmpfs", "/tmp:size=64m", "-u", "1000:1000", "-w", "/w"]
+SUITE_SECONDS, TEST_SECONDS = 600, 20
+# How a project may name the rules and the library of this repository.
+OURS = ("@rattle//", "@@rattle//", "@rattle+//")
+
+
+class Project(quick.Packages):
+    """The packages of a project, and behind them those of this repository."""
+
+    def __init__(self, toolchain, rattle, root, scratch):
+        super().__init__(toolchain, root, scratch)
+        self.ours = rattle
+
+    def package(self, name):
+        with self.lock:
+            if name not in self.packages:
+                own = self.rattle
+                home = next((it for it in (own, self.ours) if (it / name / "BUILD.bazel").exists()), None)
+                if home is None:
+                    raise quick.Skip(f"there is no package {name}")
+                self.rattle = home
+                try:
+                    self.packages[name] = Package(self, name)
+                finally:
+                    self.rattle = own
+            return self.packages[name]
+
+
+class Package(quick.Package):
+    def label(self, it):
+        for prefix in OURS:
+            if it.startswith(prefix):
+                it = "//" + it[len(prefix):]
+        return super().label(it)
+
+    def root(self, stem, options):
+        given = (options.get("root") or "").removeprefix("@rattle")
+        if given.startswith("//bazel/harness:"):
+            return str(self.all.ours / "bazel/harness" / given.rpartition(":")[2])
+        root = super().root(stem, options)
+        return str(self.all.ours / root) if self.folder.is_relative_to(self.all.ours) else root
+
+
+def outcome(work, good, refused):
+    """The state and the message of what `work` does."""
+    try:
+        return work() or (good, "")
+    except quick.Skip as error:
+        return "skipped", str(error)
+    except subprocess.TimeoutExpired:
+        return "late", ""
+    except quick.Broken as error:
+        if "so it needs an `--image`" in str(error):
+            return "skipped", "foreign code"
+        return refused, str(error)[:1500]
+    except Exception as error:  # A BUILD file may hold anything.
+        return "skipped", f"{type(error).__name__}: {error}"[:200]
+
+
+def run_tests(packages, package, program, folder, box):
+    harness = program.replace("_io_harness", "_harness")
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    tested = next(it for it in package.crates[harness].deps if it.endswith(".tests"))
+    crate = packages.crate(*package.label(tested))
+    packages.step("test-list", crate, folder / "list", packages.source_words(crate))
+    packages.program(package, harness, "baseline", folder / "plain")
+    packages.program(package, program, "baseline", folder / "io")
+    shutil.copy(packages.ours / "bazel/run_tests.sh", folder / "run.sh")
+    seen = pathlib.PurePosixPath("/w") if box else folder
+    files = [str(seen / it) for it in ("run.sh", "plain", "io", "list")]
+    command = ["timeout", str(SUITE_SECONDS), "bash", *files, str(TEST_SECONDS)]
+    if box:
+        command = [*BOX, "-v", f"{folder}:/w", box, *command]
+    ran = subprocess.run(command, cwd=folder, capture_output=True, timeout=SUITE_SECONDS + 100)
+    said = ran.stdout.decode(errors="replace").splitlines()
+    wrong = [it for it in said if it.startswith("FAILED")]
+    text = "\n".join(wrong[:12] + said[-1:]) or ran.stderr.decode(errors="replace")[-300:]
+    return "passes" if ran.returncode == 0 else "fails", text
+
+
+def compiles(packages, package, target, crate):
+    packages.crate(package.name, target)
+    packages.file(crate, "rtb")
+    packages.file(crate, "base.rto")
+
+
+def one_package(packages, project, name, scratch, box):
+    lines = []
+
+    def note(target, state, message):
+        lines.append([project, name, target, state, message])
+
+    try:
+        package = packages.package(name)
+    except Exception as error:  # As above.
+        note("-", "skipped", f"{type(error).__name__}: {error}"[:200])
+        return lines
+    for target, crate in list(package.crates.items()):
+        if target.endswith("_io_harness"):
+            folder = scratch / "suites" / name.replace("/", "__") / target
+            state = outcome(lambda: run_tests(packages, package, target, folder, box), "passes", "tests refused")
+            note(target.removesuffix("_io_harness"), *state)
+            shutil.rmtree(folder, ignore_errors=True)
+        elif not target.endswith(".tests") and "_harness" not in target:
+            note(target, *outcome(lambda: compiles(packages, package, target, crate), "compiles", "refused"))
+    return lines
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("toolchain", type=pathlib.Path)
+    parser.add_argument("rattle", type=pathlib.Path)
+    parser.add_argument("scratch", type=pathlib.Path)
+    parser.add_argument("folders", type=pathlib.Path, nargs="+")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--box", metavar="IMAGE")
+    parser.add_argument("--results", type=pathlib.Path)
+    options = parser.parse_args()
+    toolchain, rattle = options.toolchain.resolve(), options.rattle.resolve()
+    lines = []
+    with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
+        waiting = []
+        for folder in options.folders:
+            root = folder.resolve()
+            scratch = options.scratch.resolve() / root.name
+            scratch.mkdir(parents=True, exist_ok=True)
+            packages = Project(toolchain, rattle, root, scratch)
+            for build in sorted(root.rglob("BUILD.bazel")):
+                name = build.parent.relative_to(root).as_posix().removeprefix(".")
+                waiting.append(pool.submit(one_package, packages, root.name, name, scratch, options.box))
+        for done in concurrent.futures.as_completed(waiting):
+            for line in done.result():
+                lines.append(line)
+                if line[3] not in ("compiles", "passes"):
+                    print(f"{line[3]}: {line[0]} //{line[1]}:{line[2]}: {line[4]}", flush=True)
+    lines.sort()
+    if options.results:
+        options.results.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    counts = collections.Counter(line[3] for line in lines)
+    print(", ".join(f"{count} {state}" for state, count in sorted(counts.items())) or "nothing was found")
+    return 1 if not lines or counts["refused"] + counts["fails"] + counts["tests refused"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

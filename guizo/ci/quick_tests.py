@@ -96,7 +96,7 @@ class Package:
 
     def load(self, file, *names, **renamed):
         for new, old in [(it, it) for it in names] + list(renamed.items()):
-            self.names[new] = self.rules.get(old) or self.stub(old)
+            self.names[new] = self.rules.get(old) or (Anything() if old.isupper() else self.stub(old))
 
     def stub(self, rule):
         def declare(*_, name=None, **__):
@@ -226,7 +226,7 @@ class Packages:
         found = self.package(package).crates.get(name)
         if not found:
             raise Skip(f"//{package}:{name} is no crate of ours")
-        if found.options.get("cc_deps") is not None or found.options.get("rust_deps") is not None:
+        if found.options.get("cc_deps") or found.options.get("rust_deps"):
             raise Skip("foreign code")
         return found
 

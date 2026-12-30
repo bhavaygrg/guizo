@@ -1,19 +1,9 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: the two functions that measure are the test's own.
 
 //! A function's name takes no space in a constant either, unless a pointer is expected there.
 
-use std::mem::{align_of, size_of};
-
-// Those of the library aren't `const`, since they also take a slice.
-const fn size_of_val<T>(_: &T) -> usize {
-    size_of::<T>()
-}
-
-const fn align_of_val<T>(_: &T) -> usize {
-    align_of::<T>()
-}
+use std::mem::{align_of_val, size_of_val};
 
 fn plain(x: u8) -> u8 {
     x
