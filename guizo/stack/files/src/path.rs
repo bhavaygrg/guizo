@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/files/src/path.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Which file a request path means, decided without touching the disk.
@@ -100,7 +100,7 @@ fn decode(s: &str) -> Result<String, Refusal> {
 }
 
 /// Whether one name may be served on any system.
-fn allowed(name: &str) -> bool {
+pub(crate) fn allowed(name: &str) -> bool {
     if name.is_empty() || name == "." || name == ".." || name.len() > MAX_NAME {
         return false;
     }

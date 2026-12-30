@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/db/src/engine.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 // Copyright 2026 Open Rattle contributors
@@ -699,6 +699,13 @@ pub fn run(tables: &mut Tables, statement: &Statement, params: &[Value]) -> Resu
         Statement::Update { table: name, set, filter } => {
             let table = tables.get(name).ok_or_else(|| format!("no table {name}"))?;
             let targets: Vec<(usize, &Expr)> = set.iter().map(|(n, e)| Ok((table.column(n)?, e))).collect::<Result<_, String>>()?;
+            // A key lookup or a scan may find no row on which to evaluate SET.
+            for (_, expr) in &targets {
+                aggregate::check_columns(expr, &table.columns)?;
+            }
+            if let Some(f) = filter {
+                aggregate::check_columns(f, &table.columns)?;
+            }
             let mut updates: Vec<(usize, Vec<Value>)> = Vec::new();
             let candidate = primary_key_lookup(table, filter, params);
             if let Some(at) = candidate {
@@ -729,6 +736,9 @@ pub fn run(tables: &mut Tables, statement: &Statement, params: &[Value]) -> Resu
         }
         Statement::Delete { table: name, filter } => {
             let table = tables.get(name).ok_or_else(|| format!("no table {name}"))?;
+            if let Some(f) = filter {
+                aggregate::check_columns(f, &table.columns)?;
+            }
             let keep = match primary_key_lookup(table, filter, params) {
                 Some(None) => return Ok(Output::default()),
                 Some(Some(i)) => {

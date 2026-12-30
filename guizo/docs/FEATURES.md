@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 116 work, 20 work in part, and 15 are not there yet.
+This page has 151 things that you may look for in a language. 116 work, 21 work in part, and 14 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -201,10 +201,10 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **Encryption**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/crypto/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Experimental, and without a review: not for a secret that matters. Tested, not proved, and with no hosted run yet.
 - **A web server**: partly<br>**Shown by:** [`server::tests::h2::a_get_gets_its_response_over_http2`](../../guizo/stack/server/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 and HTTP/2, and `https` puts it behind an experimental TLS. A function that panics ends the whole program. Tested, not proved.
 - **An HTTP client**: partly<br>**Shown by:** [`client::tests::the_client_talks_to_the_stack_server`](../../guizo/stack/client/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>HTTP/1.1 only, over TLS 1.3 or plain. The TLS is experimental, and without a review. Tested, not proved.
-- **Typed queries, with a table as a struct**: partly<br>**Shown by:** [`orm::tests::suite::the_embedded_database_passes_the_suite`](../../guizo/stack/orm/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It works with the database in one file, and not with PostgreSQL. Tested, not proved.
+- **Web apps, with accounts and sessions**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/notes/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Pages, forms, routes, a database, sign-in and signed sessions, from separate libraries. A function that panics ends the whole program. Tested, not proved, and with no hosted run yet.
+- **Typed queries, with a table as a struct**: partly<br>**Shown by:** [`orm::tests::suite::the_embedded_database_passes_the_suite`](../../guizo/stack/orm/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It works with the database in one file, and with PostgreSQL. Tested, not proved.
 - **A client for PostgreSQL or Redis**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/postgres/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>One for each, over TLS 1.3 or plain. The TLS is experimental, and without a review. Tested, not proved, and with no hosted run yet.
-- **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui::tests::rendered_html_parses_back_to_the_same_tree`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. Nothing of it runs in the browser or draws on a screen. Tested, not proved.
-- **A web framework**: not yet<br>**Shown by:** Nothing of it is in the tree
+- **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui::tests::rendered_html_parses_back_to_the_same_tree`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. An app can also run on the server and drive the page in the browser, or show in a terminal. It cannot run in the browser, which takes WebAssembly, and on Linux it opens no window. Tested, not proved.
 
 ## Systems
 

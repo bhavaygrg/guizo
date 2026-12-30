@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/tests.rs, commit
-// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, the tests that start `openssl` are built with Guizo too, and comments after three addresses for leak-scan.
 
 //! The properties the module docs claim: the pure parts on bytes, the

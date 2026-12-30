@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/server/src/asynch.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! The async mode of the server (issue #270): many connections on a few threads.
@@ -28,7 +28,7 @@
 //! request's handler to finish needs more workers than it has waiting.
 
 use crate::{
-    closing, ends_at_close, parse_more, pull, refusal, sweep, Call, Conn, Drain, DrainPlace, End, Handle, Handler, Patience, Plain,
+    closing, ends_at_close, final_answer, parse_more, pull, refusal, sweep, Call, Conn, Drain, DrainPlace, End, Handle, Handler, Patience, Plain,
     Sent, Server, Shared, CONTINUE, DRAIN_TIME, MAX_BODY, MAX_DRAIN, MAX_REQUESTS, MAX_UPGRADED, TIMEOUT,
 };
 use http::chunked::{self, Decoder};
@@ -692,7 +692,8 @@ fn switch_thread(ctx: &Ctx, job: impl FnOnce() + Send + 'static) -> io::Result<(
 async fn run(io: &Io, booking: &mut Booking) -> io::Result<End<Response>> {
     let mut buffer = Vec::new();
     for served in 1..=MAX_REQUESTS {
-        let Some(answer) = answer(io, &mut buffer).await? else { return Ok(End::Quiet) };
+        let Some(mut answer) = answer(io, &mut buffer).await? else { return Ok(End::Quiet) };
+        answer.response = final_answer(answer.response);
         let keep = answer.keep && served < MAX_REQUESTS && !io.ctx.shared.stopping();
         let keep = keep && !ends_at_close(&answer.response, answer.head);
         if answer.response.is_switching() {

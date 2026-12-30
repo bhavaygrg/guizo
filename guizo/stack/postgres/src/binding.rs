@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/postgres/src/binding.rs, commit
-// 905ac5f8dcb0674e2795cc1d3a851ad7ecad81cc, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Channel binding: what ties the SCRAM proof to the TLS connection it is sent on. No I/O here.

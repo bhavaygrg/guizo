@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/tests/secure.rs, commit
-// 51ddedd1c52fe731f3f73dc6638b4d23c087d46a, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! `https://` and `wss://` where no process is needed: what is refused before a connection is made, and what

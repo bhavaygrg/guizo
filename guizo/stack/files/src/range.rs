@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/files/src/range.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and pull request 370, by Sprayer115, changed it.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Which bytes a `Range` field asks for (RFC 9110 section 14).
 //!

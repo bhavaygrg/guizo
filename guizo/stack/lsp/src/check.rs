@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/check.rs, commit
-// 96275ebad9e52ca070c1cddf1e181b188da997a1, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, a shell gives the check its output file, which the library of Guizo cannot do yet, and what the check started is stopped with it.
 
 // Copyright 2026 Open Rattle contributors

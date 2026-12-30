@@ -55,6 +55,7 @@ says too-few 1 'a,b\n1,2\n3\n' 'csv_to_json: record 2: 1 fields under 2 columns\
 "$stack/build.sh" "$stack/examples/serve_folder.rs" "$work/serve.guizo" files http https server ws
 externs=()
 wanted=" compress http http2 runtime server no_panic datetime files crypto tls x509 ws http3 https client "
+wanted+="ui ui_state json ui_web ui_live session db orm auth middleware postgres notes "
 while IFS=: read -r folder name uses _; do
   [[ $wanted == *" $name "* ]] || continue
   used=()
@@ -128,6 +129,97 @@ for kind in guizo rust; do
   wait "$server" 2> /dev/null || true
   diff "$work/serve.wanted" "$out/serve.$kind.out" >&2 || fail "serve_folder, $kind: a client got something else"
 done
+
+# An app with accounts: what a person who signs up, one with a wrong password and a page of another site get.
+"$stack/build.sh" "$stack/notes/src/main.rs" "$work/notes.guizo" notes session crypto https
+rustc --edition 2024 -L "$work" "${externs[@]}" "$stack/notes/src/main.rs" -o "$work/notes.rust"
+cat > "$work/notes.wanted" << 'END'
+{"name":"ana"} 201
+{"id":1,"text":"buy tea"} 201
+{"notes":[{"id":1,"text":"buy tea"}]} 200
+sign in first 401
+wrong name or password 401
+a request from another site is refused 403
+ 204
+sign in first 401
+END
+for kind in guizo rust; do
+  port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  NOTES_DB=$work/notes.$kind.db "$work/notes.$kind" "127.0.0.1:$port" 2> "$out/notes.$kind.err" &
+  server=$!
+  api=http://127.0.0.1:$port/api
+  for _ in $(seq 100); do
+    ! curl -s -o /dev/null "http://127.0.0.1:$port/health" || break
+    sleep 0.1
+  done
+  talks() { curl -sS --max-time 20 -w ' %{http_code}\n' -H 'Content-Type: application/json' "$@"; }
+  {
+    talks -c "$work/jar" -d '{"name":"ana","password":"a long password"}' "$api/signup"
+    talks -b "$work/jar" -d '{"text":"buy tea"}' "$api/notes"
+    talks -b "$work/jar" "$api/notes"
+    talks "$api/notes"
+    talks -d '{"name":"ana","password":"another password"}' "$api/login"
+    talks -b "$work/jar" -X POST -H 'Origin: http://far.example' "$api/logout"
+    talks -b "$work/jar" -X POST "$api/logout"
+    talks -b "$work/jar" "$api/notes"
+  } > "$out/notes.$kind.out" 2>&1 || fail "notes, $kind: a client of it failed"
+  kill "$server" 2> /dev/null || fail "notes, $kind: it ended by itself"
+  wait "$server" 2> /dev/null || true
+  diff "$work/notes.wanted" "$out/notes.$kind.out" >&2 || fail "notes, $kind: a client got something else"
+done
+
+# The page whose app runs in the program: the view that comes first, and what a click on "One more" changes.
+"$stack/build.sh" "$stack/examples/live_counter.rs" "$work/live.guizo" http server ui ui-live ui-state
+rustc --edition 2024 -L "$work" "${externs[@]}" "$stack/examples/live_counter.rs" -o "$work/live.rust"
+cat > "$work/live.py" << 'END'
+# What live.js says to the program: the start of a session, and a click on the third element of the first.
+import json
+import socket
+import struct
+import sys
+
+with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=20) as wire:
+    wire.sendall(b"GET /live HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                 b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
+    read = wire.makefile("rb")
+    while read.readline() not in (b"\r\n", b""):
+        pass
+
+    def send(kind: int, data: bytes) -> None:
+        """One frame with a mask of zeros, which leaves the bytes as they are."""
+        wire.sendall(bytes([0x80 | kind, 0x80 | len(data), 0, 0, 0, 0]) + data)
+
+    def answer() -> dict:
+        """The next message, of a text frame."""
+        kind, size = read.read(2)
+        assert kind == 0x81, kind
+        if size == 126:
+            size = int.from_bytes(read.read(2))
+        return json.loads(read.read(size))
+
+    send(1, b"{}")
+    first = answer()
+    print(json.dumps(first["tree"]))
+    send(2, struct.pack("<6I", first["seq"], 0, 1, 2, 0, 0))
+    print(json.dumps(answer()["patches"]))
+END
+for kind in guizo rust; do
+  "$work/live.$kind" 127.0.0.1:0 > "$out/live.$kind.url" 2> "$out/live.$kind.err" &
+  server=$!
+  for _ in $(seq 100); do
+    [ ! -s "$out/live.$kind.url" ] || break
+    sleep 0.1
+  done
+  url=$(head -n 1 "$out/live.$kind.url")
+  port=${url%/}
+  python3 "$work/live.py" "${port##*:}" > "$out/live.$kind.out" 2>&1 || fail "live_counter, $kind: a client of it failed"
+  curl -sS --max-time 20 "$url" | grep -q 'connect(document' || fail "live_counter, $kind: it does not send its page"
+  kill "$server" 2> /dev/null || fail "live_counter, $kind: it ended by itself"
+  wait "$server" 2> /dev/null || true
+  grep -q '\["0"\]' "$out/live.$kind.out" || fail "live_counter, $kind: the count does not start at 0"
+  tail -n 1 "$out/live.$kind.out" | grep -q '"1"' || fail "live_counter, $kind: a click does not count"
+done
+cmp "$out/live.guizo.out" "$out/live.rust.out" || fail "live_counter: the two compilers do not say the same"
 
 # The one that asks for a page: from a server whose certificate is for `localhost`, under a root made here.
 "$stack/build.sh" "$stack/examples/get_page.rs" "$work/get.guizo" client tls

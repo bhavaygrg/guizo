@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/http3/src/lib.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! `http3`: HTTP/3 for the Rattle back end. See issue #273.
@@ -17,7 +17,7 @@
 //!
 //! All of it is pure: no sockets, no clocks, no threads and no `unsafe`. Like
 //! the rest of `stack/`, these files use Rattle's Rust dialect (`.rs`), so
-//! `rustc` builds them today; contracts come when moved to `.rt`.
+//! Rattle builds them; contracts come when moved to `.rt`.
 
 pub mod error;
 pub mod frame;

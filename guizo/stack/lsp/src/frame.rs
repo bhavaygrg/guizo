@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/frame.rs, commit
-// 96275ebad9e52ca070c1cddf1e181b188da997a1, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 // Copyright 2026 Open Rattle contributors
@@ -65,16 +65,9 @@ pub fn read(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
         return Err(invalid("a message that is too long"));
     }
     let mut body = Vec::new();
-    let mut left = length;
-    let mut chunk = [0u8; 65_536];
-    while left > 0 {
-        let want = left.min(chunk.len());
-        let got = input.read(&mut chunk[..want])?;
-        if got == 0 {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "truncated body"));
-        }
-        body.extend_from_slice(&chunk[..got]);
-        left -= got;
+    input.by_ref().take(length as u64).read_to_end(&mut body)?;
+    if body.len() != length {
+        return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "truncated body"));
     }
     Ok(Some(body))
 }

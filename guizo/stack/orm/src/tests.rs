@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/tests.rs, commit
-// 36cabc6416eb132fd070071e7f00646da05bde2b, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and the test that catches a panic left to `rustc`.
 
 // Copyright 2026 Open Rattle contributors
