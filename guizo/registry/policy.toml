@@ -28,7 +28,7 @@ owned = [
 # project's own: its addresses are there to be written to. Those that end in `example`, and what is below
 # example.com, are reserved for examples, and the tests of `middleware` write origins such as `https://user@a.example`.
 allowed_email_domains = [
-  "users.noreply.github.com", "example.com", "example.org", "app.example.com",
+  "users.noreply.github.com", "example.com", "example.net", "example.org", "app.example.com",
   "a.example", "app.example", "evil.example", "partner.example", "guizo-lang.org",
 ]
 # Author and committer addresses of the commits made after the base must belong to one of these
