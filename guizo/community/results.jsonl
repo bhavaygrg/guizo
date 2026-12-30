@@ -417,8 +417,6 @@
 ["strict-der", "", "strict_der_test", "passes", "7 passed, 0 failed", "9e6249ced4cf1e5b2c3c1d46a3b9c684638ce963c2b751b0f04523dcc76b9c38", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
 ["strict-der", "tests/e2e", "strict_der_e2e", "compiles", "", "9e6249ced4cf1e5b2c3c1d46a3b9c684638ce963c2b751b0f04523dcc76b9c38", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
 ["strict-der", "tests/e2e", "strict_der_e2e_test", "passes", "5 passed, 0 failed", "9e6249ced4cf1e5b2c3c1d46a3b9c684638ce963c2b751b0f04523dcc76b9c38", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
-["sync", "", "rattle_sync", "compiles", "", "0118b981049e8c36b41cf0b7d02e350ec17ae857d0692163a5cfa8768c80f2e6", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
-["sync", "", "rattle_sync_test", "passes", "3 passed, 0 failed", "0118b981049e8c36b41cf0b7d02e350ec17ae857d0692163a5cfa8768c80f2e6", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
 ["template", "", "rattle_template", "compiles", "", "4297d1348d92b7be5605369efbddafe6573f99199656993ee7a47ba78a284c81", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
 ["template", "", "rattle_template_test", "passes", "2 passed, 0 failed", "4297d1348d92b7be5605369efbddafe6573f99199656993ee7a47ba78a284c81", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
 ["testing", "crates/check", "check_test", "passes", "13 passed, 0 failed", "5f78bf942ff843b7023c5f8112e93e909ef030cbb61c416fe8fe086b2293740d", "the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`"]
