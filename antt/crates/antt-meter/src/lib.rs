@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: correction unread-statistics of guizo/registry/corrections.toml.
+// Modified by the Open Rattle contributors, 2026.
 
 // Modified by the Guizo project: correction long-groups-line of guizo/registry/corrections.toml.
 //! One limit on what the PROCESS holds. antt's own limits count what a task
@@ -16,10 +16,21 @@
 //! A program that links antt and runs its work by `antt_terms::with_large_stack` calls [`run`] in its
 //! place.
 //!
-//! Linux alone ([`resident`]): elsewhere nothing is watched.
+//! On Linux the system is asked through `/proc` and the control groups ([`resident`]). On Windows it is asked by
+//! `GetProcessMemoryInfo` and `GlobalMemoryStatusEx`: the process's working set, the pages of it that are in memory, as
+//! `VmRSS` is, against nine tenths of the machine's physical memory. What is only reserved, such as the 1 GiB of the
+//! working thread's stack that it has not touched, is not in it; and neither is what is committed but never touched,
+//! such as the heaps that the kernels commit whole (the commit charge, `PrivateUsage`, is some 450 MiB before any work is done).
+//! No limit that a job object puts on a process is read on Windows.
+//!
+//! On macOS the watcher compares the resident bytes from `proc_pidinfo` with the requested limit or, by default,
+//! nine tenths of physical memory. A system-wide estimate of free memory for scheduling ([`left`]) is still unavailable.
 #![forbid(unsafe_code)]
+// (the readers of `/proc` and of control groups stay in the build on Windows, which does not call them, so that the tests of their parts run there)
+#![cfg_attr(windows, allow(dead_code))]
 
 use std::fs::File;
+#[cfg(any(test, not(any(target_os = "macos", windows))))]
 use std::io::Read;
 use std::path::Path;
 #[cfg(test)]
@@ -62,74 +73,72 @@ impl Hold {
 
 /// The bytes of memory that this process holds resident, if the system says.
 /// It allocates nothing and takes no lock, so a host's `fork` on another thread cannot catch it holding one.
+///
+/// On Windows it is the working set, not the commit charge: the system trims a working set when memory is short, and then
+/// it shows less than the process has, but the commit charge counts what the kernels commit whole and never touch.
 pub fn resident() -> Option<u64> {
-    resident_of(File::open("/proc/self/status").ok()?)
+    #[cfg(windows)]
+    return antt_process_sys::working_set_bytes();
+    #[cfg(target_os = "macos")]
+    return antt_process_sys::resident_bytes();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    return resident_by_proc();
 }
 
-/// The same, by what `status` says.
-fn resident_of(status: impl Read) -> Option<u64> {
-    // Read to the end of the `VmRSS:` line, however long the lines before it are: a process in
-    // several hundred supplementary groups has a `Groups:` line that pushes `VmRSS:` past any
-    // fixed first read, and a figure missed there would silently lift the limit.
-    kib_in(status, b"VmRSS:")?.checked_mul(1024)
+#[cfg(not(any(target_os = "macos", windows)))]
+fn resident_by_proc() -> Option<u64> {
+    let file = std::fs::File::open("/proc/self/status").ok()?;
+    kib_after_in(file, b"VmRSS:")?.checked_mul(1024)
 }
 
-/// The number after the first `key` that begins a line of what `reader` says, read a fixed
-/// buffer at a time so that no line, however long, is held whole. It allocates nothing and
-/// takes no lock, as [`resident`] must not.
-fn kib_in(mut reader: impl Read, key: &[u8]) -> Option<u64> {
-    // Where the scan stands: matching `key` at the start of a line, passing over the rest of a
-    // line that is not it, between `key` and its number, or in the number itself.
-    #[derive(Clone, Copy, PartialEq)]
-    enum At {
-        Key,
-        RestOfLine,
-        BeforeNumber,
-        Number,
-    }
-    let mut at = if key.is_empty() {
-        At::BeforeNumber
-    } else {
-        At::Key
-    };
-    let mut matched = 0;
-    let mut number: Option<u64> = None;
-    let mut text = [0u8; 4096];
+/// The number in the first line of `text` that begins with `key`, as [`kib_after`] gives it, but read
+/// in pieces into a buffer of fixed size, so that a long line before it, such as a `Groups:` line with
+/// several hundred supplementary groups, does not push it out of view. It allocates nothing.
+#[cfg(any(test, not(any(target_os = "macos", windows))))]
+fn kib_after_in(mut text: impl Read, key: &[u8]) -> Option<u64> {
+    let mut piece = [0u8; 4096];
+    let mut at_start = true;
+    let mut matched = 0usize;
+    let mut after_key = false;
+    let mut number = None;
     loop {
-        let n = match reader.read(&mut text) {
-            Ok(n) => n,
-            Err(it) if it.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(_) => return None,
-        };
+        let n = text.read(&mut piece).ok()?;
         if n == 0 {
-            return if at == At::Number { number } else { None };
+            return number;
         }
-        for &byte in &text[..n] {
-            match at {
-                At::Key if byte == key[matched] => {
+        for &b in &piece[..n] {
+            if after_key {
+                if b == b'\n' {
+                    return number;
+                }
+                if b.is_ascii_whitespace() {
+                    if number.is_some() {
+                        return number;
+                    }
+                    continue;
+                }
+                if b.is_ascii_digit() {
+                    let digit = u64::from(b - b'0');
+                    number = Some(number.unwrap_or(0u64).checked_mul(10)?.checked_add(digit)?);
+                    continue;
+                }
+                return number;
+            }
+            if at_start {
+                if b == key[matched] {
                     matched += 1;
                     if matched == key.len() {
-                        at = At::BeforeNumber;
+                        after_key = true;
                     }
-                }
-                At::Key | At::RestOfLine if byte == b'\n' => {
-                    at = At::Key;
+                } else {
+                    at_start = b == b'\n';
                     matched = 0;
                 }
-                At::Key => at = At::RestOfLine,
-                At::RestOfLine => {}
-                At::BeforeNumber | At::Number if byte.is_ascii_digit() => {
-                    at = At::Number;
-                    number = Some(
-                        number
-                            .unwrap_or(0)
-                            .checked_mul(10)?
-                            .checked_add(u64::from(byte - b'0'))?,
-                    );
-                }
-                At::BeforeNumber if matches!(byte, b' ' | b'\t' | b'\r') => {}
-                At::BeforeNumber => return None,
-                At::Number => return number,
+                continue;
+            }
+            if b == b'\n' {
+                at_start = true;
+                matched = 0;
             }
         }
     }
@@ -145,6 +154,15 @@ pub fn left(limit: u64) -> Option<u64> {
 }
 
 fn address_space_left() -> Option<u64> {
+    // (Windows has no limit on address space to read, as `ulimit -v` is one)
+    #[cfg(windows)]
+    return None;
+    #[cfg(not(windows))]
+    return address_space_left_by_proc();
+}
+
+#[cfg(not(windows))]
+fn address_space_left_by_proc() -> Option<u64> {
     let limit = kib_after(
         &std::fs::read("/proc/self/limits").ok()?,
         b"Max address space",
@@ -153,7 +171,10 @@ fn address_space_left() -> Option<u64> {
     Some(limit.saturating_sub(taken * 1024))
 }
 
-/// The number after the first `key` that begins a line of `text`: `/proc` gives these in KiB, a control group in bytes.
+/// The number after the first `key` that begins a line of `text`.
+/// The values read from `/proc/self/status` and `/proc/meminfo` are in KiB;
+/// `/proc/self/limits` (`Max address space`) and control groups are in bytes.
+/// Callers convert KiB to bytes when needed.
 fn kib_after(text: &[u8], key: &[u8]) -> Option<u64> {
     let line = text.split(|&b| b == b'\n').find(|l| l.starts_with(key))?;
     let digits = (line[key.len()..].iter()).skip_while(|b| b.is_ascii_whitespace());
@@ -172,14 +193,48 @@ fn kib_after(text: &[u8], key: &[u8]) -> Option<u64> {
 /// Nine tenths of what this process can have: of the machine's memory or, if that is less, of the
 /// least limit on a control group that it stands in (cgroup v2 or v1), which is how a container is
 /// held. `None` where the system does not say how much memory the machine has.
+///
+/// On macOS and Windows: nine tenths of the machine's physical memory.
 pub fn default_limit() -> Option<u64> {
+    #[cfg(windows)]
+    return Some(nine_tenths(antt_process_sys::machine_memory()?.total));
+    #[cfg(target_os = "macos")]
+    return antt_process_sys::physical_memory().map(nine_tenths);
+    #[cfg(not(any(target_os = "macos", windows)))]
+    return default_limit_by_proc();
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn default_limit_by_proc() -> Option<u64> {
     let groups = groups();
     let limits = groups.iter().filter_map(Group::limit);
     Some(limits.fold(of_the_machine(b"MemTotal:")?, u64::min) / 10 * 9)
 }
 
 /// How much more memory this process could have now: what the machine has available or, if that is less, what such a group has left.
+///
+/// On Windows: the physical memory that can be reused at once or, if that is less, what the process may still commit.
 pub fn free() -> Option<u64> {
+    #[cfg(windows)]
+    return antt_process_sys::machine_memory().map(|it| room_of(it.available, it.commit_left));
+    #[cfg(not(windows))]
+    return free_by_proc();
+}
+
+/// Nine tenths of `total`.
+#[cfg(any(target_os = "macos", windows, test))]
+fn nine_tenths(total: u64) -> u64 {
+    total / 10 * 9
+}
+
+/// What the machine can still give: the memory that is available, but no more than may be committed.
+#[cfg(any(windows, test))]
+fn room_of(available: u64, commit_left: u64) -> u64 {
+    available.min(commit_left)
+}
+
+#[cfg(not(windows))]
+fn free_by_proc() -> Option<u64> {
     let available = of_the_machine(b"MemAvailable:")?;
     Some(
         groups()
@@ -216,7 +271,11 @@ struct Group {
 
 /// Reads `file` from its start into `text`, and says how many bytes came.
 fn said(file: &File, text: &mut [u8]) -> Option<usize> {
-    std::os::unix::fs::FileExt::read_at(file, text, 0).ok()
+    #[cfg(unix)]
+    return std::os::unix::fs::FileExt::read_at(file, text, 0).ok();
+    // (the files are Linux's, so none opens on Windows; this only keeps the crate building there)
+    #[cfg(windows)]
+    return std::os::windows::fs::FileExt::seek_read(file, text, 0).ok();
 }
 
 fn number(file: &File) -> Option<u64> {
@@ -378,7 +437,7 @@ mod tests {
 
     /// A test holds this lock while it relies on [`resident`] or changes it by tens of MB. All the tests here run in one process
     /// and [`resident`] counts them all, so memory that one takes or frees between another's two readings spoils its sums.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     fn alone_with_what_is_resident() -> std::sync::MutexGuard<'static, ()> {
         static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
         ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner)
@@ -392,6 +451,31 @@ mod tests {
         assert_eq!(kib_after(b"VmRSS: kB", b"VmRSS:"), None);
         assert_eq!(
             kib_after(b"VmRSS: 99999999999999999999999 kB", b"VmRSS:"),
+            None
+        );
+    }
+
+    #[test]
+    fn an_address_space_limit_is_read_in_bytes() {
+        let text = b"Max address space         1073741824            1073741824            bytes\n";
+        assert_eq!(kib_after(text, b"Max address space"), Some(1_073_741_824));
+    }
+
+    #[test]
+    fn a_number_is_found_after_a_long_line_and_across_the_read_buffer() {
+        let groups = "1000000001,".repeat(500);
+        let text = format!("Name:\tantt\nGroups:\t{groups}\nVmRSS:\t   1234 kB\n");
+        assert_eq!(kib_after_in(text.as_bytes(), b"VmRSS:"), Some(1234));
+        // the key itself split over two reads
+        let mut split = vec![b'x'; 4093];
+        split.extend_from_slice(b"\nVmRSS: 77 kB\n");
+        assert_eq!(kib_after_in(split.as_slice(), b"VmRSS:"), Some(77));
+        // a line that is only the start of the key, and a last line with no line end
+        assert_eq!(kib_after_in(&b"Vm\nVmRSS: 5"[..], b"VmRSS:"), Some(5));
+        assert_eq!(kib_after_in(&b"Groups:\t1 2 3\n"[..], b"VmRSS:"), None);
+        assert_eq!(kib_after_in(&b"VmRSS: kB"[..], b"VmRSS:"), None);
+        assert_eq!(
+            kib_after_in(&b"VmRSS: 99999999999999999999999 kB"[..], b"VmRSS:"),
             None
         );
     }
@@ -445,24 +529,76 @@ mod tests {
 
     /// What the system says moves with what the process touches.
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     fn what_is_touched_is_seen() {
         let _alone = alone_with_what_is_resident();
-        let before = resident().expect("Linux says");
-        let held = vec![1u8; 64 << 20];
-        let after = resident().expect("Linux says");
+        let before = resident().expect("the system says");
+        let held = std::hint::black_box(vec![1u8; 64 << 20]);
+        let after = resident().expect("the system says");
         assert!(after >= before + (48 << 20), "{before} {after}");
         drop(held);
         assert!(default_limit().is_some_and(|l| l > after));
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     fn what_is_left_goes_by_the_limit_and_by_the_machine() {
         let _alone = alone_with_what_is_resident();
-        let near = resident().expect("Linux says") + (64 << 20);
+        let near = resident().expect("the system says") + (64 << 20);
         assert!(left(near).is_some_and(|left| left <= 128 << 20));
         assert!(left(u64::MAX) < default_limit() && left(0) == Some(0));
+    }
+
+    #[test]
+    fn the_machine_gives_nine_tenths_and_what_may_be_committed() {
+        assert_eq!(nine_tenths(100), 90);
+        assert_eq!(nine_tenths(16 << 30), (16 << 30) / 10 * 9);
+        assert_eq!(nine_tenths(0), 0);
+        assert_eq!(room_of(5, 9), 5);
+        assert_eq!(room_of(9, 5), 5);
+    }
+
+    /// Compare with the byte count directly, independent of the page size sysconf reports.
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn the_default_is_nine_tenths_of_physical_memory() {
+        let output = std::process::Command::new("/usr/sbin/sysctl")
+            .args(["-n", "hw.memsize"])
+            .output()
+            .expect("sysctl runs");
+        assert!(output.status.success());
+        let bytes = std::str::from_utf8(&output.stdout)
+            .expect("text")
+            .trim()
+            .parse::<u64>()
+            .expect("bytes");
+        assert_eq!(default_limit(), Some(nine_tenths(bytes)));
+    }
+
+    /// What the system says moves with what the process touches, and reserving address space does not move it.
+    #[test]
+    #[cfg(any(target_os = "macos", windows))]
+    fn what_is_touched_is_seen_and_what_is_reserved_is_not() {
+        let _alone = alone_with_what_is_resident();
+        let before = resident().expect("the system says");
+        let stack = std::thread::Builder::new().stack_size(1 << 30);
+        let (ready, go) = std::sync::mpsc::channel::<()>();
+        let idle = stack
+            .spawn(move || {
+                _ = go.recv();
+            })
+            .expect("a thread with a stack of 1 GiB");
+        let reserved = resident().expect("the system says");
+        assert!(reserved < before + (64 << 20), "{before} {reserved}");
+        ready.send(()).expect("the thread waits");
+        idle.join().expect("no panic");
+        let held = vec![1u8; 64 << 20];
+        // Keep the allocation and its writes observable in release builds.
+        std::hint::black_box(&held);
+        let after = resident().expect("the system says");
+        assert!(after >= before + (48 << 20), "{before} {after}");
+        drop(held);
+        assert!(default_limit().is_some_and(|l| l > after));
     }
 
     #[test]
@@ -493,7 +629,7 @@ mod tests {
     /// until the thread in [`run`] that watches the limit (the waiter) reaches [`Hold::during`], or `over` has been called, and
     /// then for one fixed sleep. A busy machine cannot fail a sound hold, unless the waiter gets no processor for all of the `TURNS` sleeps.
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     fn what_is_held_is_finished_before_the_process_is_given_up() {
         use std::sync::atomic::{AtomicU8, Ordering::SeqCst};
         const NOT_BEGUN: u8 = 0;
@@ -507,7 +643,7 @@ mod tests {
         let (sees, writes) = (state.clone(), state);
         let (finds, asks) = (over_found.clone(), over_found.clone());
         let over = move |_| finds.store(sees.load(SeqCst), SeqCst);
-        let limit = resident().expect("Linux says") + (32 << 20);
+        let limit = resident().expect("the system says") + (32 << 20);
         let done = run(Builder::new(), limit, over, move |hold: Hold| {
             hold.during(|| {
                 writes.store(WRITING, SeqCst);

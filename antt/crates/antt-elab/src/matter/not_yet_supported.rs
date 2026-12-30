@@ -114,7 +114,7 @@ pub enum Finding in NotYetSupported {
     /// specification, 3.8, 15.6).
     MatchProofAmongTheArguments = "match-proof-among-the-arguments" { of: Box<Of> },
     /// An argument is matched on after a dimension one of whose faces is no earlier constructor's value (it is a recursive field, a composition, a coercion, or the result type's own boundary), and
-    /// it cannot be matched on before the dimension (the matches specification, 14.4).
+    /// it can be matched on neither before the dimension nor inside the dimension's type (the matches specification, 14.4).
     MatchSplitInsideACube = "match-split-inside-a-cube" {
         of: Box<Of>,
         /// the argument that is matched on
@@ -129,8 +129,8 @@ pub enum Finding in NotYetSupported {
     // TODO: keep such a variable within reach of the term that waits
     /// A term whose check waited mentions a variable that was left behind where it began to wait. (No text is known to reach it.)
     MentionsAnArgumentNotShared = "mentions-an-argument-not-shared" { argument: NamedItem },
-    // TODO: derive `NoConfusion` and its helpers over general indices, and the two `by_fields` under premises on the index types
-    /// `NoConfusion`, `no_confusion`, `diag`, `set_by_fields`, `discrete_by_fields`, a congruence or a tail helper of an indexed family is named.
+    // TODO: derive the two `by_fields` under premises on the index types
+    /// `set_by_fields` or `discrete_by_fields` of an indexed family is named; or `NoConfusion`, `no_confusion`, `diag`, a congruence or a tail helper of a built-in one, or of one for which making them met a limit.
     NoConfusionNotDerivedForAnIndexedFamily = "no-confusion-not-derived-for-an-indexed-family" { sort: NamedItem },
     // TODO: derive what holds there: the congruences, and all of it for a type with no path constructor of its own
     /// A derived definition of a sort is named, and the sort's signature is of a shape for which nothing is derived, or its host asked for nothing.
@@ -152,8 +152,9 @@ pub enum Finding in NotYetSupported {
     // TODO: compute such a part away
     /// What antt inferred in an `unfold … in` names a variable that neither the form's text nor its type needs.
     UnfoldInTakesAnIdleVariable = "unfold-in-takes-an-idle-variable" { variable: NamedItem },
-    // TODO: lift the form over the call's result
-    /// An `unfold … in` uses the result of a recursive call.
+    // TODO: lift the form over a call whose blank is read by what is forced, and over one that the type of a variable around it names
+    /// An `unfold … in` uses the result of a recursive call over which it cannot be lifted: the argument that gets smaller names a
+    /// variable that is bound inside the form, or fits the call only there, or the call is not served where the form is lifted, or the type of a variable around the form names it.
     UnfoldInUsesARecursiveCall = "unfold-in-uses-a-recursive-call",
 }
 }
@@ -379,7 +380,7 @@ impl Worded for Finding {
                     FaceKind::Coercion => " (it is a coercion)",
                     FaceKind::Goal => " (it is the result type's own boundary)",
                 });
-                to.words(": antt matches such an argument before the dimension, and cannot here, since its type depends on the dimension, or on an argument that must stay after it")
+                to.words(": antt matches such an argument before the dimension, and cannot here, since its type depends on the dimension, or on an argument that must stay after it; after the dimension it cannot yet match one whose type has an index or a path constructor or depends on an argument between the two, nor match further beneath a recursive call")
                     .advice_that_may_not_bear()
                     .words("declare ")
                     .clause(&**matched)
@@ -393,7 +394,7 @@ impl Worded for Finding {
             Finding::NoConfusionNotDerivedForAnIndexedFamily { sort } => {
                 to.words("`")
                     .name(sort)
-                    .words("` is an indexed family, or declared together with one, for which `NoConfusion`, `no_confusion`, `diag`, `set_by_fields`, `discrete_by_fields`, the `ap_c` congruences and their `tail_c_d` helpers are not derived (they would need K-free unification over general indices) — only its course-of-values memo `Below`, `below`, `rec_below` is");
+                    .words("` is an indexed family, or declared together with one, for which `set_by_fields` and `discrete_by_fields` are not derived (they would need a premise on the index types); `NoConfusion`, `no_confusion`, `diag`, the `ap_c` congruences and their `tail_c_d` helpers are, except for a built-in family and where making them met a limit");
             }
             Finding::NothingIsDerivedForTheSort { sort, why } => {
                 to.words("`")
@@ -473,7 +474,7 @@ impl Worded for Finding {
                     .words("` by a typed `let` outside the form");
             }
             Finding::UnfoldInUsesARecursiveCall => {
-                to.words("this `unfold … in` uses the result of a recursive call, which is not supported (nor is a recursive call in a `where` function)")
+                to.words("this `unfold … in` uses the result of a recursive call over which it cannot be lifted yet: the argument that gets smaller names a variable that is bound inside the form, or fits the call only there, or a blank of the call is read by what is forced, or the type of a variable around the form names it (nor is a recursive call in a `where` function supported)")
                     .advice()
                     .words("hand the result in: pass it to a `where` function that holds the `unfold … in`");
             }

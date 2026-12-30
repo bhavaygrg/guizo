@@ -157,7 +157,7 @@ pub fn check_module_segment(segment: &str) -> Result<(), String> {
 
 /// [`check_module_name`]'s test of `seg`, one segment of `name`, which holds no dot. The error quotes `name`.
 fn check_segment(name: &str, seg: &str) -> Result<(), String> {
-    let shown = quoted(name);
+    let shown = written_out(name);
     if seg.is_empty() {
         return Err(format!("`{shown}` has an empty segment"));
     }
@@ -269,30 +269,6 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     look_at(p).ok().flatten()
 }
 
-/// What is said in place of the words of a refusal that would quote a text reached through a symbolic link.
-pub(crate) const NOTHING_IS_QUOTED: &str = "this does not read as antt. The file is a symbolic link, which may lead anywhere, so none of its text is quoted";
-
-/// Whether the file at `path` is a symbolic link, or the system cannot say what stands there.
-pub(crate) fn may_lead_anywhere(path: Option<&Path>) -> bool {
-    path.is_some_and(|p| match p.symlink_metadata() {
-        Ok(it) => it.file_type().is_symlink(),
-        Err(e) => !nothing_is_there(&e),
-    })
-}
-
-/// Takes the text of a file out of `message`, a refusal to lex, lay out or parse it, where the file at `path` is a symbolic link: the
-/// link may lead to a key or a token, and such a refusal quotes what it cannot read. The refusal of a text nested too deep quotes
-/// none of it, and is left.
-pub fn quote_nothing_through_a_link(message: &mut crate::message::Message, path: Option<&Path>) {
-    let too_deep = matches!(
-        message.matter(),
-        Some(crate::matter::Matter::ResourceLimit(_))
-    );
-    if !too_deep && may_lead_anywhere(path) {
-        *message = NOTHING_IS_QUOTED.into();
-    }
-}
-
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
 type Stood = (Option<std::fs::FileType>, bool);
 
@@ -312,30 +288,67 @@ impl Looked {
         Looked(Some(Default::default()))
     }
 
-    /// [`what_is_at`] `path`, looked at for `module`.
-    pub(crate) fn at(&self, module: &str, path: &Path) -> Option<std::fs::FileType> {
-        let it = what_is_at(path);
+    fn note(&self, module: &str, path: &Path, it: Option<std::fs::FileType>) {
         if let Some(all) = &self.0 {
             let now = Some(stood(path, it));
             let mut all = all.lock().unwrap_or_else(PoisonError::into_inner);
             let first = (all.entry(path.into())).or_insert_with(|| (module.into(), now));
             first.1.take_if(|it| Some(*it) != now);
         }
+    }
+
+    /// [`what_is_at`] `path`, looked at for `module`.
+    pub(crate) fn at(&self, module: &str, path: &Path) -> Option<std::fs::FileType> {
+        let it = what_is_at(path);
+        self.note(module, path, it);
         it
     }
 
-    /// Whether anything stands at the place of the file of the module `name`. `None`: it has no such place. `Err`: nothing
-    /// was seen, but the system can't say what stands at one of its two places ([`Project::unseen_place`]), so a file
-    /// may be there.
-    pub(crate) fn a_file_of(&self, name: &str, project: &Project) -> Result<Option<bool>, String> {
-        let look = &mut |at: &Path| self.at(name, at);
-        let Some(m) = project.module_named(name) else {
-            return Ok(None);
-        };
-        match project.path_by(&m, look).map(|path| look(&path).is_some()) {
-            Some(false) => project.unseen_place(&m).map_or(Ok(Some(false)), Err),
-            there => Ok(there),
+    /// Whether anything stands at the place of the file of the module `name`. `None`: it has no such place.
+    /// `Some(Err(why))`: the file system could not say whether a file stands there.
+    pub(crate) fn a_file_of(&self, name: &str, project: &Project) -> Option<Result<bool, String>> {
+        let m = project.module_named(name)?;
+        let src = project.libraries[m.library].src()?;
+        if m.name.is_empty() {
+            let root = src.join(format!("{ROOT_FILE}.antt"));
+            return Some(match look_at(&root) {
+                Ok(it) => {
+                    self.note(name, &root, it);
+                    Ok(it.is_some())
+                }
+                Err(e) => {
+                    self.note(name, &root, None);
+                    Err(format!("cannot inspect {}: {e}", root.display()))
+                }
+            });
         }
+        if let Err(why) = check_module_name(&m.name) {
+            panic!(
+                "Project::path_of was given an invalid module name: {why}. Make ModuleRefs with Project::resolve, which checks the name."
+            );
+        }
+        let [beside, inside] = Project::places_below(src, &m.name);
+        match look_at(&beside) {
+            Ok(Some(it)) => {
+                self.note(name, &beside, Some(it));
+                return Some(Ok(true));
+            }
+            Ok(None) => self.note(name, &beside, None),
+            Err(e) => {
+                self.note(name, &beside, None);
+                return Some(Err(format!("cannot inspect {}: {e}", beside.display())));
+            }
+        }
+        Some(match look_at(&inside) {
+            Ok(it) => {
+                self.note(name, &inside, it);
+                Ok(it.is_some())
+            }
+            Err(e) => {
+                self.note(name, &inside, None);
+                Err(format!("cannot inspect {}: {e}", inside.display()))
+            }
+        })
     }
 
     /// Notes what `other` has noted.
@@ -352,11 +365,19 @@ impl Looked {
 
     /// The paths at which something else stands now, each with its module.
     pub(crate) fn changed(&self) -> Vec<(PathBuf, String)> {
+        self.changed_with(what_is_at)
+    }
+
+    /// As in [`Self::changed`], with a lookup shared across a pass over open documents.
+    pub(crate) fn changed_with(
+        &self,
+        mut look: impl FnMut(&Path) -> Option<std::fs::FileType>,
+    ) -> Vec<(PathBuf, String)> {
         let all = (self.0.iter()).map(|it| it.lock().unwrap_or_else(PoisonError::into_inner));
-        let moved = |(path, (module, was)): (&PathBuf, &(String, _))| {
-            (*was != Some(stood(path, what_is_at(path)))).then(|| (path.clone(), module.clone()))
+        let mut moved = |(path, (module, was)): (&PathBuf, &(String, _))| {
+            (*was != Some(stood(path, look(path)))).then(|| (path.clone(), module.clone()))
         };
-        all.flat_map(|all| Vec::from_iter(all.iter().filter_map(moved)))
+        all.flat_map(|all| Vec::from_iter(all.iter().filter_map(&mut moved)))
             .collect()
     }
 }
@@ -420,8 +441,14 @@ impl Roots {
         std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
     }
 
-    /// [`Self::real`], once for each folder. One that is no link lies under its own name in the folder above it.
+    /// [`Self::real`], once for each folder. One that is no link lies under its own name in the folder above it, except on
+    /// Windows: there a name can be spelled other than the file system spells it (`RUNNER~1` for `runneradmin`, which is how
+    /// a runner's `TEMP` is written, or another case), and the folder's own real path is the one that the roots have.
     fn real_folder(&mut self, folder: &Path) -> PathBuf {
+        if cfg!(windows) {
+            let known = self.folders.entry(folder.to_path_buf());
+            return known.or_insert_with(|| Self::real(folder)).clone();
+        }
         let (mut top, mut below) = (folder, Vec::new());
         while !self.folders.contains_key(top)
             && let Some(above) = top.parent().filter(|it| !it.as_os_str().is_empty())
@@ -720,9 +747,9 @@ impl Project {
             };
             Some(format!(
                 "library `{}` cannot be mounted at `{}` for library `{}`: {why}",
-                quoted(name),
-                quoted(&it.at),
-                quoted(&by.name),
+                written_out(name),
+                written_out(&it.at),
+                written_out(&by.name),
             ))
         })
     }
@@ -859,8 +886,30 @@ impl Project {
             .src()
             .filter(|_| !m.name.is_empty())?;
         let [beside, inside] = Self::places_below(src, &m.name);
-        let both = look(&beside).is_some() && look(&inside).is_some();
-        (both && !look(inside.parent()?).is_some_and(|it| it.is_symlink())).then(|| {
+        let mut check = |p: &Path| -> Result<Option<std::fs::FileType>, String> {
+            let seen = look(p);
+            if let Err(e) = look_at(p) {
+                return Err(format!("cannot inspect {}: {e}", p.display()));
+            }
+            Ok(seen)
+        };
+        let parent = inside.parent()?;
+        let parent_link = match check(parent) {
+            Ok(it) => it.is_some_and(|it| it.is_symlink()),
+            Err(why) => return Some(why),
+        };
+        let has_beside = match check(&beside) {
+            Ok(it) => it.is_some(),
+            Err(why) => return Some(why),
+        };
+        if parent_link {
+            return None;
+        }
+        let has_inside = match check(&inside) {
+            Ok(it) => it.is_some(),
+            Err(why) => return Some(why),
+        };
+        (has_beside && has_inside).then(|| {
             let (beside, inside) = (beside.display(), inside.display());
             format!(
                 "it has two files, {beside} and {inside}: remove one, or rename the second if it is a module of its own (none is called `{ROOT_FILE}`)"
@@ -889,7 +938,11 @@ impl Project {
         };
         for seg in folders.split('.').filter(|s| !s.is_empty()) {
             folder.push(seg);
-            if look(&folder).is_some_and(|it| it.is_symlink()) {
+            let seen = look(&folder);
+            if let Err(e) = look_at(&folder) {
+                return Some(format!("cannot inspect {}: {e}", folder.display()));
+            }
+            if seen.is_some_and(|it| it.is_symlink()) {
                 return Some(format!(
                     "its file would be reached through {}, a symbolic link: no folder of modules is a link (a module's file stands at its real place under the source root)",
                     folder.display()
@@ -914,7 +967,12 @@ impl Project {
         if let Some(why) = self.has_two_files(m, look) {
             return Some(why);
         }
-        match look(&file)? {
+        let seen = look(&file);
+        if let Err(e) = look_at(&file) {
+            return Some(format!("cannot inspect {}: {e}", file.display()));
+        }
+        let meta = seen?;
+        match meta {
             it if it.is_file() || it.is_symlink() && file.is_file() => None,
             it if it.is_symlink() => Some(format!(
                 "{} is a symbolic link that leads to no file",
@@ -1100,13 +1158,18 @@ impl Project {
         let file = normalize(&self.file);
         let folder = file.parent().unwrap_or(&file);
         // (the folder in which the file was named, and the one that holds it if that name is a link)
-        let on_disk = [
-            resolved(&self.file.with_file_name(".")),
-            resolved(&self.file).with_file_name(""),
-        ];
+        let Ok(dir_on_disk) = std::fs::canonicalize(self.file.with_file_name(".")) else {
+            return Vec::new();
+        };
+        let Ok(file_on_disk) = std::fs::canonicalize(&self.file) else {
+            return Vec::new();
+        };
+        let on_disk = [dir_on_disk, file_on_disk.with_file_name("")];
         let outside = |l: &Library| {
             l.src().is_some_and(|src| {
-                let leads_to = resolved(src);
+                let Ok(leads_to) = std::fs::canonicalize(src) else {
+                    return false;
+                };
                 !normalize(src).starts_with(folder)
                     && !on_disk.iter().any(|folder| leads_to.starts_with(folder))
             })
@@ -1555,7 +1618,7 @@ mod tests {
         ] {
             std::fs::write(dir.join(folder).join(PROJECT_FILE), text).unwrap();
         }
-        std::os::unix::fs::symlink(dir.join("a/src/D"), dir.join("link")).unwrap();
+        let linked = crate::tests::try_link(dir.join("a/src/D"), dir.join("link"));
         let p = Project::read(&dir.join(PROJECT_FILE)).unwrap();
         let paths: Vec<PathBuf> = [
             "a/src/D/Y.antt",
@@ -1585,11 +1648,68 @@ mod tests {
             of(1, "X"),
             of(0, "D.Z"),
             None,
-            of(0, "D.Y"),
+            // (where no link could be made, `link/Y.antt` is no file)
+            of(0, "D.Y").filter(|_| linked),
             of(0, "X"),
             None,
         ];
         assert_eq!(each, expected);
+    }
+
+    /// A file is named by its library however its folders are spelled: on Windows by the 8.3 short name or the case that a
+    /// path was written with, as with a `TEMP` of `C:\Users\RUNNER~1\...`. The roots are real paths, and so are the folders.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_spelled_in_another_case_holds_the_same_modules() {
+        let name = format!("antt-project-case-{}", std::process::id());
+        let dir = std::env::temp_dir().join(&name);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("a/src/D")).unwrap();
+        std::fs::write(dir.join("a/src/D/Y.antt"), "").unwrap();
+        std::fs::write(dir.join(PROJECT_FILE), r#"{ "name": "a", "src": "a/src" }"#).unwrap();
+        let p = Project::read(&dir.join(PROJECT_FILE)).unwrap();
+        let shouted = dir
+            .with_file_name(name.to_uppercase())
+            .join("a/src/D/Y.antt");
+        let found = p.module_of(&shouted);
+        let _ = std::fs::remove_dir_all(&dir);
+        let wanted = ModuleRef {
+            library: 0,
+            name: "D.Y".into(),
+        };
+        assert_eq!(found, Some(wanted), "{}", shouted.display());
+    }
+
+    /// The same with a real 8.3 short name, `RUNNER~1` for `runneradmin` in a runner's `TEMP`. Where the volume makes no short names, there is nothing to spell, and the test says so.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_spelled_as_a_short_name_holds_the_same_modules() {
+        use std::os::windows::process::CommandExt;
+        let name = format!("antt-project-short-name-{}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("a/src/D")).unwrap();
+        std::fs::write(dir.join("a/src/D/Y.antt"), "").unwrap();
+        std::fs::write(dir.join(PROJECT_FILE), r#"{ "name": "a", "src": "a/src" }"#).unwrap();
+        // (`%~sI` is how `cmd` spells a path with short names; it leaves a name alone that has none)
+        let said = std::process::Command::new("cmd")
+            .arg("/c")
+            .raw_arg(format!("for %I in (\"{}\") do @echo %~sI", dir.display()))
+            .output()
+            .unwrap();
+        let short = std::path::PathBuf::from(String::from_utf8_lossy(&said.stdout).trim());
+        let p = Project::read(&dir.join(PROJECT_FILE)).unwrap();
+        let found = p.module_of(&short.join("a/src/D/Y.antt"));
+        let _ = std::fs::remove_dir_all(&dir);
+        if short == dir {
+            eprintln!("no short name for {}: nothing was tested", dir.display());
+            return;
+        }
+        let wanted = ModuleRef {
+            library: 0,
+            name: "D.Y".into(),
+        };
+        assert_eq!(found, Some(wanted), "{}", short.display());
     }
 
     #[test]
@@ -1839,5 +1959,94 @@ mod tests {
         // a common prefix is not nesting
         let apart = of(&[("a", "s", &[]), ("b", "s2", &[])]);
         apart.held_together().expect("disjoint roots");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn no_module_file_and_has_two_files_follow_look_snapshot() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        struct Temp(PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "antt-e291-look-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let temp = Temp(root.clone());
+        let src = temp.0.join("src");
+        let sub = src.join("sub");
+        std::fs::create_dir_all(&sub).expect("create src/sub");
+        std::fs::write(sub.join("M.antt"), "").expect("write M.antt");
+        std::fs::write(sub.join("Lib.antt"), "").expect("write Lib.antt");
+        let beside = src.join("sub.antt");
+        std::fs::write(&beside, "").expect("write sub.antt");
+        let link = temp.0.join("a_link");
+        std::os::unix::fs::symlink(&sub, &link).expect("create symlink");
+        let symlink_ft = std::fs::symlink_metadata(&link)
+            .expect("stat symlink")
+            .file_type();
+
+        let project = Project {
+            file: temp.0.join(PROJECT_FILE),
+            libraries: vec![Library::of_files("a", src.clone(), vec![])],
+            native_extensions: Vec::new(),
+            axioms: Vec::new(),
+            mounts: Vec::new(),
+            unread: Vec::new(),
+        };
+
+        // Case 1: look reports src/sub as a symlink even though disk has a real folder.
+        let mut look_link = |p: &Path| {
+            if p == sub {
+                Some(symlink_ft)
+            } else {
+                what_is_at(p)
+            }
+        };
+        let why = project
+            .no_module_file(
+                &ModuleRef {
+                    library: 0,
+                    name: "sub.M".into(),
+                },
+                &mut look_link,
+            )
+            .expect("snapshot symlink should refuse");
+        assert!(why.contains("symbolic link"), "{why}");
+
+        // Case 2: has_two_files sees src/sub as a symlink from look, so returns None.
+        assert_eq!(
+            project.has_two_files(
+                &ModuleRef {
+                    library: 0,
+                    name: "sub".into(),
+                },
+                &mut look_link,
+            ),
+            None
+        );
+
+        // Case 3: look reports src/sub.antt absent even though it exists on disk.
+        let mut look_absent = |p: &Path| {
+            if p == beside { None } else { what_is_at(p) }
+        };
+        assert_eq!(
+            project.has_two_files(
+                &ModuleRef {
+                    library: 0,
+                    name: "sub".into(),
+                },
+                &mut look_absent,
+            ),
+            None
+        );
     }
 }

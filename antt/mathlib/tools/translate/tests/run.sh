@@ -1,56 +1,31 @@
 #!/usr/bin/env bash
-# Copyright 2026 Anthropic PBC
+# Copyright 2026 Open Rattle contributors
 # SPDX-License-Identifier: Apache-2.0
 
-# run.sh WORK: translates and checks the small Lean files here. What is false must not pass, and what is true must.
-# It takes a minute and needs Lean 4.35.0 and antt's programs on PATH, but not Mathlib. ANTT is antt's folder (default: the one around this library).
+# Takes the theorems of cases.tsv through the steps of ../../run.sh, and compares the verdicts. They need Lean 4.35.0, but not Mathlib.
+#   run.sh WORK
+# WORK is a new folder for the output. antt and antt-core come from antt's target/release, else from PATH. JOBS is the number of threads.
 set -euo pipefail
-[ $# -eq 1 ] || { sed -n '/^# run.sh/,/^# It/s/^# //p' "$0" >&2; exit 2; }
-here=$(cd "$(dirname "$0")" && pwd); tr=$here/..; tools=$tr/..; ANTT=${ANTT:-$tools/../..}
-mkdir -p "$1"; work=$(cd "$1" && pwd)
-[ -z "$(ls -A "$work")" ] || [ -e "$work/.translate-tests" ] || { echo "WORK must be empty, or the folder of an earlier run: $work" >&2; exit 2; }
-touch "$work/.translate-tests"; mkdir -p "$work/lean"; ulimit -s hard
-LEAN_SYSROOT=$(lean --print-prefix); lean=$LEAN_SYSROOT/bin/lean
-export LEAN_SYSROOT LEAN_PATH=$work/lean
-PATH=$ANTT/target/release:$PATH
-(cd "$tr/lean" && "$lean" -c "$work/lean/Dump.c" Dump.lean && "${lean}c" -O2 -o "$work/lean/dump" "$work/lean/Dump.c" dump.c)
+[ $# -eq 1 ] && [ ! -e "$1" ] || { sed -n '/^# Takes/,/^# WORK/s/^# //p' "$0" >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd); tr=$(dirname "$here"); top=$(cd "$tr/../.." && pwd); antt=$(cd "${ANTT:-$top/..}" && pwd)
+mkdir -p "$1/lean"; work=$(cd "$1" && pwd); PATH=$antt/target/release:$PATH; ulimit -s hard
+[[ $(lean --version) == *"version 4.35.0,"* ]] || { echo "this needs Lean 4.35.0, and PATH has: $(lean --version)" >&2; exit 2; }
+LEAN_SYSROOT=$(lean --print-prefix); lean=$LEAN_SYSROOT/bin/lean; dump=$work/lean/dump
+export LEAN_SYSROOT PATH LEAN_PATH=$work/lean LEAN_STACK_SIZE_KB=2000000 TR_THREADS=${JOBS:-$(nproc)}
+(cd "$tr/lean" && "$lean" -c "$work/lean/Dump.c" Dump.lean && "${lean}c" -O2 -o "$dump" "$work/lean/Dump.c" dump.c)
 cargo build --release --offline --quiet --manifest-path "$tr/Cargo.toml" --target-dir "$work/target"
-rm -rf "$work/base"; cp -rL "$tr/base" "$work/base"
-(cd "$work/base" && "$lean" -o "$work/lean/TrOv.olean" TrOv.lean); "$work/lean/dump" "$work/overrides.dump" -a TrOv > /dev/null
-failed=0
-# expect VERDICT TEXT FILE NAME...: VERDICT is passed or refused, and TEXT is in the output.
-expect() {
-  local want=$1 text=$2 file=$3 out=$work/$3.log w=$work/$3 got=refused; shift 3
-  rm -rf "$w"; mkdir -p "$w/out"
-  if ! (cd "$here" && "$lean" -o "$work/lean/$file.olean" "$file.lean") > "$out" 2>&1 || ! "$work/lean/dump" "$w/lean.dump" -i "$file" $(printf -- '-r %s ' "$@") >> "$out" 2>&1; then
-    echo "WRONG: $file doesn't compile in Lean:"; tail -n 15 "$out"; failed=1; return 0
-  fi
-  if TR_OV=$work/overrides.dump "$work/target/release/tr" run "$w/lean.dump" "$w/out" "$work/base" "$@" >> "$out" 2>&1 \
-    && python3 "$tools/check.py" "$w" "$ANTT" "$@" >> "$out" 2>&1; then got=passed; fi
-  if [ $got = "$want" ] && grep -qF -- "$text" "$out"; then echo "ok: $file $* $got"; else echo "WRONG: $file $* $got; it should be $want, with: $text ($out)"; failed=1; fi
-}
-expect refused 'VAdd: not the constant that the translator was written for' OwnName claim
-expect refused 'not proved: claim@u' AtProp claim
-expect passed 'PASSED' AtProp honest in_prop
-expect passed 'PASSED' OwnRecOn use
-expect refused 'not proved: claim' OwnProj claim
-expect passed 'PASSED' OwnProj holds fields
-expect refused 'not proved: claim' OwnSize claim
-expect passed 'PASSED' OwnSize holds
-expect passed 'PASSED' OwnSize lean_sizes
-# The translator doesn't support the type of Lean.Syntax, so it proves neither what is false of it nor what is true.
-expect refused 'there are no drafts' OwnSyntax claim
-expect refused 'not proved: claim' OwnScopes claim
-expect passed 'PASSED' OwnScopes nine_is_9
-expect refused 'not proved: claim' OwnZero claim
-expect passed 'PASSED' OwnZero ctrl
-for k in 2 3 4 5 6 7 8 9; do expect refused "not proved: «${k}x»" OwnText "«${k}x»"; done
-expect passed 'PASSED' OwnText '««5x»»»'
-for x in claim claimT claimU; do expect refused "not proved: $x" OwnFields $x; done
-expect passed 'PASSED' OwnFields good differ
-expect refused 'not proved: by_cheat' Cheat by_cheat
-expect refused 'not proved: by_sorry' Cheat by_sorry
-expect passed 'fun_ext'"'"'@v' Honest flip_size g_zero ev_two str bits bv "em'" same_self "trans'" "fun_ext'" ex_elim pprod cast_self uses axioms eps_exists
-python3 "$here/test_meaning.py" "$work/target/release/tr" "$work/base" || failed=1
-[ $failed = 0 ] && echo "all as they should be"
-exit $failed
+cp -rL "$tr/base" "$work/base"; (cd "$work/base" && "$lean" -o "$work/lean/TrOv.olean" TrOv.lean)
+"$dump" "$work/overrides.dump" -a TrOv
+wrong=0
+while IFS=$'\t' read -r file theorem wanted <&3; do
+  at=$work/$theorem; mkdir -p "$at/out"; cp -r "$work/base" "$at/base"; code=0
+  {
+    for m in Unchecked "$file"; do [ -e "$work/lean/$m.olean" ] || (cd "$here" && "$lean" -o "$work/lean/$m.olean" "$m.lean") || code=9; done
+    [ $code -ne 0 ] || "$dump" "$at/lean.dump" -i "$file" -r "$theorem" || code=9
+    [ $code -ne 0 ] || TR_OV=$work/overrides.dump "$work/target/release/tr" run "$at/lean.dump" "$at/out" "$at/base" "$theorem" || code=9
+  } > "$at/log" 2>&1
+  [ $code -ne 0 ] || python3 "$top/tools/check.py" "$at" "$antt" "$theorem" >> "$at/log" 2>&1 || code=$?
+  case $code in 0) got=passes ;; 1) got=refused ;; *) got="no verdict ($code)" ;; esac
+  if [ "$got" = "$wanted" ]; then echo "ok     $file: $theorem $got"; else echo "WRONG  $file: $theorem: $got, not $wanted; see $at/log"; wrong=1; fi
+done 3< <(tail -n +2 "$here/cases.tsv")
+exit $wrong

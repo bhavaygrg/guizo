@@ -118,6 +118,26 @@ macro_rules! dividing {
                 remainder
             }
 
+            #[inline]
+            pub const fn strict_div_euclid(self, other: $T) -> $T
+                ensures value { result ≡ specs.int.div_euclid self other }
+                ensures nonzero { ¬ (other ≡ pos 0) }
+                ensures fits { $at usize_bits λ bits. specs.int.Fits bits (specs.int.quotient self other) }
+                panics_only_if { $at usize_bits λ bits. ¬ specs.int.CanDivide bits self other }
+            {
+                self.div_euclid(other)
+            }
+
+            #[inline]
+            pub const fn strict_rem_euclid(self, other: $T) -> $T
+                ensures value { result ≡ specs.int.rem_euclid self other }
+                ensures nonzero { ¬ (other ≡ pos 0) }
+                ensures fits { $at usize_bits λ bits. specs.int.Fits bits (specs.int.quotient self other) }
+                panics_only_if { $at usize_bits λ bits. ¬ specs.int.CanDivide bits self other }
+            {
+                self.rem_euclid(other)
+            }
+
             // ---- These panic only if the divisor is 0.
 
             #[inline]

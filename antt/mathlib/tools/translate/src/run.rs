@@ -52,8 +52,8 @@ const DEAR: u64 = 300_000;
 pub fn main(args: &[String]) {
     let t0 = std::time::Instant::now();
     let (out, base_dir) = (&args[0], &args[1]);
-    let asked: Vec<Name> = args[2..].iter().map(|s| find(s).unwrap_or_else(|| { eprintln!("{s} isn't in the dump"); std::process::exit(2) })).collect();
-    let _ = crate::sig::ASKED.set(asked.clone());
+    let asked = args[2..].iter().map(|s| asked(s).unwrap_or_else(|| { eprintln!("{s} isn't in the dump"); std::process::exit(2) })).collect();
+    let _ = crate::sig::ASKED.set(asked);
     base::load(&format!("{base_dir}/NAMES.tsv"));
     level::load_base(&format!("{base_dir}/NAMES.tsv"));
     crate::names::init(base_dir);
@@ -63,13 +63,9 @@ pub fn main(args: &[String]) {
     fixed.insert("◌≡◌".into(), "std.Path".into());
     for n in ["◌↔◌", "◌∨₁◌"] { fixed.insert(n.into(), "std.Logic".into()); }
     for c in items::all_constants() { for r in base::all(c) { if r.part != "fields" { fixed.insert(r.antt.clone(), r.module.clone()); } } }
-    let roots: Vec<ItemId> = if sigs::on() { sigs::roots() } else { items::all_constants().into_iter().filter(|c| !env().twinned.contains_key(c)).collect() };
-    // Lean's theorem over Sort u holds for Prop too, so what is asked for is translated there as well, though nothing may use it there.
-    let at_prop: Vec<ItemId> = asked.iter().flat_map(|&c| level::at_prop(c)).collect();
-    // check.py wants a proof for each of these lines: Lean's name, the label for the copy, and AnTT's name.
-    let lines = asked.iter().chain(&at_prop).map(|&i| format!("{}\t{}\t{}\n", show(level::item_mask(i).0), level::show_item(i), base::item_name(i, "main")));
-    std::fs::write(format!("{out}/asked.tsv"), lines.collect::<String>()).unwrap();
-    let roots: Vec<ItemId> = roots.into_iter().chain(at_prop).collect();
+    let mut roots: Vec<ItemId> = if sigs::on() { sigs::roots() } else { items::all_constants().into_iter().filter(|c| !env().twinned.contains_key(c)).collect() };
+    // Nothing may use at Prop what was asked for, so its copies there are roots too.
+    for &c in crate::sig::ASKED.get().unwrap() { roots.extend(level::copies(c)) }
     let threads = items::threads();
     let cl = items::closure_of(&roots, threads, &base::is_base);
     let mut order = cl.order;

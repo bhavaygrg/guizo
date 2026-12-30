@@ -16,3 +16,5 @@ bash stage0/check-dispatch-test.sh
 "${ANTT:-antt}" check .
 "${ANTT:-antt}" check --step-limit 400000000000 --memory-limit 256GiB ../bootstrap/proof
 "${ANTT:-antt}" check stage0/src
+"${ANTT:-antt}" check validate/src
+validate/tools/check_loop.sh

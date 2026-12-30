@@ -2163,8 +2163,8 @@ impl Tree {
         let children: Vec<Child> =
             (resolve.children_given(from)).unwrap_or_else(|| header.mods.clone());
         let mut firsts = Vec::from_iter(header.paths.iter().map(|it| first_name(&it.whole)));
-        firsts.dedup();
         firsts.sort_unstable();
+        firsts.dedup();
         let bringing = header.bringing(|name| firsts.binary_search(&name).is_ok());
         let mut found: Vec<Option<Found>> = vec![None; header.paths.len()];
         // each leaf's path from a library's name on, once the leaf has been read
@@ -2355,16 +2355,20 @@ impl Tree {
         let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
         let mut unseen = self.lines.mods.sorted().filter(|it| it.1.is_err());
         refused.or_else(|| {
-            unseen.find_map(|(it, _)| {
-                // (a place at which the system can't look may hold it)
-                let there = looked
-                    .a_file_of(it, resolve.project()?.0)
-                    .unwrap_or(Some(true))?;
-                (there && !resolve.plugins().lack(it)).then_some(())?;
-                let why = text_of(it, resolve).err()?;
-                Some(format!(
-                    "antt cannot see whether a library is mounted on a name of module `{it}`: {why}"
-                ))
+            unseen.find_map(|(it, err)| {
+                let err = err.as_ref().err()?;
+                if resolve.plugins().lack(it) {
+                    return None;
+                }
+                match looked.a_file_of(it, resolve.project()?.0)? {
+                    Ok(true) => Some(format!(
+                        "antt cannot see whether a library is mounted on a name of module `{it}`: {err}"
+                    )),
+                    Err(why) => Some(format!(
+                        "antt cannot see whether a library is mounted on a name of module `{it}`: {why}"
+                    )),
+                    Ok(false) => None,
+                }
             })
         })
     }
@@ -2499,10 +2503,14 @@ impl Tree {
             return None;
         }
         let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let has_a_file = |(project, _)| looked.a_file_of(whole, project).transpose();
+        let has_a_file = |(project, _)| looked.a_file_of(whole, project);
         let taken = match resolve.project().and_then(has_a_file) {
-            Some(Err(why)) => return Some(format!("where a module may lie: {why}")),
-            Some(Ok(there)) => there,
+            Some(Ok(yes)) => yes,
+            Some(Err(why)) => {
+                return Some(format!(
+                    "where antt cannot see whether a module lies too: {why}"
+                ));
+            }
             None => {
                 resolve.no_module(whole).is_none()
                     || resolve.wants_its_text(whole)
@@ -2512,7 +2520,8 @@ impl Tree {
             }
         };
         taken.then(|| {
-            "where a module lies too: a module comes from one place, so move one of the two".into()
+            "where a module lies too: a module comes from one place, so move one of the two"
+                .to_string()
         })
     }
 

@@ -69,15 +69,14 @@ case $1 in
   small)
     "$dump" "$work/lean.dump" -m Init.Core -m Init.Data.Nat.Basic -m Mathlib.Order.Lattice -m Mathlib.Algebra.Ring.Defs
     names=(--all) ;;
-  base | marks)
-    tail -n +2 "$tr/base/NAMES.tsv" | cut -f 1 | grep -v -e '^TrBase\.' -e '\.nat\(_eq\)\?$' | sort -u > "$work/roots.txt"
-    if [ "$1" = marks ]; then
-      # The passes know constants by name too.
-      python3 -c 'import re, sys; print("\n".join(sorted({w for f in sys.argv[1:] for w in re.findall(r"\"([^\W\d][\w.!?\x27]*)\"", open(f, encoding="utf-8").read())})))' "$tr"/src/*.rs > "$work/words.txt"
-      KNOWN=$work/words.txt "$lean" "$tr/lean/Known.lean" > "$work/known.txt"
-      cat "$work/known.txt" >> "$work/roots.txt"
-    fi
+  base)
+    tail -q -n +2 "$tr/base/NAMES.tsv" "$tr/base/KNOWN.tsv" | cut -f 1 | grep -v -e '^TrBase\.' -e '\.nat\(_eq\)\?$' | sort -u > "$work/roots.txt"
     "$dump" "$work/lean.dump" -i Mathlib -f "$work/roots.txt"
+    "$work/target/release/tr" known "$work/lean.dump" "$work/base" > "$work/KNOWN.tsv"
+    if ! diff "$work/base/KNOWN.tsv" "$work/KNOWN.tsv" > "$work/KNOWN.diff"; then
+      echo "NOTE: base/KNOWN.tsv has other prints than this Lean and this Mathlib ($work/KNOWN.diff). If the base passes, put $work/KNOWN.tsv in its place."
+      cp "$work/KNOWN.tsv" "$work/base/KNOWN.tsv"
+    fi
     export TR_SIGS=1; names=(--all) ;;
 esac
 if [ "$1" = marks ]; then

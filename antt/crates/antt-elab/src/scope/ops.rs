@@ -54,12 +54,13 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `name` (ending at `first` in `table`) begins an operator: the table has no `first`, but has operators that begin so. If so, records them for the rest of the
-    /// sequence. `Err` if one of them, written prefix, is a member of an item that shares the module's spelling.
+    /// sequence.
     #[inline(never)]
     pub(super) fn begins_an_operator(
         &mut self,
         (name, span): (Dotted<'_>, Span),
         (table, first): (&ModuleExports, &str),
+        beside: Option<GlobalId>,
     ) -> SResult<bool> {
         if first.contains('.') || self.asked.has_a_row(table, first) {
             return Ok(false);
@@ -80,25 +81,24 @@ impl<'a, 't> Scoper<'a, 't> {
         };
         let near = from(first.to_string()).chain(from(format!("{}{first}", atoms::HOLE)));
         let mut rows = Vec::from_iter(near.filter(begins_so));
-        rows.dedup_by_key(|row| &row.spelling);
-        // In front of its arguments `M.◌+◌` may be a path that a host lends. Then the infix form is refused: it would pass
-        // the lent path by and mean the module's operator.
-        if !name.rooted {
-            let before = &name.names[..name.names.len() - first.len()];
-            for row in &rows {
-                let in_front = format!("{before}{}", row.spelling);
-                // (a path that the host refuses is told as that, where the row is read)
-                let lent = self.lent_as(&in_front);
-                if lent.is_some_and(|it| it.read > 1 && !matches!(it.means, Lent::Refused(_))) {
-                    return self.finds_cold(span, |_| {
-                        crate::matter::scope::Finding::InfixNameIsLentToo {
-                            written: Self::dotted_name(name),
-                            in_front: Self::dotted_name(Dotted::plain(&in_front)),
-                        }
-                    });
+        if let Some(item) = beside
+            && let Some(row) = rows.iter().find(|row| self.covers(item, row))
+        {
+            return self.finds_cold(span, |s| {
+                let owner_names =
+                    name.names[..name.names.len() - first.len()].trim_end_matches('.');
+                crate::matter::scope::Finding::CoveredModuleOperator {
+                    written: Self::dotted_name(name),
+                    owner: Box::new(Self::dotted_name(Dotted {
+                        names: owner_names,
+                        ..name
+                    })),
+                    operator: Box::new(Self::name_spelling(&row.spelling)),
+                    of_type: Box::new(s.item_by_its_own_name(item)),
                 }
-            }
+            });
         }
+        rows.dedup_by_key(|row| &row.spelling);
         let dot = text.rfind('.').expect("a qualified operator has a dot");
         let module = &text[..=dot];
         let before = &name.names[..name.names.len() - first.len()];

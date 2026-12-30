@@ -1,12 +1,18 @@
--- Copyright 2026 Anthropic PBC
+-- Copyright 2026 Open Rattle contributors
 -- SPDX-License-Identifier: Apache-2.0
-
--- After issue #1531. `S.recOn` has fewer levels than `S`.
 import Lean
+/-! A theorem under the name of a function that Lean makes for each type, after an example in anthropics/rattle#1531. -/
 open Lean Elab Command
-run_cmd liftCoreM do  -- declared by hand, so Lean adds no `recOn`
-  let u := Level.succ (.param `u); let x := mkConst ``PUnit.unit [u]
-  let s : Expr := mkConst `S [.param `u]
-  addDecl (.inductDecl [`u] 0 [{ name := `S, type := .sort 0, ctors := [{ name := `S.mk, type := .forallE `h (mkApp3 (mkConst ``Eq [u]) (mkConst ``PUnit [u]) x x) s .default }] }] false)
-theorem S.recOn {motive : S.{0} → Prop} (t : S.{0}) (h : ∀ x, motive (S.mk x)) : motive t := h rfl
-theorem use (s : S.{0}) : True := S.recOn (motive := fun _ => True) s fun _ => trivial
+
+/- Declared by hand, `Whole` gets no `recOn` from Lean. -/
+run_cmd liftCoreM do
+  let l := Level.succ (.param `u)
+  let unit := mkConst ``PUnit.unit [l]
+  let field := mkApp3 (mkConst ``Eq [l]) (mkConst ``PUnit [l]) unit unit
+  addDecl (.inductDecl [`u] 0 [{
+    name := `Whole, type := .sort 0
+    ctors := [{ name := `Whole.mk, type := .forallE `h field (mkConst `Whole [.param `u]) .default }] }] false)
+
+/-- Lean's own would have a level more than `Whole`. -/
+theorem Whole.recOn {motive : Whole.{0} → Prop} (t : Whole.{0}) (h : ∀ x, motive (Whole.mk x)) : motive t := h rfl
+theorem used (s : Whole.{0}) : True := Whole.recOn (motive := fun _ => True) s fun _ => trivial

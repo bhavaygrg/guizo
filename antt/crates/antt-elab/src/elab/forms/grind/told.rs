@@ -188,17 +188,19 @@ impl Worded for FailsAt {
             let goes_on = if self.values.is_empty() { "`" } else { "`," };
             to.words(", where it asks for `").term(part).words(goes_on);
         }
-        // Keep all the pairs in the report. In words, give twelve, or thirteen if that is all.
-        let n = self.values.len();
-        let shown = if n > 13 { 12 } else { n };
-        for (i, TermAt { term, value }) in self.values[..shown].iter().enumerate() {
+        // The words name twelve values, or thirteen where that is all of them; `values` has every one.
+        let named = match self.values.len() {
+            ..=13 => self.values.len(),
+            _ => 12,
+        };
+        for (i, TermAt { term, value }) in self.values.iter().take(named).enumerate() {
             to.words(if i == 0 { " at `" } else { ", `" })
                 .term(term)
                 .words("` = `")
                 .term(value)
                 .words("`");
         }
-        let more = self.more + (n - shown);
+        let more = self.more + self.values.len() - named;
         if more > 0 {
             to.words(", and ").number(more as u64).words(" more terms");
         }
