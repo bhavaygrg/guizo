@@ -102,7 +102,10 @@ fn kib_after_in(mut text: impl Read, key: &[u8]) -> Option<u64> {
     let mut after_key = false;
     let mut number = None;
     loop {
-        let n = text.read(&mut piece).ok()?;
+        let n = match text.read(&mut piece) {
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            read => read.ok()?,
+        };
         if n == 0 {
             return number;
         }

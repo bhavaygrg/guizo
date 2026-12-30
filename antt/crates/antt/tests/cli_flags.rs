@@ -305,7 +305,7 @@ fn a_wrong_number_of_arguments_gets_a_reason() {
 /// named, with the commands that there are, in two lines on standard error, and not the whole usage text, which would say nothing of it.
 #[test]
 fn a_word_that_is_no_command_is_named() {
-    let said = "usage: antt COMMAND …, with COMMAND one of check, print, nf, type, fmt, lsp, info, tokens, report, interface (`antt help` has every command and flag)";
+    let said = "usage: antt COMMAND …, with COMMAND one of check, print, nf, type, fmt, lsp, info, tokens, report, interface, init (`antt help` has every command and flag)";
     for (args, word) in [
         (&["frobnicate"][..], "frobnicate"),
         (&["frobnicate", "."][..], "frobnicate"),
@@ -323,10 +323,7 @@ fn a_word_that_is_no_command_is_named() {
         assert!(o.stdout.is_empty(), "{args:?}: the whole usage text");
         assert_eq!(
             err.lines().collect::<Vec<_>>(),
-            [
-                &*format!("antt: `{}` is not a command", args[0]),
-                "usage: antt COMMAND …, with COMMAND one of check, print, nf, type, fmt, lsp, info, tokens, report, interface, init (`antt help` has every command and flag)"
-            ],
+            [&*format!("antt: `{word}` is not a command"), said],
             "{args:?}"
         );
     }

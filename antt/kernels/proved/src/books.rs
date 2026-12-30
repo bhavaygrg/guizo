@@ -91,6 +91,11 @@ fn decode_rank_leb128(slice: &[u8]) -> Option<u128> {
     None
 }
 
+/// A rank is below 2^128 (wire.md). The proof reads past it, so it is held to that here.
+pub fn rank_fits(p: &Part, frame: &[u8]) -> bool {
+    !matches!(p.body, Body::Def(..)) || rank(p, frame).is_some()
+}
+
 fn rank(p: &Part, frame: &[u8]) -> Option<u128> {
     let Body::Def(at, kind, ..) = p.body else {
         return None;

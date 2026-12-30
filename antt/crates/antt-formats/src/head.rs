@@ -125,26 +125,6 @@ impl OwnLines for () {
     }
 }
 
-/// The keys of [`LINE_KEYS`] whose line a header may state more than once: the ones it holds a
-/// row for each of (`import`, `passes`, `covers`, a `limits` line for each set of limits) and the
-/// ones that `antt-core`'s second reader of the format lets stand again (`files.rs`, `fn head`).
-/// Every other key stands once, in that reader. [`stands_once`] gives each of them a bit.
-const REPEATED: [&str; 9] = [
-    "import", "saw", "stands", "written", "passes", "applies", "covers", "asked", "limits",
-];
-
-/// The bit that the key `key` has in the set of the lines that [`Stated::parsed_on`] has read,
-/// or `None` for a key that may repeat (a key that is no key of [`LINE_KEYS`] is the caller's,
-/// `own`, to judge). A header states such a key once, and `antt-core`'s reader refuses a second
-/// line of it too, so a repeat is a damaged, hand-edited or foreign file.
-fn stands_once(key: &str) -> Option<u64> {
-    let at = LINE_KEYS.iter().position(|&(it, _)| it == key)?;
-    (!REPEATED.contains(&key)).then(|| 1u64 << at)
-}
-
-// (a bit for each key of LINE_KEYS: a table longer than a u64 would shift one out)
-const _: () = assert!(LINE_KEYS.len() <= 64);
-
 impl Stated {
     /// The lines at the top of `bytes`, a whole file. The writer's own lines aren't checked, so it takes files that antt refuses.
     pub fn parse(bytes: &[u8]) -> Result<Stated, String> {
@@ -152,11 +132,6 @@ impl Stated {
     }
 
     /// [`Stated::parse`] from byte `pos` of `bytes` on: from 0, or from just behind the `head` line. `self` and `version`: what the lines before that gave.
-    ///
-    /// A line whose key may stand once ([`stands_once`]) stands once: a second one is refused
-    /// as `two <key> lines`, in the wording that `natives`, `holes` and the rest already had.
-    /// What a header may repeat is [`REPEATED`], so both readers of the format accept the same
-    /// files.
     pub fn parsed_on(
         self,
         mut version: Option<String>,
@@ -198,12 +173,6 @@ impl Stated {
                 return Err(format!(
                     "a {key} line after the head line, which does not seal it"
                 ));
-            }
-            if let Some(bit) = stands_once(key) {
-                if stood_once & bit != 0 {
-                    return Err(format!("two {key} lines"));
-                }
-                stood_once |= bit;
             }
             match key {
                 // (checked at once, so that an older format's lines below are not misreported as
@@ -295,6 +264,7 @@ impl Stated {
                 }
                 "reads" if seen_reads => return Err("two reads lines".into()),
                 "reads" => {
+                    seen_reads = true;
                     let mut parts = val.split(' ');
                     h.reads = match (parts.next(), parts.next(), parts.next(), parts.next()) {
                         (Some("complete"), Some(n), Some(b), None) => {
@@ -337,6 +307,7 @@ impl Stated {
                         (val.trim().parse()).map_err(|e| format!("bad directory line: {e}"))?
                 }
                 "limits" => h.made_under.push(MadeUnder::parse_line(val)?),
+                "natives" if h.natives.is_some() => return Err("two natives lines".into()),
                 "natives" => {
                     h.natives = Some(val.split_ascii_whitespace().map(String::from).collect())
                 }
@@ -353,7 +324,7 @@ impl Stated {
                             .map_err(|e| format!("bad unused line: {e}"))
                     };
                     // (one line, of two words for each leaf)
-                    if !words.len().is_multiple_of(2) {
+                    if !words.len().is_multiple_of(2) || !h.unused.is_empty() {
                         return Err(format!("bad unused line: {line}"));
                     }
                     for row in words.chunks(2) {
@@ -375,6 +346,7 @@ impl Stated {
                         h.handles.push(Handle(handle));
                     }
                 }
+                "holes" if h.holes.is_some() => return Err("two holes lines".into()),
                 "holes" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad holes line: {e}"))?;
@@ -383,6 +355,7 @@ impl Stated {
                     }
                     h.holes = Some(ReportJson(v));
                 }
+                "axioms" if h.axioms.is_some() => return Err("two axioms lines".into()),
                 "axioms" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad axioms line: {e}"))?;
@@ -391,7 +364,9 @@ impl Stated {
                     }
                     h.axioms = Some(ReportJson(v));
                 }
+                "rests-on" if h.rests_on.is_some() => return Err("two rests-on lines".into()),
                 "rests-on" => h.rests_on = Some(rested_on(val)?),
+                "skipped" if h.skipped.is_some() => return Err("two skipped lines".into()),
                 "skipped" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad skipped line: {e}"))?;
@@ -400,6 +375,7 @@ impl Stated {
                     }
                     h.skipped = Some(ReportJson(v));
                 }
+                "refused" if !h.refused.is_empty() => return Err("two refused lines".into()),
                 "refused" => {
                     h.refused =
                         serde_json::from_str(val).map_err(|e| format!("bad refused line: {e}"))?;
@@ -413,7 +389,6 @@ impl Stated {
                         break;
                     }
                 }
-                // (one before the `head` line was read by an earlier call, which `stood_once` does not know)
                 "digest" if h.digest.is_some() => return Err("two digest lines".into()),
                 "digest" => h.digest = Some(val.to_string()),
                 "why" => {

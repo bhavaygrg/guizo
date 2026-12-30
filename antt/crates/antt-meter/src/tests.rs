@@ -3,9 +3,13 @@
 
 //! Tests that stay where a correction is taken out of `lib.rs`, so that they can show its fault.
 
-use super::{opened, resident_of};
+use super::{kib_after_in, opened};
 use std::io::Read;
 use std::time::Duration;
+
+fn resident_of(text: impl Read) -> Option<u64> {
+    kib_after_in(text, b"VmRSS:")?.checked_mul(1024)
+}
 
 #[test]
 fn a_group_still_limits_memory_without_readable_statistics() {

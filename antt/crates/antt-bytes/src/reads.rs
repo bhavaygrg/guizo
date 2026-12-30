@@ -183,10 +183,6 @@ pub struct OwnedRead {
 /// two reads of one name and kind, with hashes or owners apart, must not keep their coming order.
 pub fn encode_reads(reads: &[OwnedRead]) -> Vec<u8> {
     use crate::bytes::{put_str, put_uint};
-    fn key(r: &OwnedRead) -> (&str, u8, [u8; 32], Option<&str>) {
-        let it = &r.read;
-        (&it.name, it.kind.tag(), it.hash.0, r.owner.as_deref())
-    }
     let mut reads: Vec<&OwnedRead> = reads.iter().collect();
     fn key(r: &OwnedRead) -> (&str, u8, &[u8; 32], Option<&str>) {
         let read = &r.read;

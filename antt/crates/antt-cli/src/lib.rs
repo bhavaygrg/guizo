@@ -385,8 +385,6 @@ fn flags_of(synopsis: &str) -> Vec<String> {
     flags
 }
 
-/// `cmd`'s own help: its synopses as the usage text has them, what it does, and a line for each flag that they name. `None`: antt has no
-/// such command. No line passes 200 bytes, since many readers cut longer ones; the usage text has lines of over 1,600.
 /// `cmd` is no command: say so with the short usage, and exit 2 (called incorrectly).
 fn not_a_command(cmd: &str) -> ExitCode {
     let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
@@ -398,6 +396,8 @@ fn not_a_command(cmd: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// `cmd`'s own help: its synopses as the usage text has them, what it does, and a line for each flag that they name. `None`: antt has no
+/// such command. No line passes 200 bytes, since many readers cut longer ones; the usage text has lines of over 1,600.
 fn help_for(cmd: &str, registry: NativeRegistry) -> Option<String> {
     let (_, does) = COMMANDS.iter().find(|(name, _)| *name == cmd)?;
     let usage = usage_text(registry);
@@ -6317,12 +6317,16 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         out.line(format_args!("{help}"));
         return out.ends(ExitCode::SUCCESS);
     }
-    if matches!(
-        args.first().map(String::as_str),
-        Some("help" | "--help" | "-h")
-    ) {
+    // (`--version` is no command and has no help of its own, so a help word after it asks for antt's)
+    let after_version = of.is_some() && args[0] == "--version";
+    if after_version
+        || matches!(
+            args.first().map(String::as_str),
+            Some("help" | "--help" | "-h")
+        )
+    {
         // `antt help NAME` for no command says so, as `antt NAME --help` does (#130)
-        if let Some(cmd) = of {
+        if let Some(cmd) = of.filter(|_| !after_version) {
             return not_a_command(cmd);
         }
         out.line(format_args!("{}", usage_text(registry)));

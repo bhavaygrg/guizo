@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: correction E278 of guizo/registry/corrections.toml.
 // Modified by the Guizo project: the keyword `package` and a block named `«package»` begin different operators (fault
-// E302 of upstream's record; the correction is by manelsen, in Open Rattle). Correction E269 of
-// guizo/registry/corrections.toml.
+// E302 of upstream's record; the correction is by manelsen, in Open Rattle).
 
 // Modified by the Guizo project: correction e280-own-case of guizo/registry/corrections.toml.
 
@@ -147,26 +146,6 @@ impl<'a, 't> Scoper<'a, 't> {
                 },
                 sites: self.resolutions.drain(recorded..).map(leads_to).collect(),
             });
-        }
-        // (Where an item shares the module's spelling, `Q.◌⊕◌` is the item's member, if it has one of that name. `a Q.⊕ b` would then be another thing under the same name.)
-        for row in &rows {
-            let whole = format!("{before}{}", row.spelling);
-            let whole = Dotted {
-                names: &whole,
-                ..name
-            };
-            if self.is_a_member_that_covers(whole, row) {
-                let item = Dotted {
-                    names: before.trim_end_matches('.'),
-                    ..name
-                };
-                return self.err(
-                    span,
-                    format!(
-                        "`{name}`: `{whole}` is a member of `{item}` here, and the operator that this form would mean is another, of the module that shares the name `{item}`. For the member, write `{whole}` before its arguments. For the module's, bring the module in under another name: `use … as …`"
-                    ),
-                );
-            }
         }
         Ok(!rows.is_empty())
     }

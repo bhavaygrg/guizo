@@ -558,10 +558,6 @@ impl<'f> Server<'f> {
         if let Some(doc) = &h.doc {
             value += &format!("\n\n{doc}");
         }
-        let kind = match plain {
-            true => "plaintext",
-            false => "markdown",
-        };
         Ok(json!({
             "contents": {"kind": kind, "value": value},
             "range": idx.range_json(h.span.start as usize, h.span.end as usize),
@@ -593,7 +589,7 @@ impl<'f> Server<'f> {
                             json!({"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}})
                         }
                     };
-                    Some(json!({"uri": path_to_uri(&without_dot_segments(&path)), "range": range}))
+                    Some(json!({"uri": path_to_uri(&path), "range": range}))
                 }
                 // (there is no file for an editor to open)
                 DefSite::BuiltIn { .. } | DefSite::Built { .. } => None,

@@ -485,13 +485,6 @@ pub(crate) fn inline(attributes: Attributes<'_>) -> Outcome<Inline> {
         "never" => Ok(Inline::Never),
         _ => Err((path.span(), Error::MalformedAttribute)),
     }
-    if arguments.len() == 1 && is_word(arguments.element(0), "always") {
-        return Ok(Inline::Always);
-    }
-    if arguments.len() == 1 && is_word(arguments.element(0), "never") {
-        return Ok(Inline::Never);
-    }
-    Err((attribute.name().span(), Error::MalformedAttribute))
 }
 
 pub(crate) fn is_cold(attributes: Attributes<'_>) -> bool {
