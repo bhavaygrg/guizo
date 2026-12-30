@@ -4,7 +4,7 @@
 //
 // From regex-lite 0.1.9 (https://github.com/rust-lang/regex), regex-lite/src/nfa.rs, commit
 // 0c07fae444adf0802d84455e689f1143d2dd7790, under MIT or Apache-2.0.
-// Modified by the Guizo project: the name of a group is a `String`, and its map is always a `HashMap`. `core` and `alloc` are written `std`.
+// Modified by the Guizo project: the name of a group is a `String`, and its map is always a `HashMap`. `core` and `alloc` are written `std`, and its maps of keys that others may choose have a seed drawn at random.
 
 use std::{cell::RefCell, mem::size_of};
 
@@ -257,7 +257,8 @@ impl std::fmt::Debug for State {
 /// We define a type alias here so that we can transparently use a `HashMap`
 /// whenever it's available. We do so presumably because it's faster, although
 /// there are no benchmarks verifying this.
-type CaptureNameMap = std::collections::HashMap<String, u32>;
+type CaptureNameMap =
+    std::collections::HashMap<String, u32, std::collections::hash_map::RandomState>;
 
 #[derive(Debug)]
 struct Compiler {
@@ -274,6 +275,7 @@ impl Compiler {
             is_start_anchored: false,
             is_match_empty: false,
             static_explicit_captures_len: None,
+            // random seed: `CaptureNameMap` names `RandomState`.
             cap_name_to_index: CaptureNameMap::default(),
             cap_index_to_name: vec![],
             memory_extra: 0,

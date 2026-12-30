@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/app/src/msi.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a comment says why its map may keep a fixed seed.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -157,6 +157,7 @@ impl<'a> Layout<'a> {
         if !valid_name(app) {
             return Err(format!("name: {app:?} can't be a folder's name on Windows"));
         }
+        // fixed seed: the names are of the files of the app that its author packages.
         Ok(Layout { app: app.into(), folders: vec![(0, app.into())], files: Vec::new(), known: HashMap::new(), taken: HashSet::new() })
     }
 

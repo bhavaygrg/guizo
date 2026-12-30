@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/middleware/src/limit.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! A rate limit: how many requests one client may make in a time.
 //!
@@ -58,6 +58,7 @@ use crate::headers::with_field;
 use crate::Layer;
 use http::response::Response;
 use server::{Call, Handler};
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr};
 use std::sync::{Arc, Mutex};
@@ -174,7 +175,7 @@ impl Config {
             key: self.key,
             exempt: self.exempt,
             clock,
-            table: Mutex::new(HashMap::new()),
+            table: Mutex::new(HashMap::with_hasher(RandomState::new())),
         })))
     }
 }
@@ -193,7 +194,7 @@ struct Shared {
     exempt: Vec<String>,
     clock: Clock,
     /// For each client, when its bucket is full again, in steps of the clock.
-    table: Mutex<HashMap<String, u128>>,
+    table: Mutex<HashMap<String, u128, RandomState>>,
 }
 
 /// The layer. Use it with `Stack::router`.
@@ -206,7 +207,7 @@ impl Limit {
         self.table().len()
     }
 
-    fn table(&self) -> std::sync::MutexGuard<'_, HashMap<String, u128>> {
+    fn table(&self) -> std::sync::MutexGuard<'_, HashMap<String, u128, RandomState>> {
         // The lock is never held across a handler, but a poisoned table is still a usable one.
         self.0.table.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }

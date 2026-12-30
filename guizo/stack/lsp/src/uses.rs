@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/uses.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -12,6 +12,7 @@
 //! References may show a place too many, as `lookup` goes by names. A rename
 //! must not, so it is refused as soon as one place is unsure, and says which.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -38,7 +39,7 @@ struct Finder<'a> {
     workspace: &'a mut Workspace,
     name: String,
     /// The declarations of the name in each crate, by its folder.
-    near: HashMap<PathBuf, Rc<Vec<Declared>>>,
+    near: HashMap<PathBuf, Rc<Vec<Declared>>, RandomState>,
     far: Option<Rc<Vec<Declared>>>,
 }
 
@@ -87,7 +88,7 @@ pub fn references(workspace: &mut Workspace, path: &Path, offset: usize) -> Vec<
     let targets = definitions(workspace, path, offset);
     let name = own_name(&source, token, name).to_owned();
     let files = scope(workspace, &targets, &name);
-    let mut finder = Finder { workspace, name: name.clone(), near: HashMap::new(), far: None };
+    let mut finder = Finder { workspace, name: name.clone(), near: HashMap::with_hasher(RandomState::new()), far: None };
     let mut uses = Vec::new();
     for file in files {
         let Some(source) = finder.workspace.source(&file) else {
@@ -251,7 +252,7 @@ fn item(workspace: &mut Workspace, path: &Path, offset: usize, name: &str, new: 
     let near = workspace.crate_of(&target.path);
     let folder = if is_public(&target) { workspace.root.clone() } else { workspace.crate_folder(&target.path) };
     let files = workspace.all_with(&folder, is_source, &|text| text.contains(name)).map_err(|e| missed(workspace, name, &e))?;
-    let mut finder = Finder { workspace, name: name.to_owned(), near: HashMap::new(), far: None };
+    let mut finder = Finder { workspace, name: name.to_owned(), near: HashMap::with_hasher(RandomState::new()), far: None };
     let mut edits: Edits = Vec::new();
     for file in files {
         let source = finder.workspace.source(&file).ok_or("a file can't be read")?;

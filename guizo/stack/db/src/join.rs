@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/db/src/join.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -23,6 +23,7 @@
 //! A left row without a match in a LEFT JOIN costs the width of the row
 //! built with NULLs, even when there were no pairs to try.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 
 use crate::engine::{self, Table, Tables};
@@ -201,7 +202,7 @@ pub fn joined(
         resolve(&mut on, &sources, true)?;
         let width = out.columns.len() + size(&on);
         let key = key(&on, &out.columns, offset);
-        let mut by_value: HashMap<&Value, Vec<&Vec<Value>>> = HashMap::new();
+        let mut by_value: HashMap<&Value, Vec<&Vec<Value>>, RandomState> = HashMap::with_hasher(RandomState::new());
         let pairs = match key {
             Some((old, new)) => {
                 spent = charge(spent, table.rows.len(), 1)?;

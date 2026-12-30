@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/ui-terminal/src/layout.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! Layout: an element tree to rows of cells.
 //!
@@ -13,6 +13,7 @@
 //! the page; no character that could drive a terminal is in a cell; a wide
 //! character is never cut in half; each cell knows the element it belongs to.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use crate::fields::{Drafts, Kind, attr, checked, kind, options, value};
 use crate::style::{Box as Shape, Display, Style};
@@ -84,7 +85,7 @@ impl Page {
 /// Lays `root` out in `width` columns, on as many rows as it needs.
 pub fn layout(root: &Element, width: usize, look: &Look<'_>) -> Page {
     let width = width.max(1);
-    let mut layout = Layout { look, owners: vec![Path::new()], measuring: false, room: width, natural_cache: HashMap::new() };
+    let mut layout = Layout { look, owners: vec![Path::new()], measuring: false, room: width, natural_cache: HashMap::with_hasher(RandomState::new()) };
     let ink = Ink { style: Style::default(), owner: 0, pre: false, ordered: false };
     let rows = layout.flow(&[Part { element: root, path: Path::new() }], width, ink);
     Page { rows, owners: layout.owners }
@@ -378,7 +379,7 @@ struct Layout<'a> {
     /// The columns of the block being laid out.
     room: usize,
     /// Memoized natural widths for blocks, preventing exponential recomputation on nested flex rows.
-    natural_cache: HashMap<(Path, usize, bool, bool), usize>,
+    natural_cache: HashMap<(Path, usize, bool, bool), usize, RandomState>,
 }
 
 impl Layout<'_> {

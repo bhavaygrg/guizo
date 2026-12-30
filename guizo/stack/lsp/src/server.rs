@@ -2,13 +2,14 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/server.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
 
 //! The messages of the protocol: what each asks for, and its answer.
 
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
@@ -59,7 +60,7 @@ pub struct Server {
     workspace: Workspace,
     check: Check,
     /// The files whose problems the editor shows now.
-    shown: HashSet<String>,
+    shown: HashSet<String, RandomState>,
     /// Whether the editor can show symbols inside one another.
     has_tree: bool,
     /// Whether it can take changes for one version of a file.
@@ -107,7 +108,7 @@ impl Server {
     /// `check` is the command that finds errors, or empty for none.
     pub fn new(check: Vec<String>) -> Server {
         let (workspace, check) = (Workspace::default(), Check::new(check));
-        Server { state: State::New, workspace, check, shown: HashSet::new(), has_tree: false, has_versions: false, plain_hover: false }
+        Server { state: State::New, workspace, check, shown: HashSet::with_hasher(RandomState::new()), has_tree: false, has_versions: false, plain_hover: false }
     }
 
     /// Answers one message.
@@ -254,7 +255,7 @@ impl Server {
                 None => files.push((uri, vec![diagnostic])),
             }
         }
-        let now: HashSet<String> = files.iter().map(|(uri, _)| uri.clone()).collect();
+        let now: HashSet<String, RandomState> = files.iter().map(|(uri, _)| uri.clone()).collect();
         let mut gone: Vec<&String> = self.shown.difference(&now).collect();
         gone.sort();
         for (uri, list) in files.into_iter().chain(gone.into_iter().map(|uri| (uri.clone(), Vec::new()))) {

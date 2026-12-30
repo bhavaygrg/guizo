@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/ui-live/src/session.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a comment says why its map may keep a fixed seed.
 
 //! The sessions and the socket loop.
 //!
@@ -71,6 +71,7 @@ where
 {
     /// An app whose sessions each start with `start()`.
     pub fn new(start: impl Fn() -> A::State + Send + Sync + 'static) -> Live<A> {
+        // fixed seed: only ids that the server makes are put in; a request only looks one up.
         Live { start: Box::new(start), keep: KEEP, max: MAX_SESSIONS, sessions: Mutex::new(HashMap::new()), connections: AtomicU64::new(0) }
     }
 

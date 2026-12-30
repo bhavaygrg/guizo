@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/rpc/src/format.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! The wire formats a server function may choose.
 //!
@@ -16,6 +16,7 @@
 
 use json::wire::EXACT;
 use json::Value;
+use std::collections::hash_map::RandomState;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,12 +179,12 @@ impl<'a> Reader<'a> {
 /// does, in time linear in the number of keys.
 pub(crate) struct Object {
     entries: Vec<(String, Value)>,
-    seen: HashSet<String>,
+    seen: HashSet<String, RandomState>,
 }
 
 impl Object {
     pub fn new() -> Object {
-        Object { entries: Vec::new(), seen: HashSet::new() }
+        Object { entries: Vec::new(), seen: HashSet::with_hasher(RandomState::new()) }
     }
 
     pub fn insert(&mut self, reader: &Reader, key: String, value: Value) -> Result<(), Malformed> {

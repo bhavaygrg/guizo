@@ -1,6 +1,30 @@
-# The files that a pull request changed here after they were taken, or that it brought. take.py does not write
+# The files that a pull request or this project changed here after they were taken, or that it brought. take.py does not write
 # them, and does not compare them with the origin. `take.py --ahead` adds a line.
-# FILE: the pull requests
+# FILE: the pull requests, or the note in guizo/changes
+app/src/msi.rs: this project, guizo/changes/hash-seeds.md
+client/src/public_suffix.rs: this project, guizo/changes/hash-seeds.md
+db/src/engine.rs: this project, guizo/changes/hash-seeds.md
+db/src/join.rs: this project, guizo/changes/hash-seeds.md
+image/src/png.rs: this project, guizo/changes/hash-seeds.md
 json/src/encode.rs: pull request 389, by uo-old-player
 json/src/lib.rs: pull request 389, by uo-old-player
 json/src/tests.rs: pull request 389, by uo-old-player
+lsp/src/lookup.rs: this project, guizo/changes/hash-seeds.md
+lsp/src/server.rs: this project, guizo/changes/hash-seeds.md
+lsp/src/uses.rs: this project, guizo/changes/hash-seeds.md
+lsp/src/workspace.rs: this project, guizo/changes/hash-seeds.md
+middleware/src/limit.rs: this project, guizo/changes/hash-seeds.md
+notes/src/guard.rs: this project, guizo/changes/hash-seeds.md
+notes/src/store.rs: this project, guizo/changes/notes-ids.md
+notes/src/tests.rs: this project, guizo/changes/notes-ids.md
+postgres/src/migrate.rs: this project, guizo/changes/migration-record.md
+postgres/src/migrate_tests.rs: this project, guizo/changes/migration-record.md
+regex-lite/src/nfa.rs: this project, guizo/changes/hash-seeds.md
+rpc/src/format.rs: this project, guizo/changes/hash-seeds.md
+rpc/src/tests.rs: this project, guizo/changes/hash-seeds.md
+rpc/src/upload.rs: this project, guizo/changes/hash-seeds.md
+session/src/store.rs: this project, guizo/changes/hash-seeds.md
+toml/src/reader.rs: this project, guizo/changes/hash-seeds.md
+ui-live/src/session.rs: this project, guizo/changes/hash-seeds.md
+ui-terminal/src/layout.rs: this project, guizo/changes/hash-seeds.md
+ws/src/hub.rs: this project, guizo/changes/hash-seeds.md

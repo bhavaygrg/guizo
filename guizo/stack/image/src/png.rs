@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/image/src/png.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! PNG (ISO/IEC 15948, the W3C's third edition): reading every colour type,
 //! bit depth and interlacing, and writing the smallest layout that keeps
@@ -27,6 +27,7 @@
 //! absolute values, as libpng does. The ICC profile, if any, goes in an
 //! `iCCP` chunk. The same picture always gives the same bytes.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 
 use crate::{Error, Image};
@@ -492,7 +493,7 @@ fn direct(image: &Image, grey: bool, opaque: bool) -> Layout {
 /// those with alpha first, so `tRNS` can stop after them, each group in the
 /// order the pixels come in; and the fewest bits an index can take.
 fn indexed(image: &Image) -> Option<Layout> {
-    let mut seen: HashMap<[u8; 4], usize> = HashMap::new();
+    let mut seen: HashMap<[u8; 4], usize, RandomState> = HashMap::with_hasher(RandomState::new());
     let mut order: Vec<[u8; 4]> = Vec::new();
     for p in image.pixels().chunks_exact(4) {
         let p = [p[0], p[1], p[2], p[3]];
@@ -505,7 +506,7 @@ fn indexed(image: &Image) -> Option<Layout> {
         }
     }
     order.sort_by_key(|p| p[3] == 255);
-    let index: HashMap<[u8; 4], u8> = order.iter().enumerate().map(|(i, &p)| (p, i as u8)).collect();
+    let index: HashMap<[u8; 4], u8, RandomState> = order.iter().enumerate().map(|(i, &p)| (p, i as u8)).collect();
     let depth = match order.len() {
         0..=2 => 1,
         3..=4 => 2,

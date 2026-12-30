@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/rpc/src/upload.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and an upload that is busy does not hold up the start of another.
+// Modified by the Guizo project: this note was added, and an upload that is busy does not hold up the start of another, and a comment says why its map may keep a fixed seed.
 
 //! Upload functions: a body far larger than one request, read by the
 //! server function as it arrives, never whole in memory (issue #337).
@@ -130,6 +130,7 @@ pub(crate) struct Uploads {
 
 impl Uploads {
     pub(crate) fn new(run: UploadRun) -> Uploads {
+        // fixed seed: only ids that the server makes are put in; a request only looks one up.
         Uploads { run, open: Mutex::new(HashMap::new()), random: RandomState::new(), count: AtomicU64::new(0) }
     }
 

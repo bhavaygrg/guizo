@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/postgres/src/migrate_tests.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and tests of a migration that is not recorded and of a lock that is not released were added.
 
 //! The tests of the `migrate` module: the list checks and the hash on their
 //! own, then the whole flow over loopback sockets against a scripted fake
@@ -614,6 +614,80 @@ mod tests {
         let mut conn = connect(&fake);
         let result = migrate(&mut conn, &migrations);
         assert!(matches!(result, Err(Error::Server(_))), "{result:?}");
+        drop(conn);
+        fake.finish();
+    }
+
+    /// The lock, the table and an empty list of what is applied.
+    fn begins(p: &mut Peer) {
+        p.trust_login();
+        assert_eq!(p.query().0, "SELECT pg_advisory_lock($1)");
+        p.answer(&[("pg_advisory_lock", 25)], &[vec![Some(&b""[..])]], "SELECT 1", b'I');
+        assert!(p.query().0.starts_with("CREATE TABLE IF NOT EXISTS schema_migrations"));
+        p.answer(&[], &[], "CREATE TABLE", b'I');
+        assert!(p.query().0.starts_with("SELECT version"));
+        p.answer(&[("version", 20), ("name", 25), ("sql_sha256", 25)], &[], "SELECT 0", b'I');
+    }
+
+    fn releases(p: &mut Peer) {
+        assert_eq!(p.query().0, "SELECT pg_advisory_unlock($1)");
+        p.answer(&[("pg_advisory_unlock", 25)], &[vec![Some(&b"t"[..])]], "SELECT 1", b'I');
+        assert_eq!(p.msg().0, b'X');
+    }
+
+    #[test]
+    fn a_record_that_the_database_drops_rolls_the_migration_back() {
+        let fake = Fake::start(move |p| {
+            begins(p);
+            assert_eq!(p.query().0, "BEGIN");
+            p.answer(&[], &[], "BEGIN", b'T');
+            assert_eq!(p.query().0, "UPDATE counts SET n = n + 1");
+            p.answer(&[], &[], "UPDATE 1", b'T');
+            assert!(p.query().0.starts_with("INSERT INTO schema_migrations"));
+            p.answer(&[], &[], "INSERT 0 0", b'T');
+            assert_eq!(p.query().0, "ROLLBACK");
+            p.answer(&[], &[], "ROLLBACK", b'I');
+            releases(p);
+        });
+        let mut conn = connect(&fake);
+        let result = migrate(&mut conn, &[Migration { version: 7, name: "count", sql: "UPDATE counts SET n = n + 1" }]);
+        assert!(matches!(result, Err(Error::BadRequest(_))), "{result:?}");
+        drop(conn);
+        fake.finish();
+    }
+
+    #[test]
+    fn a_migration_that_ends_its_transaction_is_not_recorded() {
+        for (sql, tag, status) in [("ROLLBACK", "ROLLBACK", b'I'), ("COMMIT AND CHAIN", "COMMIT", b'T')] {
+            let fake = Fake::start(move |p| {
+                begins(p);
+                assert_eq!(p.query().0, "BEGIN");
+                p.answer(&[], &[], "BEGIN", b'T');
+                assert_eq!(p.query().0, sql);
+                p.answer(&[], &[], tag, status);
+                assert_eq!(p.query().0, "ROLLBACK");
+                p.answer(&[], &[], "ROLLBACK", b'I');
+                releases(p);
+            });
+            let mut conn = connect(&fake);
+            let result = migrate(&mut conn, &[Migration { version: 1, name: "ends", sql }]);
+            assert!(matches!(result, Err(Error::BadRequest(_))), "{sql}: {result:?}");
+            drop(conn);
+            fake.finish();
+        }
+    }
+
+    #[test]
+    fn a_lock_that_is_not_released_ends_the_session() {
+        let fake = Fake::start(move |p| {
+            begins(p);
+            assert_eq!(p.query().0, "SELECT pg_advisory_unlock($1)");
+            p.fail("57014", "canceling statement due to user request", b'I');
+            assert_eq!(p.msg().0, b'X');
+        });
+        let mut conn = connect(&fake);
+        assert_eq!(migrate(&mut conn, &[]).unwrap(), Vec::<i64>::new());
+        assert!(!conn.is_usable(), "a pool would keep the lock with this connection");
         drop(conn);
         fake.finish();
     }

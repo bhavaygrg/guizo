@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/postgres/src/migrate.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a migration that ends its transaction or is not recorded is refused, and a lock that is not released ends the session.
 
 //! Schema migrations for `stack/postgres`.
 //!
@@ -70,10 +70,12 @@ fn check_list(migrations: &[Migration]) -> Result<(), Error> {
 /// Applies the migrations that are not yet applied.
 ///
 /// The list must have strictly increasing versions. Each migration and its
-/// record in the `schema_migrations` table run in one transaction. An
-/// advisory lock keeps two processes from migrating at once and is always
-/// released: explicitly when the connection is usable, and by the session
-/// ending otherwise.
+/// record in the `schema_migrations` table run in one transaction: SQL that
+/// ends that transaction is refused, and so is a record that the database
+/// did not keep. An advisory lock keeps two processes from migrating at once
+/// and is always released: explicitly, and by ending the session when the
+/// server does not say that it let the lock go. The connection is then
+/// unusable, and the result is still that of the migrations.
 ///
 /// Refuses to run when the connection is already inside a transaction, when
 /// the list is not well formed, when an applied migration's SQL text
@@ -90,7 +92,12 @@ pub fn migrate(conn: &mut Connection, migrations: &[Migration]) -> Result<Vec<i6
     conn.execute("SELECT pg_advisory_lock($1)", &[&lock_key])?;
     let result = migrate_locked(conn, migrations);
     if conn.is_usable() {
-        let _ = conn.execute("SELECT pg_advisory_unlock($1)", &[&lock_key]);
+        let released = conn.query("SELECT pg_advisory_unlock($1)", &[&lock_key]);
+        let released = released.is_ok_and(|rows| rows.iter().next().is_some_and(|row| matches!(row.get_text(0), Ok(Some("t")))));
+        if !released {
+            // The lock lasts as long as the session, so a pool must not keep this one.
+            let _ = conn.terminate();
+        }
     }
     result
 }
@@ -125,11 +132,19 @@ fn migrate_locked(conn: &mut Connection, migrations: &[Migration]) -> Result<Vec
             continue;
         }
         let mut tx = conn.transaction()?;
-        tx.execute(m.sql, &[])?;
-        tx.execute(
+        // `COMMIT AND CHAIN` leaves a transaction open, so the tag is asked too.
+        let ran = tx.query(m.sql, &[])?;
+        if matches!(ran.tag(), "COMMIT" | "ROLLBACK") || tx.conn.tx_status() == TxStatus::Idle {
+            return Err(Error::BadRequest("a migration ended its transaction"));
+        }
+        let recorded = tx.execute(
             "INSERT INTO schema_migrations (version, name, sql_sha256) VALUES ($1, $2, $3)",
             &[&m.version, &m.name, &sql_hash(m.sql)],
         )?;
+        // A trigger or a rule can drop the row without an error.
+        if recorded != 1 {
+            return Err(Error::BadRequest("the record of a migration was not kept"));
+        }
         tx.commit()?;
         done.push(m.version);
     }

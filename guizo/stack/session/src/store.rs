@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/session/src/store.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a comment says why its map may keep a fixed seed.
 
 //! Live session ids on the server, so that a logout can forget a session.
 //!
@@ -97,6 +97,7 @@ pub struct Memory {
 impl Memory {
     /// An empty store holding at most `max` live sessions.
     pub fn new(max: usize) -> Memory {
+        // fixed seed: only ids that the program makes are put in; a request only looks one up.
         Memory { sessions: Mutex::new(HashMap::new()), max }
     }
 

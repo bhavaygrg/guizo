@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/public_suffix.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! The public suffix list: the ends of host names under which anybody can
 //! register a name, such as `com`, `co.uk` or `github.io`. Two hosts that
@@ -36,6 +36,7 @@
 //! once for each label of the host and never walks the list.
 
 use crate::punycode;
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::fmt;
 
@@ -86,7 +87,7 @@ impl std::error::Error for ListError {}
 pub struct PublicSuffixList {
     /// By name, in the form of `canonical`: `*.ck` is kept at `ck`, and
     /// `!www.ck` at `www.ck`.
-    rules: HashMap<String, Rules>,
+    rules: HashMap<String, Rules, RandomState>,
 }
 
 /// Not the rules: there are ten thousand, and a `Jar` is printed with its list.
@@ -117,7 +118,7 @@ impl PublicSuffixList {
         if list.len() > MAX_SIZE {
             return Err(ListError::TooLarge);
         }
-        let mut rules: HashMap<String, Rules> = HashMap::new();
+        let mut rules: HashMap<String, Rules, RandomState> = HashMap::with_hasher(RandomState::new());
         let mut exceptions: Vec<(usize, String)> = Vec::new();
         let mut marks = 0;
         for (index, line) in list.split(|b| *b == b'\n').enumerate() {

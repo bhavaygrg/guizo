@@ -1,6 +1,6 @@
 # Libraries for programs
 
-These libraries are tested, not proved. There are 68, and 4,495 of their tests pass with Guizo: common formats, HTTP and what is around it, encryption and TLS 1.3, databases, pages and whole apps, accounts and sessions, logs and jobs, and services of the clouds. [An app with accounts](#an-app-with-accounts) made of them is one file of 2.5 MB. All but `normalization`, `regex-lite`, `terminal` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
+These libraries are tested, not proved. There are 68, and 4,500 of their tests pass with Guizo: common formats, HTTP and what is around it, encryption and TLS 1.3, databases, pages and whole apps, accounts and sessions, logs and jobs, and services of the clouds. [An app with accounts](#an-app-with-accounts) made of them is one file of 2.5 MB. All but `normalization`, `regex-lite`, `terminal` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
 
 They are ordinary Rust, in the part of the language that the compiler of Guizo takes, and use only the standard library. A program that uses one is built and not proved: nothing here has a contract, and `guizo prove` takes one crate. Where a comment in a source says that something is proved, it speaks of the origin, and nobody checked that here. For JSON with a proof, see [coilson](../programs/coilson/README.md).
 
@@ -42,7 +42,7 @@ Each crate is built from one source with two compilers, the published one of thi
 - **[`session`](session/src/lib.rs)**<br>**What it does:** Cookies, signed sessions, and a list of the sessions that are open, so that one can be ended. **Read [this](#cryptography) first**<br>**Tests that pass with Guizo:** 44 · **With `rustc`:** 44<br>**Who wrote it:** Alec Fritsch, AlxcBTW, PrivacyOnion, noler-projects
 - **[`auth`](auth/src/lib.rs)**<br>**What it does:** Passwords kept as hashes, signed tokens, one-time codes, recovery codes, passkeys, and the checks of OAuth 2.0 and OpenID Connect. **Read [this](#cryptography) first**<br>**Tests that pass with Guizo:** 177 · **With `rustc`:** 177<br>**Who wrote it:** noler-projects, AlxcBTW, PrivacyOnion, Farouk Umar, David Niessen, ABOY-lm
 - **[`openid`](openid/src/lib.rs)**<br>**What it does:** Signs people in at a provider of OpenID Connect, or at GitHub or Discord, from the button to a checked token. No test here spoke to a real provider. **Read [this](#cryptography) first**<br>**Tests that pass with Guizo:** 75 · **With `rustc`:** 75<br>**Who wrote it:** noler-projects, Farouk Umar
-- **[`rpc`](rpc/src/lib.rs)**<br>**What it does:** Functions of the server that a client calls as if they were its own, with typed answers and errors, forms, streams of events, and files sent in parts<br>**Tests that pass with Guizo:** 39 · **With `rustc`:** 40<br>**Who wrote it:** noler-projects, ABOY-lm, AlxcBTW, Alec Fritsch, David Niessen, ajvikram
+- **[`rpc`](rpc/src/lib.rs)**<br>**What it does:** Functions of the server that a client calls as if they were its own, with typed answers and errors, forms, streams of events, and files sent in parts<br>**Tests that pass with Guizo:** 40 · **With `rustc`:** 41<br>**Who wrote it:** noler-projects, ABOY-lm, AlxcBTW, Alec Fritsch, David Niessen, ajvikram
 - **[`serverless`](serverless/src/lib.rs)**<br>**What it does:** Runs the functions of `server` on AWS Lambda, Azure Functions, Google Cloud or Oracle Cloud, and on Lambda@Edge beside a small script. No test here ran in one of those clouds<br>**Tests that pass with Guizo:** 21 · **With `rustc`:** 22<br>**Who wrote it:** noler-projects, ABOY-lm, Qsai Wolf, Farouk Umar
 
 ### Pages and apps
@@ -61,7 +61,7 @@ Each crate is built from one source with two compilers, the published one of thi
 - **[`ui-desktop`](ui-desktop/src/lib.rs)**<br>**What it does:** Shows a `ui-state` app in a window, with the web view of the system. For macOS and Windows: **on Linux `run` answers `Unsupported`**, and its tests need no window<br>**Tests that pass with Guizo:** 59 · **With `rustc`:** 60<br>**Who wrote it:** noler-projects, Jay the Eternal, Qsai Wolf, pangpang778, ethaenall
 - **[`assets`](assets/src/lib.rs)**<br>**What it does:** Gives each file of a site a name with a digest of its content, writes the names into style sheets and import maps, takes out of CSS and JavaScript what a browser does not need, and makes smaller copies of PNG pictures<br>**Tests that pass with Guizo:** 39 · **With `rustc`:** 39<br>**Who wrote it:** David Niessen, noler-projects, Alec Fritsch, ABOY-lm
 - **[`app`](app/src/lib.rs)**<br>**What it does:** A command that starts a web app, serves its folder on this computer while you write it, writes the files for a host, and packs a program for macOS, Linux or Windows. `serve` answers no name but that of this computer<br>**Tests that pass with Guizo:** 60 · **With `rustc`:** 62<br>**Who wrote it:** noler-projects, David Niessen, PrivacyOnion, AlxcBTW
-- **[`notes`](notes/src/lib.rs)**<br>**What it does:** An example, and not a library: an app with accounts, made of 12 of these. [See below](#an-app-with-accounts)<br>**Tests that pass with Guizo:** 39 · **With `rustc`:** 39<br>**Who wrote it:** AlxcBTW, noler-projects, Csaba Apagyi, David Niessen, ABOY-lm, Alec Fritsch
+- **[`notes`](notes/src/lib.rs)**<br>**What it does:** An example, and not a library: an app with accounts, made of 12 of these. [See below](#an-app-with-accounts)<br>**Tests that pass with Guizo:** 40 · **With `rustc`:** 40<br>**Who wrote it:** AlxcBTW, noler-projects, Csaba Apagyi, David Niessen, ABOY-lm, Alec Fritsch
 
 ### Databases and saves
 
@@ -70,7 +70,7 @@ Each crate is built from one source with two compilers, the published one of thi
 - **[`db`](db/src/lib.rs)**<br>**What it does:** A small SQL database in one file<br>**Tests that pass with Guizo:** 86 · **With `rustc`:** 86<br>**Who wrote it:** PrivacyOnion, noler-projects, tony-aikit, Ivan Magda, ABOY-lm
 - **[`orm`](orm/src/lib.rs)**<br>**What it does:** Describes a table of `db` or of PostgreSQL as a struct, and reads and writes its rows with typed queries. A column of another table or a value of another type does not compile. No value enters the text of the SQL<br>**Tests that pass with Guizo:** 38 · **With `rustc`:** 41<br>**Who wrote it:** Csaba Apagyi
 - **[`migrate`](migrate/src/lib.rs)**<br>**What it does:** Changes to the tables of `db` or PostgreSQL, applied once and in order<br>**Tests that pass with Guizo:** 25 · **With `rustc`:** 25<br>**Who wrote it:** AlxcBTW, Sergey Romanov
-- **[`postgres`](postgres/src/lib.rs)**<br>**What it does:** A client of PostgreSQL: statements with parameters, transactions, COPY, notifications, a pool, and migrations. It signs in with SCRAM-SHA-256, over TLS 1.3 or over plain TCP: [see below](#a-client-for-postgresql)<br>**Tests that pass with Guizo:** 227 · **With `rustc`:** 227<br>**Who wrote it:** PrivacyOnion, AlxcBTW, Alec Fritsch, Farouk Umar, noler-projects, sizzlins, ABOY-lm
+- **[`postgres`](postgres/src/lib.rs)**<br>**What it does:** A client of PostgreSQL: statements with parameters, transactions, COPY, notifications, a pool, and migrations. It signs in with SCRAM-SHA-256, over TLS 1.3 or over plain TCP: [see below](#a-client-for-postgresql)<br>**Tests that pass with Guizo:** 230 · **With `rustc`:** 230<br>**Who wrote it:** PrivacyOnion, AlxcBTW, Alec Fritsch, Farouk Umar, noler-projects, sizzlins, ABOY-lm
 - **[`redis`](redis/src/lib.rs)**<br>**What it does:** A client of Redis: commands, pipelines, subscriptions, and the replies of RESP2 and RESP3. Over TLS 1.3, over a socket of the machine, or over plain TCP, where a password crosses the network readable. No test here spoke to a real Redis<br>**Tests that pass with Guizo:** 113 · **With `rustc`:** 113<br>**Who wrote it:** Farouk Umar, PrivacyOnion, Ivan Magda, noler-projects, ABOY-lm, Qsai Wolf
 - **[`cloud-save`](cloud-save/src/lib.rs)**<br>**What it does:** The saves of an app for each person who signed in, in files of your server, and the routes that serve them. A save never takes the place of one that its device had not seen: both stay<br>**Tests that pass with Guizo:** 18 · **With `rustc`:** 18<br>**Who wrote it:** noler-projects, Schnuffel356, ABOY-lm
 
@@ -189,10 +189,11 @@ The tests of `postgres` play the server themselves. On 2026-12-29 a program buil
 
 An editor starts the program `lsp` and speaks the Language Server Protocol with it. It shows errors as you type, goes to a definition, shows a declaration with its contract and its comment, finds references, completes names, lists what a file declares, and renames. Only the errors come from the compiler. All else goes by names and scopes, and never by types, so it can offer more than one answer, and it refuses a rename that is not sure.
 
-Build it, and leave it where it can stay:
+Build it, and leave it where it can stay. That is not a folder of `~/.guizo`, which an update of the toolchain replaces whole:
 
 ```sh
-guizo/stack/build.sh guizo/stack/lsp/src/main.rs ~/.guizo/bin/guizo-lsp lsp
+mkdir -p ~/.local/bin
+guizo/stack/build.sh guizo/stack/lsp/src/main.rs ~/.local/bin/guizo-lsp lsp
 ```
 
 The words after `--` are the command that finds errors. With `guizo check .` these are the errors of the compiler and of the proofs. Open the folder of the crate, the one that has `src`, because `guizo check` takes the name of the crate from it.
@@ -201,7 +202,7 @@ For Neovim 0.11, in `init.lua`:
 
 ```lua
 vim.filetype.add({ extension = { rt = "rattle" } })
-vim.lsp.config("guizo", { cmd = { vim.fn.expand("~/.guizo/bin/guizo-lsp"), "--", "guizo", "check", "." }, filetypes = { "rattle" }, root_markers = { "src" } })
+vim.lsp.config("guizo", { cmd = { vim.fn.expand("~/.local/bin/guizo-lsp"), "--", "guizo", "check", "." }, filetypes = { "rattle" }, root_markers = { "src" } })
 vim.lsp.enable("guizo")
 ```
 

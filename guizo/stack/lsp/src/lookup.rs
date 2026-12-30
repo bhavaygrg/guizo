@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/lookup.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -13,6 +13,7 @@
 //! as the type of `x` is not known here. A path to something that the
 //! workspace does not declare finds nothing, rather than its namesakes.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -364,7 +365,7 @@ pub fn completions(workspace: &mut Workspace, path: &Path, offset: usize) -> (Ve
 #[derive(Default)]
 struct Offers {
     list: Vec<Offer>,
-    names: HashSet<String>,
+    names: HashSet<String, RandomState>,
     cut: bool,
 }
 

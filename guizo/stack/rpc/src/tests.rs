@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/rpc/src/tests.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a test of keys that are chosen to collide was added.
 
 use crate::{call, mount, BadStatus, Context, Error, Format, HttpTransport, Mismatch, Outcome, Reply, Route, Transport, Value, Wire};
 use http::request::Request;
@@ -570,4 +570,20 @@ fn a_protected_function_answers_401_until_the_caller_signs_in() {
         assert!(response.headers().iter().any(|(n, v)| n == "x-layer" && v == "balance"));
     }
     assert_eq!(BALANCE_RUNS.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn keys_chosen_to_collide_cost_no_more_than_others() {
+    // The first 24 bytes bring the hasher of the fixed seed to zero, and then the last 8 do not count.
+    let time = |prefix: &str| {
+        let entries: Vec<(String, Value)> = (0..30_000).map(|i| (format!("{prefix}{i:08}"), Value::Null)).collect();
+        let body = crate::Format::Cbor.encode(&Value::Object(entries.into()));
+        let started = std::time::Instant::now();
+        assert!(crate::Format::Cbor.decode(&body).is_ok());
+        started.elapsed()
+    };
+    let others = time("abcdefghijklmnopqrstuvwx");
+    let chosen = time("vael51bfy6vcb6a2A3<F0~[k");
+    println!("30000 keys: {others:?}, and {chosen:?} with chosen ones");
+    assert!(chosen < others * 10 + std::time::Duration::from_millis(100), "{chosen:?} against {others:?}");
 }

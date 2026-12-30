@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/workspace.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -10,6 +10,7 @@
 //! The files of the workspace: the editor's text of each open one, and the
 //! disk's of any other.
 
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -56,8 +57,8 @@ type Stamp = (Option<SystemTime>, u64);
 #[derive(Default)]
 pub struct Workspace {
     pub root: PathBuf,
-    pub open: HashMap<PathBuf, Open>,
-    read: HashMap<PathBuf, (Stamp, Rc<Source>)>,
+    pub open: HashMap<PathBuf, Open, RandomState>,
+    read: HashMap<PathBuf, (Stamp, Rc<Source>), RandomState>,
 }
 
 impl Workspace {
@@ -91,7 +92,7 @@ impl Workspace {
             return Some(self.root.clone());
         };
         let is_straight = |path: &Path, real: &Path| path.strip_prefix(&self.root).is_ok_and(|inside| root.join(inside) == real);
-        let mut all = HashSet::new();
+        let mut all = HashSet::with_hasher(RandomState::new());
         for path in changed {
             match real(path).filter(|real| is_straight(path, real)) {
                 Some(real) => all.insert(real),
@@ -152,7 +153,7 @@ impl Workspace {
     /// part of another crate too, or lie outside.
     pub fn all_with(&self, folder: &Path, is_wanted: fn(&Path) -> bool, has: &dyn Fn(&str) -> bool) -> Result<Vec<PathBuf>, Missed> {
         let below = self.below(folder, is_wanted);
-        let (mut missed, mut links, mut seen) = (below.missed, below.links, HashSet::new());
+        let (mut missed, mut links, mut seen) = (below.missed, below.links, HashSet::with_hasher(RandomState::new()));
         while let (None, Some(link)) = (&missed, links.pop()) {
             if !seen.insert(link.canonicalize().ok()) {
                 continue;

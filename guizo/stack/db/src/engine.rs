@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/db/src/engine.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -27,6 +27,7 @@
 //! `JOIN ... ON` builds one table from several before any of that (see
 //! `join`).
 
+use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::aggregate;
@@ -43,7 +44,7 @@ pub struct Table {
     pub columns: Vec<ColumnDef>,
     pub rows: Vec<Vec<Value>>,
     /// A primary key's value to its row. It is empty for a table with no key.
-    key_index: HashMap<Value, usize>,
+    key_index: HashMap<Value, usize, RandomState>,
 }
 
 impl Table {
@@ -53,12 +54,12 @@ impl Table {
 
     /// An empty table. It cannot have a key to look up yet.
     pub(crate) fn empty(columns: Vec<ColumnDef>) -> Table {
-        Table { columns, rows: Vec::new(), key_index: HashMap::new() }
+        Table { columns, rows: Vec::new(), key_index: HashMap::with_hasher(RandomState::new()) }
     }
 
     /// A table before check has validated it and reindex has built its key map.
     pub(crate) fn from_parts(columns: Vec<ColumnDef>, rows: Vec<Vec<Value>>) -> Table {
-        Table { columns, rows, key_index: HashMap::new() }
+        Table { columns, rows, key_index: HashMap::with_hasher(RandomState::new()) }
     }
 
     fn primary_key_column(&self) -> Option<usize> {

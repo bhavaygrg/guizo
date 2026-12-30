@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/notes/src/store.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and the id of a deleted note is not given again.
 
 //! Everything the app keeps, in one `db` file: accounts, live sessions and
 //! notes. This is the only module that talks to the database. It does so
@@ -73,6 +73,15 @@ orm::table! {
     }
 }
 
+// The largest id that was ever given, by the name of the table, so that the id
+// of a deleted note is not given again.
+orm::table! {
+    struct Given in given_ids {
+        key name: String,
+        last: i64,
+    }
+}
+
 impl From<StoredNote> for Note {
     fn from(note: StoredNote) -> Note {
         Note { id: note.id, text: note.body }
@@ -91,7 +100,13 @@ impl Store {
     /// Opens the file (or starts a new one) and makes the tables.
     pub fn open(path: &Path, max_users: usize, max_notes: usize) -> Result<Store, String> {
         let mut db = Database::open(path)?;
-        for table in [orm::create_table(users::table), orm::create_table(sessions::table), orm::create_table(notes::table)] {
+        let tables = [
+            orm::create_table(users::table),
+            orm::create_table(sessions::table),
+            orm::create_table(notes::table),
+            orm::create_table(given_ids::table),
+        ];
+        for table in tables {
             table.execute(&mut db).map_err(|error| error.to_string())?;
         }
         Ok(Store { db: Mutex::new(db), max_users, max_notes })
@@ -180,8 +195,15 @@ impl Store {
             if notes::table.filter(notes::owner_id.eq(owner)).count(db)? >= self.max_notes as u64 {
                 return Ok(None);
             }
-            let last = notes::table.order(notes::id.desc()).first(db)?;
-            let note = StoredNote { id: id_after(last.map(|note| note.id))?, owner_id: owner, body: body.to_string() };
+            let given = given_ids::table.find("notes").first(db)?.map(|given| given.last);
+            // A file from before the count has only its notes to go by.
+            let largest = notes::table.order(notes::id.desc()).first(db)?.map(|note| note.id);
+            let note = StoredNote { id: id_after(given.max(largest))?, owner_id: owner, body: body.to_string() };
+            if given.is_some() {
+                orm::update(given_ids::table.find("notes")).set(given_ids::last.eq(note.id)).execute(db)?;
+            } else {
+                orm::insert_into(given_ids::table).values(&Given { name: "notes".into(), last: note.id }).execute(db)?;
+            }
             orm::insert_into(notes::table).values(&note).execute(db)?;
             Ok(Some(Note::from(note)))
         })
@@ -201,7 +223,7 @@ impl Store {
     }
 }
 
-/// One more than `last`, the largest id so far, or 1 for an empty table.
+/// One more than `last`, the largest id so far, or 1 when there was none.
 fn id_after(last: Option<i64>) -> Result<i64, orm::Error> {
     last.unwrap_or(0).checked_add(1).ok_or_else(|| orm::Error::Database("there is no id left".into()))
 }

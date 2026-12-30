@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/notes/src/tests.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and comments for leak-scan after made-up addresses.
+// Modified by the Guizo project: this note was added, and comments for leak-scan after made-up addresses, and a test of the id of a deleted note was added.
 
 //! The properties the crate doc claims, through the real routes and the
 //! real `server::handle`, over a real database file.
@@ -210,6 +210,23 @@ fn a_person_signs_up_and_keeps_notes_through_the_api() {
     assert_eq!(site.send("DELETE", &format!("/api/notes/{id}"), &cookie, "").status, 204);
     assert_eq!(site.texts(&cookie), r#"{"notes":[]}"#);
     assert_eq!(site.get("/health", "").body, "ok");
+}
+
+#[test]
+fn the_id_of_a_deleted_note_is_not_given_again() {
+    let file = Site::new();
+    let store = Store::open(&file.path, 10, 10).unwrap();
+    let first = store.add_note(1, "a").unwrap().unwrap().id;
+    assert!(store.delete_note(1, first).unwrap());
+    drop(store);
+    // The count is in the file, not in the program.
+    let store = Store::open(&file.path, 10, 10).unwrap();
+    let second = store.add_note(1, "b").unwrap().unwrap().id;
+    assert_ne!(first, second);
+    // What an old page still asks for is gone, and the new note stays.
+    assert!(!store.delete_note(1, first).unwrap());
+    assert!(!store.edit_note(1, first, "c").unwrap());
+    assert_eq!(store.note(1, second).unwrap().unwrap().text, "b");
 }
 
 #[test]

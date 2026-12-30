@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/notes/src/guard.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and its maps of keys that others may choose have a seed drawn at random.
 
 //! What keeps sign in and sign up from being used to wear the server down or
 //! to guess passwords. Pure code: the clock is passed in, nothing here does I/O.
@@ -10,6 +10,7 @@
 //! `Gate` is a cap on how many passwords are hashed at once. `Throttle` slows
 //! down the sign ins for a name that keeps getting its password wrong.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -79,7 +80,7 @@ struct Entry {
 /// the address, so many addresses cannot each try again, and the delay grows
 /// with each failure (1 s, 2 s, 4 s ... up to `MAX_DELAY`). It never locks a name.
 pub struct Throttle {
-    table: Mutex<HashMap<String, Entry>>,
+    table: Mutex<HashMap<String, Entry, RandomState>>,
 }
 
 /// The delay after `failures` wrong passwords in a row, in seconds: none for the first
@@ -94,10 +95,10 @@ pub fn delay(failures: u32) -> u64 {
 
 impl Throttle {
     pub fn new() -> Throttle {
-        Throttle { table: Mutex::new(HashMap::new()) }
+        Throttle { table: Mutex::new(HashMap::with_hasher(RandomState::new())) }
     }
 
-    fn table(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
+    fn table(&self) -> MutexGuard<'_, HashMap<String, Entry, RandomState>> {
         // The lock is only held for a lookup, but a poisoned table is still a usable one.
         self.table.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
