@@ -1,6 +1,6 @@
 # The Guizo part of this repository
 
-Everything the fork adds lives here, in `.github/`, and in the community files at the root. The rest of the tree is Rattle as published.
+Everything the fork adds lives here, in `.github/`, and in the community files at the root. The rest of the tree is the core that Guizo is built on: Rattle, as [Open Rattle](https://github.com/openrattleorg/rattle) has it, with [what this project changed](docs/DIVERGENCES.md). The [page at the root](../README.md) and those of `rattle/` and `antt/` speak of that core.
 
 <!-- A list, because a table of these cells is wider than a phone. Each item starts with: Path. -->
 

@@ -34,7 +34,7 @@ A proof is worth what its checker is worth. Here two plus signs look alike, and 
 
 ## Prove a program in seconds
 
-You write what a function must do beside its code. The compiler writes the program only if a proof shows that it does.
+You write what a function must do beside its code. `guizo prove` writes the program only if a proof shows that it does. `guizo build` checks no proof, and says so.
 
 ```sh
 {{install_command}}
@@ -152,7 +152,7 @@ A rattlesnake gains a segment each time it sheds its skin. This one, for every {
 
 ## Your first pull request
 
-Most of what is open needs no compiler, only Python. One command, `python3 guizo/tools/run.py check`, runs every check of a change and says what to do about each one that fails. [The five steps](../CONTRIBUTING.md#your-first-pull-request) go from the clone to the pull request.
+Most of what is open needs no compiler, only Python. One command, `python3 guizo/tools/run.py check`, runs the checks that every change has to pass, and says what to do about each one that fails. A change to a library or a program has [tests of its own](../guizo/docs/TESTING.md), which need the compiler. [The five steps](../CONTRIBUTING.md#your-first-pull-request) go from the clone to the pull request.
 
 | You know | Start with |
 |---|---|

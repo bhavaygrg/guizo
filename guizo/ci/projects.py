@@ -21,8 +21,10 @@ were not asked for stay as they were in FILE, and all lines of the others are re
   compiles, refused    of a library or a program
   passes, fails        of the tests of a library
   tests refused        they don't compile or link
-  skipped, late        something is missing here, or a step took too long
-The exit status is 1 if anything was refused or failed.
+  skipped              something is missing here, or the rule that it is declared with is none of ours
+  unread, late         its BUILD.bazel could not be read, or a step took too long
+The exit status is 1 if anything was refused or failed. It is 2 if nothing was, and something is unread or late or
+nothing was found: then the run was not whole. What was skipped is told, by name, and is no failure.
 """
 
 import argparse
@@ -155,7 +157,7 @@ def one_package(packages, project, name, scratch, box):
     try:
         package = packages.package(name)
     except Exception as error:  # As above.
-        note("-", "skipped", f"{type(error).__name__}: {error}"[:200])
+        note("-", "unread", f"{type(error).__name__}: {error}"[:200])
         return lines
     for target, crate in list(package.crates.items()):
         if target.endswith("_io_harness"):
@@ -165,7 +167,15 @@ def one_package(packages, project, name, scratch, box):
             shutil.rmtree(folder, ignore_errors=True)
         elif not target.endswith(".tests") and "_harness" not in target:
             note(target, *outcome(lambda: compiles(packages, package, target, crate), "compiles", "refused"))
+    for target, rule in package.skipped:
+        note(target, "skipped", f"the rule {rule}")
     return lines
+
+
+def status(counts):
+    if counts["refused"] + counts["fails"] + counts["tests refused"]:
+        return 1
+    return 2 if not counts.total() or counts["unread"] + counts["late"] else 0
 
 
 def main():
@@ -217,7 +227,7 @@ def main():
         options.results.write_text(text, encoding="utf-8", newline="\n")
     counts = collections.Counter(line[3] for line in lines)
     print(", ".join(f"{count} {state}" for state, count in sorted(counts.items())) or "nothing was found")
-    return 1 if not lines or counts["refused"] + counts["fails"] + counts["tests refused"] else 0
+    return status(counts)
 
 
 if __name__ == "__main__":

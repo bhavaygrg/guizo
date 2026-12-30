@@ -3,6 +3,9 @@
 """A BUILD.bazel file of another project is read, and nothing of it runs."""
 
 import ast
+import collections
+import contextlib
+import io
 import os
 import pathlib
 import sys
@@ -100,6 +103,21 @@ filegroup(name = "all", srcs = glob(["*.bazel"]) + select({"//conditions:default
         places = [str(pathlib.Path(place)) for place in ("/t", "/r", "/p", "/s")]
         self.assertEqual(seen, [f"{place}:{place}:ro" for place in places[:3]] + [f"{places[3]}:{places[3]}"])
         self.assertEqual(command[-2:], ["/t/bin/rattle", "mir"])
+
+    def test_a_run_that_was_not_whole_is_no_success(self):
+        for counts, status in (({"passes": 2, "skipped": 1}, 0), ({}, 2), ({"passes": 2, "late": 1}, 2), ({"passes": 2, "unread": 1}, 2),
+                               ({"late": 1, "fails": 1}, 1), ({"refused": 1}, 1), ({"tests refused": 1}, 1)):
+            self.assertEqual(projects.status(collections.Counter(counts)), status, counts)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual([quick_tests.status(*it) for it in ((["a"], []), ([], []), (["a"], ["b"]))], [0, 2, 2])
+
+    def test_what_a_project_declares_and_this_cannot_run_has_a_line(self):
+        for name, text in {"well": 'load(":own.bzl", "own_test")\nown_test(name = "x_test")\n', "broken": "x = (\n"}.items():
+            (self.folder / name).mkdir()
+            (self.folder / name / "BUILD.bazel").write_text(text)
+        read = projects.Project(self.folder, self.folder, self.folder, self.folder, "image")
+        self.assertEqual(projects.one_package(read, "p", "well", self.folder, "image"), [["p", "well", "x_test", "skipped", "the rule own_test"]])
+        self.assertEqual([it[2:4] for it in projects.one_package(read, "p", "broken", self.folder, "image")], [["-", "unread"]])
 
     @unittest.skipIf(os.name == "nt", "making a symbolic link needs a right on Windows")
     def test_links_that_leave_the_project_are_found(self):

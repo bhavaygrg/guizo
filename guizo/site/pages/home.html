@@ -60,7 +60,7 @@ script: home.js copy.js demos.js
 
 <section class="demo" id="cent" data-paper="yellow" aria-labelledby="promise">
 <h2 id="promise">A cent cannot go missing</h2>
-<p class="wide"><code>installments</code> splits a price into parts. The lines that begin with <code>ensures</code> are its promises, for every price and not only for those that a test tried. The compiler builds the program only if a proof shows that it keeps them.</p>
+<p class="wide"><code>installments</code> splits a price into parts. The lines that begin with <code>ensures</code> are its promises, for every price and not only for those that a test tried. <code>guizo prove</code> writes the program only if a proof shows that it keeps them.</p>
 {{cent:tabs}}
 <div class="bed">
 <div class="play">
@@ -152,7 +152,7 @@ script: home.js copy.js demos.js
 <h2 id="yours">Your turn</h2>
 <div>
 <p>The people who wrote a compiler wrote most of its tests too, and they did not think of what you will think of. So write 30 lines of ordinary Rust or more, that do something you like, on the page of the forge. There is nothing to install.</p>
-<p>Two compilers build it, <code>rustc</code> and Guizo, and both have to print the same. Guizo proves first that it is safe, with no work of yours. The proof is about the program as its front end read it, and that part is trusted. If it refuses your program, you found a fault, and that is worth as much.</p>
+<p>Two compilers build it, <code>rustc</code> and Guizo, and both have to print the same. Guizo proves first that it is safe, with no work of yours. The proof is about the program as its front end read it, and that part is trusted. If it refuses your program, you found a fault, or something that the language does not have yet, and that is worth as much.</p>
 <p class="acts"><a class="act" href="{{forge}}/blob/main/guizo/everyday/README.md">Add your program</a> <a class="plain" href="programs/#everyday">See who did</a></p>
 </div>
 </section>

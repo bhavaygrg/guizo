@@ -10,6 +10,9 @@ and stands for all the packages below it.
 This reads the BUILD.bazel files and takes the same steps as bazel/rules.bzl for an unproved build. So it needs little
 memory, and an answer comes in minutes. It is no substitute for the tests in Bazel: nothing here is proved, and
 a test of a proof, or one that needs a C compiler or a processor's special units, is counted as skipped.
+
+The exit status is 1 if a test failed. It is 2 if none did and the run was not whole: a BUILD.bazel could not be read,
+or nothing that was asked for is there.
 """
 
 import argparse
@@ -439,6 +442,13 @@ class Packages:
         self.run_script(self.rattle / "bazel/run_tests.sh", package, harnesses, [work / "list"], work)
 
 
+def status(tests, unread):
+    """What a run with no failure ends with. One that ran nothing, or could not read all, is no success."""
+    if not tests:
+        print("nothing that was asked for is there")
+    return 0 if tests and not unread else 2
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("toolchain", type=pathlib.Path)
@@ -468,7 +478,7 @@ def main():
     if asked.list:
         print(*[it.label for _, it in tests], sep="\n")
         print(f"{len(tests)} tests, {len(skipped)} skipped, {len(unread)} packages unread", *unread, sep="\n")
-        return 0
+        return status(tests, unread)
 
     left, lock = collections.Counter(package.name for package, _ in tests), threading.Lock()
     results, start = collections.Counter(), time.monotonic()
@@ -504,7 +514,7 @@ def main():
         print(f"not run: {count} of {reason}")
     print(*[f"unread: {it}" for it in unread], sep="\n")
     print(f"{results['ok']} passed, {results['FAILED']} failed, {results['skipped']} skipped, in {time.monotonic() - start:.0f} s")
-    return 1 if results["FAILED"] else 0
+    return 1 if results["FAILED"] else status(tests, unread)
 
 
 if __name__ == "__main__":

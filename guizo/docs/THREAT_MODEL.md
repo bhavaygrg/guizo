@@ -47,7 +47,7 @@ This page is about the fork as a project: its source, its claims and what it pub
 - No one outside the project has built the compiler that it publishes. Other people have built the one that it started from, with the same bytes ([table](TRUSTED_COMPUTING_BASE.md#the-compiler-of-the-base-built-by-other-people)).
 - A release can be changed after it was published, by whoever has the account.
 - No second person reviews changes.
-- Most of the text and code of the fork was written by AI agents under the owner's direction. Review by people is the missing control, and the adversarial review of the inventory has not happened yet.
+- Most of the text and code of the fork was written by AI agents under the owner's direction. Review by people is the missing control. The second reader of the [inventory](inventory/README.md) was an agent too, and read five of its eight topics in full.
 
 ## Reporting
 
