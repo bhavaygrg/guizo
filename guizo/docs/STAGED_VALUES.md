@@ -106,7 +106,7 @@ What solves it is the owner of the counter: the key keeps the number, and `next(
 On 2026-12-30, with the published compiler v0.1.0-alpha.7 (MEASURED, by hand and not yet in continuous integration):
 
 - `guizo prove` accepted the library, with its contracts and `no-number-twice`. That command takes a program, so a `main` that does nothing was added to a copy.
-- The two programs above were refused with those words. So was a counter that stands still, because the contract of `next` no longer holds.
-- The three tests passed. They run the example that repeats the number 7. They were not proved.
+- The two programs above were refused with those words. So was a counter that stands still, because the contract of `next` no longer holds, and so was a `two_numbers` that always gives `None`.
+- The six tests passed. One of them runs the example that repeats the number 7. The tests were not proved.
 
-The theorem is about calls in a row, each with the contract of `next`. The library has one function that makes such calls, `two_numbers`, and its contract says that the two numbers differ. No proof here covers a program of yours: give it a contract of its own, and use the theorem in its proof.
+The theorem is about calls in a row, each with the contract of `next`. The library has one function that makes such calls, `two_numbers`, and its contract says that it takes both tickets or none: with two numbers left it gives the next two, which differ, and otherwise it gives `None` and the key stays as it was. No proof here covers a program of yours: give it a contract of its own, and use the theorem in its proof.

@@ -3,10 +3,10 @@ Refused with: a value that can't be dropped is lost here
 
 --- a/src/lib.rt
 +++ b/src/lib.rt
-@@ -73,6 +73,7 @@
- pub fn two_numbers(key: &mut Key) -> Option<(u64, u64)>
-     ensures differ { (first second : ℕ) → result ≡ Some (first , second) → first ≢ second }
- {
+@@ -81,6 +81,7 @@
+     if key.next >= u64::MAX - 1 {
+         return None;
+     }
 +    let _lost = key.next()?;
      let first = key.next()?.spend();
      let second = key.next()?.spend();

@@ -69,10 +69,18 @@ impl Ticket {
     }
 }
 
-/// Takes two tickets of a key and spends both. It gives `None` when the key has no two left.
+/// Takes two tickets of a key and spends both. When the key has no two left it gives `None` and takes none, so the
+/// last number is still there for `next`.
 pub fn two_numbers(key: &mut Key) -> Option<(u64, u64)>
+    ensures both {
+        key.old + 2 ≤ 2 ^ 64 - 1 → (result ≡ Some (key.old , key.old + 1)) × (key.new ≡ key.old + 2)
+    }
+    ensures neither { 2 ^ 64 - 1 < key.old + 2 → (result ≡ None) × (key.new ≡ key.old) }
     ensures differ { (first second : ℕ) → result ≡ Some (first , second) → first ≢ second }
 {
+    if key.next >= u64::MAX - 1 {
+        return None;
+    }
     let first = key.next()?.spend();
     let second = key.next()?.spend();
     Some((first, second))
