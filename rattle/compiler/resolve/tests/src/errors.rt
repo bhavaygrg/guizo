@@ -542,6 +542,8 @@ fn attributes() {
     assert_refused("#[inline(always::junk)] fn f() {}", Error::MalformedAttribute);
     assert_refused("#[inline(always, never)] fn f() {}", Error::MalformedAttribute);
     assert_refused("#[inline(always)] #[inline(never)] fn f() {}", Error::RepeatedAttribute);
+    assert_refused("#[inline] #[inline(always)] fn f() {}", Error::RepeatedAttribute);
+    assert_accepted("#[inline(never)] #[inline(never)] fn f() {} #[inline] #[total] #[inline] fn g() {}");
     assert_refused("#[ignore = 123] fn f() {}", Error::MalformedAttribute);
     assert_refused("#[ignore = true] fn f() {}", Error::MalformedAttribute);
     assert_refused("#[ignore(foo)] fn f() {}", Error::MalformedAttribute);

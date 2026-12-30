@@ -272,9 +272,9 @@ impl Command {
         at = 0;
         while at < self.changes.len() {
             let change = &self.changes[at];
-            bad = bad || has_nul(change.name.as_slice());
+            // A name that is only taken away reaches no program, and Rust lets it pass.
             if let Some(value) = &change.value {
-                bad = bad || has_nul(value.as_slice());
+                bad = bad || has_nul(change.name.as_slice()) || has_nul(value.as_slice());
             }
             at += 1;
         }

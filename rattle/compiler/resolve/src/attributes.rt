@@ -464,26 +464,39 @@ pub(crate) fn lang(item: syntax::Item<'_>) -> Outcome<Option<LangItem>> {
     }
 }
 
-/// One `#[inline]` at most, with one lone word at most: `always` or `never` (#121).
+/// `#[inline]` takes one lone word at most: `always` or `never`. A second one that says the same changes nothing, as in
+/// rustc, which only warns of it. One that says something else is refused, since only one of the two could hold.
 pub(crate) fn inline(attributes: Attributes<'_>) -> Outcome<Inline> {
-    if find_only(attributes, "inline")?.is_none() {
-        return Ok(Inline::Unmarked);
+    let mut found = Inline::Unmarked;
+    for index in 0..attributes.len() {
+        let attribute = attributes.element(index);
+        if attribute.name().as_str() != "inline" {
+            continue;
+        }
+        let written = written_inline(attribute)?;
+        if found != Inline::Unmarked && found != written {
+            return Err((attribute.name().span(), Error::RepeatedAttribute));
+        }
+        found = written;
     }
-    let mut paths = paths(attributes, "inline")?;
-    let Some(path) = paths.pop() else {
-        return Ok(Inline::Hint);
-    };
-    if !paths.is_empty() {
-        return Err((path.span(), Error::MalformedAttribute));
-    }
-    let Some(name) = path.as_ident() else {
-        return Err((path.span(), Error::MalformedAttribute));
-    };
+    Ok(found)
+}
 
-    match name.as_str() {
-        "always" => Ok(Inline::Always),
-        "never" => Ok(Inline::Never),
-        _ => Err((path.span(), Error::MalformedAttribute)),
+fn written_inline(attribute: Attribute<'_>) -> Outcome<Inline> {
+    let arguments = attribute.arguments();
+    if attribute.value().is_some() || arguments.len() > 1 {
+        return Err((attribute.name().span(), Error::MalformedAttribute));
+    }
+    if arguments.len() == 0 {
+        return Ok(Inline::Hint);
+    }
+    let argument = arguments.element(0);
+    if is_word(argument, "always") {
+        Ok(Inline::Always)
+    } else if is_word(argument, "never") {
+        Ok(Inline::Never)
+    } else {
+        Err((argument.span(), Error::MalformedAttribute))
     }
 }
 

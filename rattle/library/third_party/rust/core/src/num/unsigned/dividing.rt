@@ -1,5 +1,4 @@
 // Modified by Anthropic, 2026-12-14
-// Modified by the Guizo project: see guizo/registry/policy/euclid-wrapping.toml.
 
 //! Division and multiples. No division overflows, so its forms agree.
 
@@ -147,12 +146,12 @@ macro_rules! dividing {
             }
 
             #[inline]
-            pub const fn wrapping_rem_euclid(self, other: $T) -> $T
-                ensures value { result ≡ self % other }
+            pub const fn strict_div_euclid(self, other: $T) -> $T
+                ensures value { result ≡ self / other }
                 ensures nonzero { 0 < other }
                 panics_only_if { other ≡ 0 }
             {
-                self.rem_euclid(other)
+                self.div_euclid(other)
             }
 
             #[inline]
@@ -163,6 +162,24 @@ macro_rules! dividing {
                 panics_only_if { other ≡ 0 }
             {
                 (self.div_euclid(other), false)
+            }
+
+            #[inline]
+            pub const fn wrapping_rem_euclid(self, other: $T) -> $T
+                ensures value { result ≡ self % other }
+                ensures nonzero { 0 < other }
+                panics_only_if { other ≡ 0 }
+            {
+                self.rem_euclid(other)
+            }
+
+            #[inline]
+            pub const fn strict_rem_euclid(self, other: $T) -> $T
+                ensures value { result ≡ self % other }
+                ensures nonzero { 0 < other }
+                panics_only_if { other ≡ 0 }
+            {
+                self.rem_euclid(other)
             }
 
             #[inline]

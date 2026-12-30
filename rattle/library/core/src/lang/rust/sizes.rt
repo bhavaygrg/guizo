@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: correction names-in-constants of guizo/registry/corrections.toml.
 
 //! The size of what a reference leads to, which may be a slice or text.
 
@@ -9,53 +10,62 @@ use crate::str::RefStr;
 
 /// A shared reference. A slice's has a type of its own, so the reference is the parameter here.
 pub trait Measured {
-    fn size(&self) -> usize;
-    fn align(&self) -> usize;
+    /// The size, or that of one element if there is a length to multiply it by.
+    const SIZE: usize;
+    const ALIGN: usize;
+    /// Whether a value of this type has a length. A constant can only have the size of one that doesn't.
+    const HAS_LENGTH: bool;
+
+    fn length(&self) -> usize;
 }
 
 impl<T> Measured for &T {
-    #[inline]
-    fn size(&self) -> usize {
-        size_of::<T>()
-    }
+    const SIZE: usize = size_of::<T>();
+    const ALIGN: usize = align_of::<T>();
+    const HAS_LENGTH: bool = false;
 
     #[inline]
-    fn align(&self) -> usize {
-        align_of::<T>()
-    }
-}
-
-impl<'a, T> Measured for RefSlice<'a, T> {
-    /// A slice in memory is never larger than the memory, so this doesn't wrap.
-    #[inline]
-    fn size(&self) -> usize {
-        self.len().wrapping_mul(size_of::<T>())
-    }
-
-    #[inline]
-    fn align(&self) -> usize {
-        align_of::<T>()
-    }
-}
-
-impl<'a> Measured for RefStr<'a> {
-    #[inline]
-    fn size(&self) -> usize {
-        self.len()
-    }
-
-    #[inline]
-    fn align(&self) -> usize {
+    fn length(&self) -> usize {
         1
     }
 }
 
-#[inline]
-pub fn size_of_val<P: Measured + Drop>(value: P) -> usize {
-    value.size()
+impl<'a, T> Measured for RefSlice<'a, T> {
+    const SIZE: usize = size_of::<T>();
+    const ALIGN: usize = align_of::<T>();
+    const HAS_LENGTH: bool = true;
+
+    #[inline]
+    fn length(&self) -> usize {
+        self.len()
+    }
+}
+
+impl<'a> Measured for RefStr<'a> {
+    const SIZE: usize = 1;
+    const ALIGN: usize = 1;
+    const HAS_LENGTH: bool = true;
+
+    #[inline]
+    fn length(&self) -> usize {
+        self.len()
+    }
 }
 
 #[inline]
-pub fn align_of_val<P: Measured + Drop>(value: P) -> usize {
-    value.align()
+pub const fn size_of_val<P: Measured + Drop>(value: P) -> usize {
+    if P::HAS_LENGTH { size_of_all(value) } else { P::SIZE }
+}
+
+#[inline]
+pub const fn align_of_val<P: Measured + Drop>(_value: P) -> usize {
+    P::ALIGN
+}
+
+/// What a value with a length takes in memory. That is never larger than the memory, so this doesn't wrap.
+///
+/// Only the library's private `const fn` may call a trait's method.
+#[inline]
+const fn size_of_all<P: Measured + Drop>(value: P) -> usize {
+    value.length().wrapping_mul(P::SIZE)
 }
