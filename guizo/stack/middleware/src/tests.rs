@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/middleware/src/tests.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, the test that catches a panic left to `rustc`, and three hosts given reserved names.
 
 //! The properties the crate doc and `cors` claim: layers called directly,

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/files/src/tests.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and pull request 370, by Sprayer115, changed it.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Tests for each property named in the docs of the modules.
 
@@ -416,7 +416,7 @@ fn request(method: &str, path: &str, headers: &[(&str, &str)]) -> Request {
     }
 }
 
-const META: Meta = Meta { name: "page.html", len: 10_000, secs: NOV94, nanos: 0 };
+const META: Meta = Meta { name: "page.html", len: 10_000, secs: NOV94, nanos: 0, coding: None, varies: false, may_have_forms: false };
 
 fn planned(method: &str, headers: &[(&str, &str)]) -> Plan {
     plan(&request(method, "/page.html", headers), &META, NOW)
@@ -1021,7 +1021,9 @@ fn field_of<'a>(response: &'a Response, name: &str) -> Option<&'a str> {
     response.headers().iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
 }
 
+mod listing;
 mod location;
+mod precompressed;
 mod redirect;
 
 #[test]
@@ -1031,6 +1033,7 @@ fn no_part_of_the_file_server_can_panic_by_construction() {
         ("condition.rs", include_str!("condition.rs")),
         ("date.rs", include_str!("date.rs")),
         ("lib.rs", include_str!("lib.rs")),
+        ("listing.rs", include_str!("listing.rs")),
         ("location.rs", include_str!("location.rs")),
         ("mime.rs", include_str!("mime.rs")),
         ("path.rs", include_str!("path.rs")),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/http3/src/rfc9001_vectors.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! The examples of RFC 9001 Appendix A, copied from its text.

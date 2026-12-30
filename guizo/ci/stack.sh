@@ -21,7 +21,8 @@
 #
 # Usage: stack.sh TOOLCHAIN CRATES_FOLDER LIST NEW_OUTPUT_FOLDER
 # rustc is the one that the path has. STACK_JOBS is how many crates are tested side by side, and
-# STACK_TEST_TIMEOUT the seconds that one test may take.
+# STACK_TEST_TIMEOUT the seconds that one test may take. With STACK_PANIC=unwind a panic can be caught, which needs a
+# compiler and a library of that kind.
 set -uo pipefail
 export LC_ALL=C
 
@@ -34,6 +35,7 @@ list=$(realpath -e "${3:?$usage}") || exit 2
 mkdir -p "$4/log" || exit 2
 out=$(realpath "$4")
 jobs_limit=${STACK_JOBS:-4}
+panics=(${STACK_PANIC:+--panic "$STACK_PANIC"})
 
 compiler=$home/bin/rattle
 layout() { sed -n "s/^$1=//p" "$home/toolchain/steps/layout"; }
@@ -48,6 +50,7 @@ run_tests=$here/../../rattle/bazel/run_tests.sh
 
 # What is built stays out of the output folder, which is kept.
 work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
 mkdir -p "$work"/{lib,tests,programs,rust,harness}
 cp "$harness/plain.rt" "$harness/protocol.rt" "$work/harness/"
 
@@ -95,7 +98,7 @@ interfaces() {
 compile() {
   local stem=$1 root=$2 name=$3 under=$4 one exports=()
   shift 4
-  local common=(--library-crates "$libraries" --crate-name "$name" "$@")
+  local common=(--library-crates "$libraries" --crate-name "$name" ${panics[@]+"${panics[@]}"} "$@")
   for one in ${libraries//,/ }; do exports+=("$std/$one/$one.rtg"); done
   for one in $under; do exports+=("$(place "$one").rtg"); done
   "$compiler" interface "${common[@]}" --output "$stem.rti" --codegen-output "$stem.rtc" "${words[@]}" "$root" &&
@@ -108,7 +111,7 @@ link() {
   local stem=$1 name=$2 one objects=()
   for one in ${libraries//,/ }; do objects+=("$std/$one/$one.rts"); done
   for one in $3; do objects+=("$(place "$one").rto"); done
-  "$compiler" link --unproved --library-crates "$libraries" --crate-name "$name" --output "$stem" "${objects[@]}" "$stem.rto"
+  "$compiler" link --unproved ${panics[@]+"${panics[@]}"} --library-crates "$libraries" --crate-name "$name" --output "$stem" "${objects[@]}" "$stem.rto"
 }
 
 first_error() { grep -m1 '^error' "$1" | tr '\t|' ' /' | cut -c1-240; }
@@ -161,7 +164,7 @@ test_guizo() {
     echo refused > "$log.tests"
     return
   fi
-  if ! "$compiler" test-list --library-crates "$libraries" --crate-name "$name" --tests --output "$log.list" \
+  if ! "$compiler" test-list ${panics[@]+"${panics[@]}"} --library-crates "$libraries" --crate-name "$name" --tests --output "$log.list" \
     "${words[@]}" "$root" > "$log.list.log" 2>&1; then
     if grep -qxF "error: \`$name\` has no tests" "$log.list.log"; then
       echo none > "$log.tests"

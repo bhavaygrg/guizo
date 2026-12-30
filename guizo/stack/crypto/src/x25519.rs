@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/crypto/src/x25519.rs, commit
-// b7c5523198dd64b5ce3c4af05b75945800cb9eba, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! X25519, the Diffie-Hellman function of RFC 7748 (sections 5 and 6.1).

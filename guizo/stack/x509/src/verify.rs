@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/x509/src/verify.rs, commit
-// de424107fe7232aadc4b8482cb49a736b9d7e1e0, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Checking the certificate chain of a server (RFC 5280 section 6, RFC 6125 / 9525 for

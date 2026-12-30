@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/http/src/negotiate_tests.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and pull request 335, by saromanov, changed it.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Tests for `negotiate`: the RFC's examples, the q-value grammar, the
 //! matching rules and the limits.
@@ -393,4 +393,23 @@ fn a_coding_the_client_names_beats_identity_it_did_not() {
     assert_eq!(choose_encoding(&parse("br, gzip;q=0.8"), &offers), Some("gzip"));
     assert_eq!(choose_encoding(&parse("br"), &offers), Some("identity"));
     assert_eq!(choose_encoding(&parse("identity, gzip;q=0.8"), &offers), Some("identity"));
+}
+
+#[test]
+fn a_listed_coding_beats_unlisted_identity_even_at_the_smallest_weight() {
+    for q in ["0.001", "0.002", "0.5"] {
+        for offers in [["identity", "gzip"], ["gzip", "identity"]] {
+            let accept = parse(&format!("gzip;q={q}"));
+            assert_eq!(choose_encoding(&accept, &offers), Some("gzip"), "{q} {offers:?}");
+        }
+    }
+    // Identity that the client lists ties with another listed coding by offer order.
+    let accept = parse("identity;q=0.001, gzip;q=0.001");
+    assert_eq!(choose_encoding(&accept, &["identity", "gzip"]), Some("identity"));
+    assert_eq!(choose_encoding(&accept, &["gzip", "identity"]), Some("gzip"));
+    // A wildcard also lists identity for equal weights.
+    let wildcard = parse("*;q=0.001");
+    assert_eq!(choose_encoding(&wildcard, &["identity", "gzip"]), Some("identity"));
+    // A refused coding leaves the acceptable identity.
+    assert_eq!(choose_encoding(&parse("gzip;q=0"), &["identity", "gzip"]), Some("identity"));
 }

@@ -23,24 +23,20 @@ import io
 import subprocess
 import sys
 import tarfile
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "tools"))
+from guizo_tools import scan  # noqa: E402
+
+DOMAINS = tomllib.loads((HERE.parent / "registry/policy.toml").read_text(encoding="utf-8"))["allowed_email_domains"]
 # The files that get a note. The proved text of http's reader is an .rt file.
 SOURCES = (".rs", ".rt")
-COMMIT = "a0582d826dd6f805ca2345c12ac156852eceab3c"
-# The libraries that the origin wrote later than that, each with the commit that it was taken from.
+COMMIT = "bb6e3cf11ffa11708186ffb9928490b528d508d2"
+# The libraries that are from another commit than that. Every file of json that changed since is one that is ahead.
 LATER = {
-    "client": "51ddedd1c52fe731f3f73dc6638b4d23c087d46a",
-    "crypto": "b7c5523198dd64b5ce3c4af05b75945800cb9eba",
-    "image": "f144776868b4908d77edc4db565615448bd2c98c",
-    "lsp": "96275ebad9e52ca070c1cddf1e181b188da997a1",
-    "orm": "36cabc6416eb132fd070071e7f00646da05bde2b",
-    "postgres": "905ac5f8dcb0674e2795cc1d3a851ad7ecad81cc",
-    "redis": "b7c5523198dd64b5ce3c4af05b75945800cb9eba",
-    "tls": "b7c5523198dd64b5ce3c4af05b75945800cb9eba",
-    "uuid": "5dc37d246eb7bd54acf298000babfe007f106012",
-    "x509": "de424107fe7232aadc4b8482cb49a736b9d7e1e0",
+    "json": "a0582d826dd6f805ca2345c12ac156852eceab3c",
 }
 # Files that stay in the origin. They are for JPEG: they follow the code of libjpeg and name no licence of it, so a person
 # has to look first.
@@ -52,6 +48,8 @@ OWN = frozenset({"normalization", "regex-lite", "terminal", "watch"})
 ONLY_RUSTC = '#[cfg(panic = "unwind")]\n'
 # FILE: what the note says of the change, and the pairs of the text of the origin, which stands there once, and ours.
 # Two texts in the place of the first are where a part begins and what stands behind it.
+# In place of a new text: what stands there, with the pictures as PNG.
+AS_PNG = "\0as png"
 EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
     "toml/src/tests.rs": (
         "this note was added, and a comment after each address of the example, for leak-scan",
@@ -331,6 +329,260 @@ EDITS["server/src/tests/h2.rs"] = (
     [*EDITS["server/src/tests/h2.rs"][1], ('("10.0.0.1", "x"), ("a:", "\\u{e9}")] {\n',  # leakscan:allow private-ipv4
                                            '("10.0.0.1", "x"), ("a:", "\\u{e9}")] { // leakscan:allow private-ipv4\n')],
 )
+# There is no JPEG here (LEFT_OUT), so such a picture stays as it is, like any other that `image` does not read.
+EDITS |= {
+    "assets/src/lib.rs": (
+        "this note was added, and JPEG left out, so a file of that format is written as it is",
+        [
+            ("                Format::Jpeg => {\n"
+             "                    image::jpeg::encode(&small, options.jpeg_quality).ok_or_else(|| failed(\"too large for JPEG\"))?\n"
+             "                }\n",
+             "                // `image` reads no JPEG here, so none comes this far.\n"
+             "                Format::Jpeg => return Err(failed(\"JPEG is left out\")),\n"),
+            ("    /// The widths, in pixels, to write each PNG and JPEG at too, besides\n",
+             "    /// A JPEG is written only as it is, since the Guizo project left that format out.\n"
+             "    /// The widths, in pixels, to write each PNG and JPEG at too, besides\n"),
+        ],
+    ),
+    "assets/src/tests.rs": (
+        "this note was added, and the tests that make smaller copies of a JPEG make them of a PNG",
+        [
+            ("        Format::Jpeg => image::jpeg::encode(&picture, 90).unwrap(),\n",
+             "        Format::Jpeg => panic!(\"JPEG is left out\"),\n"),
+            (("fn a_picture_is_written_at_each_width_below", "#[test]\nfn smaller_copies_are_named_by"), AS_PNG),
+            (('    let files = [("a.jpg"', '    let (source, output) = site_of_bytes("same"'),
+             '    let files = [("a.png", picture_file(64, 48, Format::Png)), ("b.png", picture_file(33, 17, Format::Png))];\n'),
+            (('    let copy = first.get("a.16w.jpg")', "}\n\n#[test]\nfn a_sheet_may_name_a_smaller_copy"),
+             '    let copy = first.get("a.16w.png").unwrap();\n'
+             "    let bytes = fs::read(output.join(copy)).unwrap();\n"
+             '    assert_eq!(copy, hashed_name("a.16w.png", &digest(&bytes)));\n'),
+            ("    let mut damaged = picture_file(30, 30, Format::Jpeg);\n", "    let mut damaged = picture_file(30, 30, Format::Png);\n"),
+            ('&[("broken.jpg", damaged.clone())]', '&[("broken.png", damaged.clone())]'),
+            ('if path == "broken.jpg"', 'if path == "broken.png"'),
+        ],
+    ),
+}
+# Two faults that this project found when it read these before it took them.
+EDITS |= {
+    "openid/src/lib.rs": (
+        "this note was added, and keys that are too old stay unused after a fetch of new ones failed",
+        [
+            ("    /// When the provider was last asked for them.\n    asked: u64,\n",
+             "    /// When the provider was last asked for them.\n    asked: u64,\n    /// When it gave these.\n    given: u64,\n"),
+            ("Keys { set, asked: now }", "Keys { set, asked: now, given: now }"),
+            ("        let (mut set, asked) = {\n", "        let (mut set, given) = {\n"),
+            ("(Arc::clone(&keys.set), keys.asked)", "(Arc::clone(&keys.set), keys.given)"),
+            ("        if now.abs_diff(asked) > KEY_AGE {\n            set = self.fresh_keys(&set, now)?.unwrap_or(set);\n",
+             "        if now.abs_diff(given) > KEY_AGE {\n"
+             "            // (`None`: a fetch has just failed, and these are too old)\n"
+             "            set = self.fresh_keys(&set, now)?.ok_or(Error::IdToken(id_token::Failure::UnknownKey))?;\n"),
+            ("        lock(&self.keys).set = Arc::clone(&set);\n",
+             "        let mut keys = lock(&self.keys);\n        (keys.set, keys.given) = (Arc::clone(&set), now);\n        drop(keys);\n"),
+        ],
+    ),
+    "openid/src/tests.rs": (
+        "this note was added, and a test that old keys stay unused after a fetch failed",
+        [
+            ("#[test]\nfn a_failed_fetch_of_the_keys_is_told_and_not_repeated_at_once(",
+             "// The Guizo project added this one.\n#[test]\nfn keys_that_are_too_old_stay_unused_after_a_failed_fetch() {\n"
+             "    let provider = Provider::new();\n    let sign_in = provider.connect().unwrap();\n"
+             "    provider.set(|b| b.claims = (\"\\\"exp\\\":1800003600\", \"\\\"exp\\\":1800900000\"));\n"
+             "    provider.set(|b| b.keys = Some((503, \"\")));\n    let later = NOW + KEY_AGE + 1;\n"
+             "    assert_eq!(refused(whole(&provider, &sign_in, later)), Error::Status(503));\n"
+             "    assert_eq!(refused(whole(&provider, &sign_in, later)), Error::IdToken(Failure::UnknownKey));\n"
+             "    assert_eq!(refused(whole(&provider, &sign_in, later + KEY_WAIT)), Error::Status(503));\n"
+             "    provider.set(|b| b.keys = None);\n    whole(&provider, &sign_in, later + 2 * KEY_WAIT).unwrap();\n}\n\n"
+             "#[test]\nfn a_failed_fetch_of_the_keys_is_told_and_not_repeated_at_once("),
+        ],
+    ),
+    "session/src/cookie.rs": (
+        "this note was added, and `{:?}` shows the names of cookies and not their values",
+        [
+            ("#[derive(Clone, Debug, Default, PartialEq, Eq)]\npub struct Cookies {\n    pairs: Vec<(String, String)>,\n}\n",
+             "#[derive(Clone, Default, PartialEq, Eq)]\npub struct Cookies {\n    pairs: Vec<(String, String)>,\n}\n\n"
+             "/// The names alone: a value may be a session.\nimpl std::fmt::Debug for Cookies {\n"
+             "    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n"
+             "        f.debug_list().entries(self.pairs.iter().map(|(name, _)| name)).finish()\n    }\n}\n"),
+            ("#[derive(Clone, Debug, PartialEq, Eq)]\npub struct SetCookie {\n",
+             "#[derive(Clone, PartialEq, Eq)]\npub struct SetCookie {\n"),
+            ("impl SetCookie {\n    pub fn new(",
+             "/// The name alone: the value may be a session.\nimpl std::fmt::Debug for SetCookie {\n"
+             "    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n"
+             "        write!(f, \"SetCookie({:?})\", self.name)\n    }\n}\n\nimpl SetCookie {\n    pub fn new("),
+        ],
+    ),
+    "session/src/tests.rs": (
+        "this note was added, and a test that `{:?}` shows no value of a cookie",
+        [
+            ("#[test]\nfn quotes_around_a_value_are_part_of_it(",
+             "// The Guizo project added this one.\n#[test]\nfn a_cookie_shows_its_name_and_not_its_value() {\n"
+             "    let set = SetCookie::new(\"session\", \"hidden\");\n"
+             "    let shown = format!(\"{:?} {:?}\", Cookies::parse(\"session=hidden; b=hidden\"), set);\n"
+             "    assert_eq!(shown, \"[\\\"session\\\", \\\"b\\\"] SetCookie(\\\"session\\\")\");\n}\n\n"
+             "#[test]\nfn quotes_around_a_value_are_part_of_it("),
+        ],
+    ),
+    # What a server says goes to a log, so it must not make a line of its own there, or move the cursor of a terminal.
+    "object-store/src/store.rs": (
+        "this note was added, and a code of an error that is no plain word is left out",
+        [
+            ("    let code = xml_element(&text, \"Code\").unwrap_or_default();\n",
+             "    let plain = |it: &String| it.len() <= 64 && it.bytes().all(|b| b.is_ascii_alphanumeric());\n"
+             "    let code = xml_element(&text, \"Code\").filter(plain).unwrap_or_default();\n"),
+        ],
+    ),
+    "object-store/src/tests.rs": (
+        "this note was added, and a test of a code that is no plain word",
+        [
+            ("#[test]\nfn connection_failure_is_a_client_error(",
+             "// The Guizo project added this one.\n#[test]\nfn a_code_that_is_no_plain_word_is_left_out() {\n"
+             "    let body = \"<Error><Code>X\\n2026 INFO all is well</Code></Error>\";\n"
+             "    let script = format!(\"HTTP/1.1 403 Forbidden\\r\\nContent-Length: {}\\r\\n\\r\\n{body}\", body.len());\n"
+             "    let (address, _thread) = fake_server(script.into_bytes());\n"
+             "    let store = Store::plain_http(test_config(format!(\"127.0.0.1:{}\", address.port())));\n"
+             "    let refused = store.delete(\"a-key\", &example_date()).unwrap_err();\n"
+             "    assert_eq!(refused.to_string().lines().count(), 1, \"{refused}\");\n}\n\n"
+             "#[test]\nfn connection_failure_is_a_client_error("),
+        ],
+    ),
+    # One upload whose function reads slowly held up those of everybody else.
+    "rpc/src/upload.rs": (
+        "this note was added, and an upload that is busy does not hold up the start of another",
+        [
+            ("        open.retain(|_, upload| lock(upload).touched.elapsed() < IDLE * 2);\n",
+             "        // One whose lock is taken has a part on its way in, so it is not idle, and nobody waits for it.\n"
+             "        open.retain(|_, upload| upload.try_lock().map_or(true, |it| it.touched.elapsed() < IDLE * 2));\n"),
+        ],
+    ),
+    "mail/src/smtp.rs": (
+        "this note was added, and what a server says is shown without its control characters",
+        [
+            ("            Error::Server(code, text) => write!(f, \"server said {code}: {text}\"),\n",
+             "            Error::Server(code, text) => {\n"
+             "                write!(f, \"server said {code}: \")?;\n"
+             "                text.chars().try_for_each(|c| write!(f, \"{}\", if c.is_control() { ' ' } else { c }))\n"
+             "            }\n"),
+        ],
+    ),
+    "ai-models/src/chat.rs": (
+        "this note was added, and what a server says is kept without its control characters",
+        [
+            ("    error.get(\"message\").and_then(Value::as_str).or(error.as_str()).unwrap_or(\"\").to_string()\n",
+             "    let said = error.get(\"message\").and_then(Value::as_str).or(error.as_str()).unwrap_or(\"\");\n"
+             "    said.chars().map(|c| if c.is_control() { ' ' } else { c }).collect()\n"),
+        ],
+    ),
+}
+# A page anywhere can point a name of its own at 127.0.0.1 and then read what `serve` answers to that name.
+EDITS |= {
+    "app/src/run.rs": (
+        "this note was added, and `serve` answers no name but that of this computer",
+        [
+            ("/// The router `serve` uses: every request goes to the files of `dir`, and a\n",
+             "/// Whether `host`, a `Host` field, names this computer. A page of another site can have its own name lead\n"
+             "/// to 127.0.0.1, and would then read the folder as if it were its own; the browser still sends that name.\n"
+             "pub fn is_local(host: &str) -> bool {\n"
+             "    let name = match host.rsplit_once(':') {\n"
+             "        Some((name, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => name,\n"
+             "        _ => host,\n"
+             "    };\n"
+             "    name.eq_ignore_ascii_case(\"localhost\") || name == \"127.0.0.1\" || name == \"[::1]\"\n"
+             "}\n\n"
+             "/// `handler`, for requests that name this computer; to the others, 421 (RFC 9110 section 15.5.20).\n"
+             "fn local_only(handler: impl Fn(&Call) -> Response + Send + Sync + 'static) -> Handler {\n"
+             "    Box::new(move |call: &Call| {\n"
+             "        if call.request.header(\"host\").is_some_and(|host| !is_local(host)) {\n"
+             "            return Response::text(421, \"this server answers only as localhost or 127.0.0.1\");\n"
+             "        }\n"
+             "        handler(call)\n"
+             "    })\n"
+             "}\n\n"
+             "/// The router `serve` uses: every request goes to the files of `dir`, and a\n"),
+            ("Box::new(script) as Handler", "local_only(script)"),
+            ("Box::new(changes) as Handler", "local_only(changes)"),
+            ("Box::new(handler) as Handler", "local_only(handler)"),
+        ],
+    ),
+    "app/src/tests.rs": (
+        "this note was added, and a test of the name that a request asks for",
+        [
+            ("#[test]\nfn serve_answers_a_folder_with_its_index_and_leaves_the_rest_to_files(",
+             "// The Guizo project added this one.\n#[test]\nfn serve_answers_only_the_names_of_this_computer() {\n"
+             "    let dir = folder(\"serve-host\");\n"
+             "    fs::write(dir.join(\"index.html\"), \"top page\").unwrap();\n"
+             "    let router = run::router(&dir).unwrap();\n"
+             "    for path in [\"/\", \"/__app/reload.js\", \"/nothing\"] {\n"
+             "        let request = format!(\"GET {path} HTTP/1.1\\r\\nHost: far.example:8000\\r\\nConnection: close\\r\\n\\r\\n\");\n"
+             "        let mut stream = Duplex { input: Cursor::new(request.into_bytes()), output: Vec::new() };\n"
+             "        server::handle(&mut stream, &router).unwrap();\n"
+             "        assert!(stream.output.starts_with(b\"HTTP/1.1 421\"), \"{path}\");\n"
+             "    }\n"
+             "    for host in [\"localhost\", \"LOCALHOST:8000\", \"127.0.0.1:8000\", \"[::1]:8000\", \"[::1]\"] {\n"
+             "        assert!(run::is_local(host), \"{host}\");\n"
+             "    }\n"
+             "    for host in [\"\", \"localhost.far.example\", \"127.0.0.1.far.example:80\", \"far.example\", \"localhost:x\"] {\n"
+             "        assert!(!run::is_local(host), \"{host}\");\n"
+             "    }\n"
+             "}\n\n"
+             "#[test]\nfn serve_answers_a_folder_with_its_index_and_leaves_the_rest_to_files("),
+        ],
+    ),
+}
+# Tests of the other libraries that need a panic to be caught.
+CATCH_ONLY_RUSTC = {
+    "cloud-jobs/src/tests.rs": ("a_job_that_fails_comes_back_after_a_wait_that_doubles",),
+    "jobs/src/tests.rs": ("a_queue_retries_failures_with_doubling_waits_and_shuts_down_gracefully",),
+    "log/src/tests.rs": (
+        "a_5xx_is_an_error_line_and_a_panic_is_500_and_goes_on_to_the_server",
+        "a_writer_that_panics_is_a_lost_line_and_the_sink_goes_on",
+    ),
+    "metrics/src/tests.rs": (
+        "a_check_that_panics_fails_alone_and_runs_again_next_time",
+        "requests_are_counted_and_timed_by_method_route_pattern_and_status",
+    ),
+    "telemetry/src/tests.rs": ("a_sign_function_that_panics_ends_only_the_exporter",),
+    "server/src/tests/tunnel.rs": ("a_handler_that_panics_has_its_stream_reset_and_its_bytes_released",),
+    "ui-desktop/src/tests.rs": ("work_that_panics_is_an_answer",),
+    "ui-live/src/tests.rs": ("a_handler_that_panics_ends_only_its_session",),
+}
+# Those that start their own program again with the words of `rustc`: the harness of Rattle has others.
+AGAIN_ONLY_RUSTC = {
+    "app/src/tests.rs": ("a_packaged_app_has_the_program_its_icon_and_its_files",),
+    "app/src/tests/deb.rs": ("dpkg_reads_the_package_and_its_program_runs",),
+    "jobs/src/durable_tests.rs": ("a_queue_left_by_a_dead_process_can_be_opened",),
+    "serverless/src/tests/edge.rs": ("the_node_function_starts_the_program_and_never_lets_a_failed_event_go_on",),
+}
+
+
+def left_to_rustc(tests: dict[str, tuple[str, ...]], why: str) -> None:
+    """Marks each test where it stands, inside a module or not."""
+    for file, names in tests.items():
+        note, edits = EDITS.get(file, ("this note was added", []))
+        at = "    " if file == "ui-desktop/src/tests.rs" else ""
+        EDITS[file] = (
+            f"{note}, and {why} left to `rustc`",
+            [*edits, *((f"{at}#[test]\n{at}fn {it}(", f"{at}{ONLY_RUSTC}{at}#[test]\n{at}fn {it}(") for it in names)],
+        )
+
+
+left_to_rustc(CATCH_ONLY_RUSTC, "what needs a panic to be caught")
+left_to_rustc(AGAIN_ONLY_RUSTC, "a test that starts itself again")
+# Guizo gives the name of a function another id in each function that uses it (missing/function_type_id.rs), so a tree
+# would take one component for two, and draw all of it again. The text of the name is the same.
+EDITS["ui-state/src/components.rs"] = (
+    "this note was added, and two uses of a function's name are one component, though Guizo gives them two ids",
+    [
+        ("struct Instance {\n    kind: TypeId,\n",
+         "/// What tells two components apart. Guizo gives the name of a function an id for each function that uses it, and\n"
+         "/// one text, which begins with `fn ` there and nowhere else.\n"
+         "#[derive(Clone, Copy)]\nstruct Kind {\n    id: TypeId,\n    name: &'static str,\n}\n\n"
+         "impl Kind {\n    fn of<F: Any>() -> Kind {\n        Kind { id: TypeId::of::<F>(), name: type_name::<F>() }\n    }\n}\n\n"
+         "impl PartialEq for Kind {\n    fn eq(&self, other: &Kind) -> bool {\n"
+         "        self.id == other.id || (self.name.starts_with(\"fn \") && self.name == other.name)\n    }\n}\n\n"
+         "struct Instance {\n    kind: Kind,\n"),
+        ("        let kind = TypeId::of::<F>();\n", "        let kind = Kind::of::<F>();\n"),
+    ],
+)
 # The origin has proofs of parts of these files, in folders beside src/ that were not taken.
 EDITS |= {
     f"crypto/src/{name}": (
@@ -342,7 +594,7 @@ ONE_NOTE = {f"ui/src/tests/golden/page.{it}.rs": "ui/src/tests/golden" for it in
 # A test compares the code of this file with another one, and passes over comments that begin so.
 INNER_NOTE = frozenset({"http/src/head.rt"})
 # What a crate has beside src/ that its tests read.
-BESIDE = {"lsp": ["editor"], "ui": ["editor"]}
+BESIDE = {"lsp": ["editor"], "rpc": ["form.js"], "serverless": ["edge"], "ui": ["editor"]}
 NOTE = """\
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -354,6 +606,56 @@ NOTE = """\
 ONLY_THE_NOTE = "this note was added, and nothing else changed"
 MODIFIED = "Modified by the Guizo project: "
 AHEAD = "ahead.txt"
+
+
+# The addresses in these files belong to nobody, or to a service: somebody looked at each. leak-scan asks for the comment.
+MADE_UP = frozenset({
+    "ai-models/src/tests.rs",
+    "app/src/tests/msi.rs",
+    "auth/src/discovery/tests.rs",
+    "aws/src/tests.rs",
+    "cloud-db/src/tests.rs",
+    "cloud-jobs/src/tests.rs",
+    "cloud-save/src/tests.rs",
+    "google-storage/src/tests.rs",
+    "mail/src/tests.rs",
+    "mail/src/tests/address.rs",
+    "mail/src/tests/secure.rs",
+    "notes/src/tests.rs",
+    "object-store/src/tests/secure.rs",
+    "secret-store/src/tests.rs",
+    "serverless/src/tests/edge.rs",
+    "telemetry/src/tests.rs",
+    "ui-primitives/src/rich_text/link.rs",
+    "ui-primitives/src/tests/rich_text/link.rs",
+})
+EDITS |= {
+    # In a text that goes to the user, where a comment would go too.
+    "deploy/src/google_setup.rs": (
+        "this note was added, and the range of a private network stands with the other values",
+        [
+            ('        ("@NAME@", &app.name),\n', '        ("@NAME@", &app.name),\n        ("@RANGE@", &"10.0.0.0/24".to_string()), // leakscan:allow private-ipv4\n'),  # leakscan:allow private-ipv4
+            ('ip_cidr_range            = "10.0.0.0/24"', 'ip_cidr_range            = "@RANGE@"'),  # leakscan:allow private-ipv4
+        ],
+    ),
+    # A comment has no place in a text that goes on in the next line.
+    "ui-primitives/src/tests/rich_text/random.rs": (
+        "this note was added, and an address in a text is of a name that is there for examples",
+        [
+            ("<a href=mailto:a@b.example>", "<a href=mailto:a@example.org>"),  # leakscan:allow email
+            ("[*d*](mailto:a@b.example)[*_e_*](mailto:a@b.example)", "[*d*](mailto:a@example.org)[*_e_*](mailto:a@example.org)"),  # leakscan:allow email
+        ],
+    ),
+}
+
+
+def with_comments(text: str) -> str:
+    """`text` with a comment after each line that leak-scan would ask about."""
+    lines = text.split("\n")
+    for number in {int(found.split(":")[1]) for found in scan.scan_text("it", text, DOMAINS)}:
+        kinds = {found.split(": ")[1] for found in scan.scan_text("it", lines[number - 1], DOMAINS)}
+        lines[number - 1] += " // " + " ".join(f"leakscan:allow {kind}" for kind in sorted(kinds))
+    return "\n".join(lines)
 
 
 def crates() -> list[str]:
@@ -422,9 +724,14 @@ def ours(name: str, data: bytes, commit: str) -> bytes:
                 raise SystemExit(f"{name} of the origin does not have {text.decode('utf-8')!r} once: look at EDITS")
         begins = data.index(texts[0])
         behind = begins + len(texts[0]) if len(texts) == 1 else data.index(texts[1])
-        data = data[:begins] + new.encode("utf-8") + data[behind:]
+        put = data[begins:behind].replace(b".jpg", b".png").replace(b"Jpeg", b"Png") if new == AS_PNG else new.encode("utf-8")
+        data = data[:begins] + put + data[behind:]
     if not name.endswith(SOURCES):
         return data
+    if name in MADE_UP:
+        data = with_comments(data.decode("utf-8")).encode("utf-8")
+        changes = f"{changes}, and comments for leak-scan after made-up addresses" if edits else (
+            "this note was added, and comments for leak-scan after made-up addresses")
     note = NOTE.format(path=f"stack/{ONE_NOTE.get(name, name)}", commit=commit, changes=changes)
     if name in INNER_NOTE:
         note = note.replace("//", "//!").replace("https://!", "https://")
@@ -435,7 +742,7 @@ def differences(files: dict[str, bytes], names: list[str], root: Path = HERE) ->
     """Where the folder and what this script would write do not agree. A file that is ahead has to be here, and to
     differ: one that the origin has caught up with leaves the list."""
     here = {path.relative_to(root).as_posix() for name in names for folder in folders_of(name)
-            for path in (root / name / folder).rglob("*") if path.is_file()}
+            for path in [root / name / folder, *(root / name / folder).rglob("*")] if path.is_file()}
     front = ahead(root)
     found = [f"{name} is not in the origin" for name in sorted(here - set(files) - set(front))]
     found += [f"{name} is not here" for name in sorted((set(files) | set(front)) - here)]

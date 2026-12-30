@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/server/src/fallible.rs, commit
-// a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! Handlers that give up without panicking.
 //!
-//! A panic ends only its request when the program is built with rustc, but a
-//! program built with Rattle aborts on a panic (nothing unwinds), so one
-//! failing request would end the whole server. A handler that returns
-//! `Err(Failure)` instead behaves the same under both compilers: the client
-//! gets 500 and the server goes on. Write handlers this way, and use `?`.
+//! A program built with Rattle aborts on a panic (nothing unwinds), so one
+//! failing request would end the whole server. With a handler that returns
+//! `Err(Failure)` instead the client gets 500 and the server goes on. Write handlers this way, and use `?`.
 
 use crate::{Call, Handler};
 use http::response::{BadHeader, Response};

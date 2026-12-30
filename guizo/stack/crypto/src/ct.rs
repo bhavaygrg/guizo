@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/crypto/src/ct.rs, commit
-// b7c5523198dd64b5ce3c4af05b75945800cb9eba, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added. Where the file says that something is proved, it speaks of the origin: nothing is proved here.
 
 //! Constant-time compare. The one function a crypto library gets wrong

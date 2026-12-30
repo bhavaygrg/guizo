@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/uuid/src/tests.rs, commit
-// 5dc37d246eb7bd54acf298000babfe007f106012, under Apache-2.0.
+// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
 // Modified by the Guizo project: this note was added, and nothing else changed.
 
 //! UUIDs against the RFC 9562 layout: the canonical text form and the
