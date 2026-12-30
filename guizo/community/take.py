@@ -33,6 +33,7 @@ NOTICES = re.compile(r"^(LICEN[CS]E|NOTICE|COPYING|COPYRIGHT|AUTHORS|PATENTS)", 
 LEFT = re.compile(r"(^|/)(\.[^/]+(/.*)?|AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|MODULE\.bazel|REPO\.bazel)$"
                   r"|^(benchmarks?|bench|docs|docker|editors|reports|scripts|site|skills|tree-sitter-[a-z]+)/")
 LIMIT = 1_500_000
+LABEL = re.compile(r'"//([^":]*)(?::([^"]*))?"')
 MARK = "<!-- take.py writes what is below this line -->"
 
 
@@ -93,6 +94,28 @@ def digests(folder):
             for it in (HERE / folder).rglob("*") if it.is_file()}
 
 
+def absent(folder):
+    """The packages that a BUILD file here names and that are not here."""
+    found = set()
+    for build in (HERE / folder).rglob("BUILD.bazel"):
+        text = "\n".join(line.partition("#")[0] for line in build.read_text(encoding="utf-8", errors="replace").splitlines())
+        for package, target in LABEL.findall(text):
+            if package.split("/")[0] not in ("visibility", "conditions") and not target.startswith("__"):
+                if not (HERE / folder / package / "BUILD.bazel").exists():
+                    found.add(package)
+    return found
+
+
+def lacks(origin):
+    """What is wrong with `lacks`: it names each folder that was left out although something here needs it, and why."""
+    named = origin.get("lacks", {})
+    under = {it: [name for name in named if it == name or it.startswith(name + "/")] for it in absent(origin["folder"])}
+    used = {name for names in under.values() for name in names}
+    return ([f"{origin['folder']} needs //{it}, which is not here: take it, or say why in `lacks`"
+             for it in sorted(under) if not under[it]]
+            + [f"{origin['folder']} lacks {name} no more: take it out of `lacks`" for name in sorted(set(named) - used)])
+
+
 def read_list():
     found = {}
     for line in LIST.read_text(encoding="utf-8").splitlines() if LIST.exists() else []:
@@ -116,23 +139,27 @@ def measured():
     found = {}
     for line in RESULTS.read_text(encoding="utf-8").splitlines() if RESULTS.exists() else []:
         folder, _, target, state, message = json.loads(line)
-        passed, built, wrong = found.get(folder, (0, 0, []))
+        passed, built, skipped, wrong = found.get(folder, (0, 0, 0, []))
         if state == "passes":
             passed += int((re.findall(r"(\d+) passed", message) or ["0"])[-1])
         elif state == "compiles":
             built += 1
-        elif state != "skipped":
+        elif state == "skipped":
+            skipped += 1
+        else:
             wrong = [*wrong, target]
-        found[folder] = passed, built, wrong
+        found[folder] = passed, built, skipped, wrong
     return found
 
 
 def tests(folder, results):
     if folder not in results:
         return "Not measured."
-    passed, built, wrong = results[folder]
+    passed, built, skipped, wrong = results[folder]
     crates = "1 library or program compiles" if built == 1 else f"{built} libraries and programs compile"
     text = f"{passed} pass, and {crates}." if passed else f"It has none that run here. {crates}."
+    if skipped:
+        text += f" {skipped} of its targets need something that is not here, and were not tried."
     return text + (f" Not well: {', '.join(f'`{it}`' for it in wrong)}." if wrong else "")
 
 
@@ -152,6 +179,8 @@ def page(origins, found):
                      + (" Guizo did not check it again." if origin.get("proved") and not origin.get("checked") else ""))
         if changed:
             parts.append(f"- **Changed here:** {origin['changes']} Files: " + ", ".join(f"`{it}`" for it in changed))
+        for left, why in sorted(origin.get("lacks", {}).items()):
+            parts.append(f"- **Not here:** `{left}`. {why}")
         if origin.get("cryptographic"):
             parts.append("- **Experimental:** it has cryptography that nobody audited. Do not protect a secret with it.")
         parts.append("")
@@ -169,6 +198,8 @@ def check(origins, found):
         for name in sorted(set(here) | set(kept)):
             if here.get(name) != kept.get(name):
                 problems.append(f"{folder}/{name} is not the file that was taken")
+    for origin in origins:
+        problems += lacks(origin)
     if not problems and page(origins, found) != README.read_text(encoding="utf-8"):
         problems.append("README.md is old: run take.py")
     return problems
@@ -202,6 +233,9 @@ def main():
         print(f"{folder}: {len(found[folder])} files")
     found = {it["folder"]: found[it["folder"]] for it in origins if it["folder"] in found}
     write_list(found)
+    for origin in origins:
+        for problem in lacks(origin) if origin["folder"] in found else []:
+            print(f"error: {problem}")
     README.write_text(page(origins, found), encoding="utf-8", newline="\n")
     return 0
 

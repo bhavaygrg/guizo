@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compiles whole projects of other people from their BUILD.bazel files, and runs their tests, with no Bazel.
 
-    projects.py TOOLCHAIN RATTLE SCRATCH FOLDER... [--jobs N] [--box IMAGE] [--results FILE]
+    projects.py TOOLCHAIN RATTLE SCRATCH FOLDER... [--jobs N] [--box IMAGE] [--results FILE [--update]]
 
 Each FOLDER is the root of a project: what `//` means in its BUILD files. `@rattle//` is RATTLE, the `rattle` folder of
-this repository. The steps are those of quick_tests.py: every build is unproved. SCRATCH may be filled.
+this repository. The steps are those of quick_tests.py: every build is unproved. What an earlier run left in
+SCRATCH/NAME is removed, so that no result is of an older source.
 
 Compiling runs nothing of a project. Its tests are its own programs, and with --box they run in a container of that
 image, with no network, no rights and nothing of this machine but the test itself. Use it for code that nobody read.
 
-The results are lines of JSON, [project, package, target, state, message]. States:
+The results are lines of JSON, [project, package, target, state, message]. With --update the lines of the projects that
+were not asked for stay as they were in FILE, and all lines of the others are replaced. States:
   compiles, refused    of a library or a program
   passes, fails        of the tests of a library
   tests refused        they don't compile or link
@@ -149,15 +151,22 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--box", metavar="IMAGE")
     parser.add_argument("--results", type=pathlib.Path)
+    parser.add_argument("--update", action="store_true")
     options = parser.parse_args()
+    roots = [it.resolve() for it in options.folders]
+    names = {it.name for it in roots}
+    if len(names) != len(roots):
+        parser.error("two of the folders have one name")
+    if any(root.is_relative_to(options.scratch.resolve() / name) for root in roots for name in names):
+        parser.error("a project is in the folder that this would remove")
     toolchain, rattle = options.toolchain.resolve(), options.rattle.resolve()
     lines = []
     with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
         waiting = []
-        for folder in options.folders:
-            root = folder.resolve()
+        for root in roots:
             scratch = options.scratch.resolve() / root.name
-            scratch.mkdir(parents=True, exist_ok=True)
+            shutil.rmtree(scratch, ignore_errors=True)
+            scratch.mkdir(parents=True)
             packages = Project(toolchain, rattle, root, scratch)
             for build in sorted(root.rglob("BUILD.bazel")):
                 name = build.parent.relative_to(root).as_posix().removeprefix(".")
@@ -169,7 +178,10 @@ def main():
                     print(f"{line[3]}: {line[0]} //{line[1]}:{line[2]}: {line[4]}", flush=True)
     lines.sort()
     if options.results:
-        options.results.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+        kept = options.results.read_text(encoding="utf-8").splitlines() if options.update and options.results.exists() else []
+        kept = [line for line in map(json.loads, kept) if line[0] not in names]
+        text = "".join(json.dumps(line) + "\n" for line in sorted(kept + lines))
+        options.results.write_text(text, encoding="utf-8", newline="\n")
     counts = collections.Counter(line[3] for line in lines)
     print(", ".join(f"{count} {state}" for state, count in sorted(counts.items())) or "nothing was found")
     return 1 if not lines or counts["refused"] + counts["fails"] + counts["tests refused"] else 0
