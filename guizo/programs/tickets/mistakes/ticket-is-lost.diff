@@ -1,0 +1,13 @@
+A mistake: a ticket is taken and never used.
+Refused with: a value that can't be dropped is lost here
+
+--- a/src/lib.rt
++++ b/src/lib.rt
+@@ -73,6 +73,7 @@
+ pub fn two_numbers(key: &mut Key) -> Option<(u64, u64)>
+     ensures differ { (first second : ℕ) → result ≡ Some (first , second) → first ≢ second }
+ {
++    let _lost = key.next()?;
+     let first = key.next()?.spend();
+     let second = key.next()?.spend();
+     Some((first, second))

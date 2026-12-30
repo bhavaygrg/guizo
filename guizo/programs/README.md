@@ -42,6 +42,8 @@ The four programs for messages use the library [`messages`](messages/README.md).
 
 No program here uses the library [`versions`](versions/README.md) yet, which reads, writes and compares version numbers. Another project wrote and proved it too. Its page says what is proved.
 
+No program here uses the library [`tickets`](tickets/src/lib.rt) either. It hands out numbers that can be used once each, and the proof says that a key never gives the same one twice. [The page about staged values](../docs/STAGED_VALUES.md) explains it, and says what neither the types nor the proof give.
+
 The rest of this page is about the first two programs.
 
 ## What is proved

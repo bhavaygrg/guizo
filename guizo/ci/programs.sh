@@ -219,6 +219,9 @@ after_the_proof() {
   step time-limit bazel test --disk_cache="$cache" --test_output=errors //time_limit:time_limit_test ||
     fail "a test of the library time_limit failed"
   told "$out/time-limit.out"
+  step tickets bazel test --disk_cache="$cache" --test_output=errors //tickets:tickets_test ||
+    fail "a test of the library tickets failed"
+  told "$out/tickets.out"
   # It builds the program in Rust that is beside it. At the end it kills the proved one while it saves.
   step same-registry bash "$programs/keep_registry/compare.sh" "$programs" ||
     fail "keep_registry and the program in Rust do not leave the same registry"
