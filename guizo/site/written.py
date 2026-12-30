@@ -26,7 +26,7 @@ sys.path[:0] = [str(SITE), str(SITE.parent / "tools")]
 
 import banner  # noqa: E402
 import build  # noqa: E402
-from guizo_tools import features, figures, ports, records, registry, releases  # noqa: E402
+from guizo_tools import address, features, figures, ports, records, registry, releases  # noqa: E402
 
 PAGE = ".github/README.md"
 
@@ -50,6 +50,14 @@ def listed(root: Path) -> tuple[list[features.Area], list[features.Feature], lis
     return areas, rows, taken, {it.id: it.url for it in upstreams}
 
 
+def moved(place: address.Address) -> str:
+    """What a reader is told first while the project works away from its first repository."""
+    if place.now == place.first:
+        return ""
+    return (f"\n> [!NOTE]\n> The project goes on here. Nobody can change [its first repository]({address.HOST}/{place.first}) for now. "
+            "The issues and pull requests there can still be read, and new ones belong here.\n")
+
+
 def page(root: Path) -> str:
     """The page that the forge shows for the repository."""
     areas, rows, *_ = listed(root)
@@ -57,6 +65,7 @@ def page(root: Path) -> str:
         "promise": "\n".join(next(it for it in build.programs.demos(root) if it.id == "cent").lines).partition("\n{\n")[0],
         "refusal": refusal(root),
         "forge": build.FORGE,
+        "moved": moved(build.PLACE),
         "address": build.ADDRESS,
         "features": features.summary(areas, rows),
         "features_all": str(len(rows)),

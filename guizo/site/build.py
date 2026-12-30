@@ -42,7 +42,7 @@ import programs  # noqa: E402
 import woodcut  # noqa: E402
 from guizo_tools import corrections, figures, provenance, records, trusted_base  # noqa: E402
 from guizo_tools.figures import in_words  # noqa: E402
-from wording import FORGE, Unfit, day, file_link, load, painted, prose, run_link, typeset  # noqa: E402
+from wording import FORGE, PLACE, Unfit, day, file_link, load, painted, prose, run_link, typeset  # noqa: E402
 
 ADDRESS = "https://guizo-lang.org/"
 BASE_COMMIT = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
@@ -69,7 +69,7 @@ def written_down(fault: str) -> tuple[str, str]:
     if it := re.match(r"Upstream (issue|pull request) (\d+)", fault):
         return it[0], f"{UPSTREAM}/{'issues' if it[1] == 'issue' else 'pull'}/{it[2]}"
     if it := re.match(r"Issue (\d+) of this repository", fault):
-        return f"Issue {it[1]} of Guizo", f"{FORGE}/issues/{it[1]}"
+        return f"Issue {it[1]} of Guizo", f"{PLACE.issues}/{it[1]}"
     if it := re.match(r"In the base's own list of what differs from Rust: ([\w./-]+), lines? (\d+)", fault):
         return "On the base's own list of what differs from Rust", f"{file}/{it[1]}?plain=1#L{it[2]}"
     # A list that another fork keeps, by the commit that it was read at.
@@ -452,7 +452,7 @@ def build(output: Path, checkers: Checkers, answers: dict, commit: str, run: str
         "bell": woodcut.bell(),
         "commit": escape(commit),
         "commit_short": escape(commit[:10]),
-        "built": f'<a href="{FORGE}/actions/runs/{escape(run)}">on {day(day_built)}</a>' if run else f"on {day(day_built)}",
+        "built": f'<a href="{escape(PLACE.run(run))}">on {day(day_built)}</a>' if run else f"on {day(day_built)}",
         "address": ADDRESS,
     }
     layout = (SITE / "pages/layout.html").read_text(encoding="utf-8")

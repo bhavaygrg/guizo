@@ -12,9 +12,10 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from guizo_tools import lists  # noqa: E402
+from guizo_tools import address, lists  # noqa: E402
 
-FORGE = "https://github.com/guizo-lang/guizo"
+PLACE = address.read(Path(__file__).resolve().parents[2])
+FORGE = PLACE.forge
 
 MONTHS = "January February March April May June July August September October November December".split()
 
@@ -72,7 +73,7 @@ def painted(text: str, language: str) -> str:
 
 
 def run_link(run: int) -> str:
-    return f'<a href="{FORGE}/actions/runs/{run}">run {run}</a>'
+    return f'<a href="{PLACE.run(run)}">run {run}</a>'
 
 
 def file_link(path: str, text: str) -> str:

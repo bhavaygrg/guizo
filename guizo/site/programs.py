@@ -23,7 +23,7 @@ sys.path[:0] = [str(SITE), str(ROOT / "guizo/tools")]
 import woodcut  # noqa: E402
 from changes import addressed  # noqa: E402
 from guizo_tools import everyday, figures, records  # noqa: E402
-from wording import FORGE, Unfit, day, file_link, load, painted, prose, run_link, typeset  # noqa: E402
+from wording import FORGE, PLACE, Unfit, day, file_link, load, painted, prose, run_link, typeset  # noqa: E402
 
 
 # A mistake, and the function that it changes
@@ -287,7 +287,7 @@ def texts(root: Path = ROOT) -> dict[str, str]:
     """The demonstrations as files of text: the function as it is, and each mistake with what the compiler said."""
     told = {}
     for demo in demos(root):
-        parts = [f"{demo.file}, from line {demo.start}. The compiler built it in {FORGE}/actions/runs/{demo.run}\n", "\n".join(demo.lines), ""]
+        parts = [f"{demo.file}, from line {demo.start}. The compiler built it in {PLACE.run(demo.run)}\n", "\n".join(demo.lines), ""]
         for it in demo.mistakes:
             diff = (root / it.file).read_text(encoding="utf-8")
             parts += [f"\nMistake, in {it.file}: {it.says}\nThe compiler refused it: {it.said}\n", diff[diff.index("--- ") :].rstrip("\n")]

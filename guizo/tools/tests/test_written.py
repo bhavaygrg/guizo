@@ -31,6 +31,10 @@ class Repository(unittest.TestCase):
         cls.files = written.files(ROOT)
         cls.page = cls.files[written.PAGE]
 
+    def test_a_reader_is_told_when_the_project_works_elsewhere(self) -> None:
+        self.assertEqual(written.moved(written.address.Address("a/b", "a/b", 1)), "")
+        self.assertIn("[its first repository](https://github.com/a/b)", written.moved(written.address.Address("c/d", "a/b", 1)))
+
     def test_nothing_fell_behind(self) -> None:
         old = [name for name, text in self.files.items() if (ROOT / name).read_bytes() != text.encode("utf-8")]
         self.assertEqual(old, [], "write them again: python3 guizo/tools/run.py refresh")

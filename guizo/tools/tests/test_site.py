@@ -526,7 +526,7 @@ class Sources(unittest.TestCase):
         for entry in self.registry["correction"]:
             it = told[entry.get("anchor", entry["id"])]
             self.assertEqual((it["name"], it["where"], it["base"], it["guizo"]), tuple(entry[key] for key in ("title", "part", "base", "here")))
-            made_here = f"https://github.com/guizo-lang/guizo/commit/{entry['commit']}"
+            made_here = f"{build.FORGE}/commit/{entry['commit']}"
             self.assertIn(f"[The correction]({entry['from'][0] if entry['from'] else made_here})", it["credit"])
             self.assertRegex(it["date"], r"^2026-\d\d-\d\d$")
             self.assertRegex(it["test"], "^Without the correction .* fails?\\. With it .* pass(es)?\\.$")
@@ -550,7 +550,7 @@ class Sources(unittest.TestCase):
             "In the base's own list of known faults: a/b.md, lines 7 and 9.": ("On the base's own list of known faults", f"{base}/a/b.md?plain=1#L7"),
             "Upstream issue 12: x.": ("Upstream issue 12", "https://github.com/anthropics/rattle/issues/12"),
             "Upstream pull request 13 by x.": ("Upstream pull request 13", "https://github.com/anthropics/rattle/pull/13"),
-            "Issue 14 of this repository.": ("Issue 14 of Guizo", "https://github.com/guizo-lang/guizo/issues/14"),
+            "Issue 14 of this repository.": ("Issue 14 of Guizo", f"{build.PLACE.issues}/14"),
             "In the base's own list of what differs from Rust: a/b.md, line 7 there.": ("On the base's own list of what differs from Rust", f"{base}/a/b.md?plain=1#L7"),
             f"Fault E9 of the record of A Fork (a-fork/rattle {'c' * 40}:a/b.md:8), which x.": ("Fault E9 of the record of A Fork", f"https://github.com/a-fork/rattle/blob/{'c' * 40}/a/b.md?plain=1#L8"),
             f"In the list of A Fork (a-fork/rattle {'c' * 40}:a.md:8) of x.": ("On the list of A Fork", f"https://github.com/a-fork/rattle/blob/{'c' * 40}/a.md?plain=1#L8"),

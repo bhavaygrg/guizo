@@ -18,13 +18,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterable, NamedTuple
 
-from . import records
+from . import address, records
 from .ports import Port
 from .trusted_base import followed
 
 FILE = "guizo/registry/features.toml"
 PAGE = "guizo/docs/FEATURES.md"
-FORGE = "https://github.com/guizo-lang/guizo"
+PLACE = address.read(Path(__file__).resolve().parents[3])
 STATES = ("works", "partly", "not yet")
 # Where the files are that came with the fork, and where those of the fork are.
 BASE = ("rattle/", "antt/", "x86-model/")
@@ -319,7 +319,7 @@ def _shown_by(it: Feature) -> str:
         words = f"`{it.test}`" if it.test else "what says so" if it.state == "not yet" else PurePosixPath(it.file).name
         parts.append(f"[{words}](../../{it.file})")
     if it.issue:
-        parts.append(f"[issue {it.issue}]({FORGE}/issues/{it.issue})")
+        parts.append(f"[issue {it.issue}]({PLACE.issues}/{it.issue})")
     return ", ".join(parts) or "Nothing of it is in the tree"
 
 

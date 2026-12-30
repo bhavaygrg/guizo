@@ -12,7 +12,7 @@
 It is an independent, unofficial fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic published as a research preview and does not maintain. Here, faults get corrected: [each correction](https://guizo-lang.org/faults/) has a test that fails without it. The compiler installs with one command.
 
 Experimental and not audited. Not affiliated with Anthropic. AI agents wrote most of what the fork added.
-
+{{moved}}
 <p>
 <a href="https://guizo-lang.org/#statement"><picture><source media="(prefers-color-scheme: dark)" srcset="try-dark.svg"><img src="try.svg" height="42" alt="Try it in your browser"></picture></a>
 <a href="#prove-a-program-in-seconds"><picture><source media="(prefers-color-scheme: dark)" srcset="install-dark.svg"><img src="install.svg" height="42" alt="Install it"></picture></a>
