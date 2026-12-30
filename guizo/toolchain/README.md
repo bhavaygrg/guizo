@@ -2,7 +2,7 @@
 
 The compiler of Guizo with its library, proved and compiled, for x86-64 Linux. It proves and builds a small program in seconds. Without it you would build the compiler first, which takes hours from nothing, and use Bazel.
 
-Guizo is an independent fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic wrote. This is not made or endorsed by Anthropic. It is experimental: no person has audited it, and there are [known limitations](https://github.com/guizo-lang/guizo/blob/main/guizo/docs/KNOWN_LIMITATIONS.md), among them false statements that the proof checker is known to accept. Do not rely on it for anyone's safety.
+Guizo is an independent fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic wrote. This is not made or endorsed by Anthropic. It is experimental: no person has audited it, and there are [known limitations](https://github.com/guizo-project/guizo/blob/main/guizo/docs/KNOWN_LIMITATIONS.md), among them false statements that the proof checker is known to accept. Do not rely on it for anyone's safety.
 
 ## Install
 
@@ -12,14 +12,14 @@ curl -fsSL https://guizo-lang.org/install.sh | sh
 
 It needs a processor of the level x86-64-v3, which has AVX2, and `bash`, `tar`, `sha256sum` and either `zstd` or `gzip`, which nearly every distribution has. Everything goes in `~/.guizo`, or in the folder that `GUIZO_HOME` names, and nothing asks for a password. An update replaces that folder whole, so keep nothing of your own in it. To remove it, delete that folder, and `~/.cache/guizo`, where programs are built.
 
-The script has the SHA-256 of the archive written in it, and stops before it unpacks an archive with another one. It is short, so you can read it first. You can also do by hand what it does: get `guizo-x86_64-linux.tar.zst` from [the release](https://github.com/guizo-lang/guizo/releases), compare its SHA-256 with the one in `SHA256SUMS` there, unpack it, and move the folder to `~/.guizo`.
+The script has the SHA-256 of the archive written in it, and stops before it unpacks an archive with another one. It is short, so you can read it first. You can also do by hand what it does: get `guizo-x86_64-linux.tar.zst` from [the release](https://github.com/guizo-project/guizo/releases), compare its SHA-256 with the one in `SHA256SUMS` there, unpack it, and move the folder to `~/.guizo`.
 
 ### Check it before it runs
 
 With [the command of the forge](https://cli.github.com/), signed in, nothing has to run before you know where it comes from. Put the version that you want in place of `VERSION`:
 
 ```sh
-gh release download VERSION --repo guizo-lang/guizo --pattern guizo-x86_64-linux.tar.zst --pattern install.sh
+gh release download VERSION --repo guizo-project/guizo --pattern guizo-x86_64-linux.tar.zst --pattern install.sh
 gh attestation verify guizo-x86_64-linux.tar.zst --owner cfigueiroa --signer-workflow cfigueiroa/guizo/.github/workflows/toolchain.yml
 GUIZO_ARCHIVE=$PWD/guizo-x86_64-linux.tar.zst sh install.sh
 ```
@@ -59,7 +59,7 @@ A crate has the name of its file or folder, and its proofs import what they are 
 
 `new`, `check`, `prove`, `build` and `run` handle one crate that uses the standard library. To prove more than one, use Bazel in a checkout.
 
-`test`, `bench`, `coverage` and `fuzz` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-lang/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
+`test`, `bench`, `coverage` and `fuzz` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
 
 ## See a proof fail
 
@@ -87,13 +87,13 @@ This makes a folder with a program that gives change, proves it, and prints 750.
 
 `check` names every [goal](../docs/GLOSSARY.md#goal) that is open, and says how to answer one in `proofs/`. It is quicker than `prove`, which gives the [verdict](../docs/GLOSSARY.md#verdict). The words that a contract uses go in `specs/`: `~/.guizo/examples/installments` has some. These teach the rest:
 
-- [The guide](https://github.com/guizo-lang/guizo/blob/main/rattle/docs/GUIDE.md) to the language, and [the reference](https://github.com/guizo-lang/guizo/blob/main/rattle/docs/REFERENCE.md) with its details.
-- [The primer](https://github.com/guizo-lang/guizo/blob/main/antt/docs/primer.md) on AnTT, the proof assistant that contracts and proofs are written in.
-- [The skills](https://github.com/guizo-lang/guizo/tree/main/skills), for an AI agent that writes them.
+- [The guide](https://github.com/guizo-project/guizo/blob/main/rattle/docs/GUIDE.md) to the language, and [the reference](https://github.com/guizo-project/guizo/blob/main/rattle/docs/REFERENCE.md) with its details.
+- [The primer](https://github.com/guizo-project/guizo/blob/main/antt/docs/primer.md) on AnTT, the proof assistant that contracts and proofs are written in.
+- [The skills](https://github.com/guizo-project/guizo/tree/main/skills), for an AI agent that writes them.
 
 ## What a verdict says
 
-`guizo prove` ends well only when the compiler gave the program a verdict: its contracts were proved, for the source that you wrote. The proofs were checked by the compiler itself. AnTT's own checker, asked apart from the compiler, would say more, and that takes [a checkout](https://github.com/guizo-lang/guizo/blob/main/rattle/README.md). What a verdict does not cover, such as time, the operating system and the hardware, is in Rattle's [THREAT_MODEL.md](https://github.com/guizo-lang/guizo/blob/main/rattle/docs/THREAT_MODEL.md).
+`guizo prove` ends well only when the compiler gave the program a verdict: its contracts were proved, for the source that you wrote. The proofs were checked by the compiler itself. AnTT's own checker, asked apart from the compiler, would say more, and that takes [a checkout](https://github.com/guizo-project/guizo/blob/main/rattle/README.md). What a verdict does not cover, such as time, the operating system and the hardware, is in Rattle's [THREAT_MODEL.md](https://github.com/guizo-project/guizo/blob/main/rattle/docs/THREAT_MODEL.md).
 
 A program without a contract, such as `hello.rt`, can have a verdict too. It then says that the program is safe, and nothing about what it prints.
 
@@ -115,9 +115,9 @@ A program without a contract, such as `hello.rt`, can have a verdict too. It the
 
 ## How it was made
 
-1. The workflow [compiler-correction](https://github.com/guizo-lang/guizo/blob/main/.github/workflows/compiler-correction.yml) built the compiler from the sources of the fork, with a compiler that the fork had built from nothing out of the sources of the base. It built itself again and came out equal, byte for byte. It has not been built from nothing itself.
-2. The workflow [toolchain](https://github.com/guizo-lang/guizo/blob/main/.github/workflows/toolchain.yml) took that compiler, and only because the folders of sources were the ones that it was built from. It proved the logic and the library with it, compiled the library, and packed the files that a proof and a build read.
-3. The same workflow installed the archive on three other systems, Debian, Fedora and an older Ubuntu, and asked it there for what this page says: [try.sh](https://github.com/guizo-lang/guizo/blob/main/guizo/toolchain/try.sh) has the questions.
+1. The workflow [compiler-correction](https://github.com/guizo-project/guizo/blob/main/.github/workflows/compiler-correction.yml) built the compiler from the sources of the fork, with a compiler that the fork had built from nothing out of the sources of the base. It built itself again and came out equal, byte for byte. It has not been built from nothing itself.
+2. The workflow [toolchain](https://github.com/guizo-project/guizo/blob/main/.github/workflows/toolchain.yml) took that compiler, and only because the folders of sources were the ones that it was built from. It proved the logic and the library with it, compiled the library, and packed the files that a proof and a build read.
+3. The same workflow installed the archive on three other systems, Debian, Fedora and an older Ubuntu, and asked it there for what this page says: [try.sh](https://github.com/guizo-project/guizo/blob/main/guizo/toolchain/try.sh) has the questions.
 
 `BUILD-INFO` has the addresses of both runs. The forge signs a statement of the run and the commit that made an archive, and `gh` checks it:
 
@@ -131,8 +131,8 @@ It signs `SBOM.cdx.json` for the archive too. With `--predicate-type https://cyc
 
 ## Whose work this is
 
-The compiler, the library and nearly all of what is here are Rattle's. The corrections of the fork are the work of many people, and [the list](https://github.com/guizo-lang/guizo/blob/main/guizo/docs/DIVERGENCES.md#current-divergences) names them.
+The compiler, the library and nearly all of what is here are Rattle's. The corrections of the fork are the work of many people, and [the list](https://github.com/guizo-project/guizo/blob/main/guizo/docs/DIVERGENCES.md#current-divergences) names them.
 
 rattleup, a project that is no longer on GitHub, packed Rattle in this way first. How to prove a program without Bazel, the layout of the folder and the order of the packing are its authors' work, under the Apache License 2.0. The fork's part is the command `guizo`, the tests, and packing its own compiler.
 
-`cargo-guizo` is `cargo rattle` of [Open Rattle](https://github.com/openrattleorg/rattle), changed to work with this compiler, under the same license. [Its page](https://github.com/guizo-lang/guizo/blob/main/guizo/cargo/README.md#whose-work-this-is) names its authors.
+`cargo-guizo` is `cargo rattle` of [Open Rattle](https://github.com/openrattleorg/rattle), changed to work with this compiler, under the same license. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md#whose-work-this-is) names its authors.

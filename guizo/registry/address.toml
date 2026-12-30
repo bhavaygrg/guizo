@@ -9,7 +9,7 @@
 schema = 1
 
 # Where the code, the versions and new issues are.
-now = "guizo-lang/guizo"
+now = "guizo-project/guizo"
 
 # Where the issues are that the registries name by a number, and the runs up to `last_run`. A run has a number that no
 # other repository has, so a later one was made in `now`.

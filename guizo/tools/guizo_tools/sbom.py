@@ -16,7 +16,7 @@ import tomllib
 import uuid
 from pathlib import Path
 
-SOURCE = "https://github.com/guizo-lang/guizo"
+SOURCE = "https://github.com/guizo-project/guizo"
 CRATE = re.compile(r"^\| ([A-Za-z0-9_-]+) \| (\d+\.\d+\.\d+\S*) \| ([^|]+) \|$", re.M)
 MUSL = re.compile(r"differs from that of (\d+(?:\.\d+)+), which is linked")
 RUST = re.compile(r"rustc (\S+) \((\w+) ")
@@ -79,7 +79,7 @@ def bill(info: dict[str, str], notices: str, lock: dict) -> dict:
             "timestamp": info["packed"],
             "component": {
                 "type": "application", "bom-ref": "guizo", "name": "guizo", "version": info["version"],
-                "licenses": [{"expression": "Apache-2.0"}], "purl": f"pkg:github/guizo-lang/guizo@{info['version']}",
+                "licenses": [{"expression": "Apache-2.0"}], "purl": f"pkg:github/guizo-project/guizo@{info['version']}",
                 "hashes": [{"alg": "SHA-256", "content": info["compiler_sha256"]}],
                 "description": "The compiler, bin/rattle in the archive. The checksum is that of this file",
             },

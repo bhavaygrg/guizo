@@ -142,7 +142,7 @@ echo "$commit" > "$stage/COMMIT"
 echo "$base" > "$stage/UPSTREAM_COMMIT"
 {
   echo "version: $version"
-  echo "source: https://github.com/guizo-lang/guizo"
+  echo "source: https://github.com/guizo-project/guizo"
   echo "commit: $commit"
   for folder in rattle antt x86-model; do echo "git_object_of_$folder: $(fact "git_object_of_$folder")"; done
   echo "based_on: https://github.com/anthropics/rattle at commit $base"

@@ -13,7 +13,7 @@ It is about the checker alone. The compiler of Guizo runs on Linux on x86-64, an
 ## Build it
 
 ```sh
-git clone https://github.com/guizo-lang/guizo.git
+git clone https://github.com/guizo-project/guizo.git
 cd guizo/antt
 cargo build --locked --release -p antt -p antt-core
 ```

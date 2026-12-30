@@ -26,7 +26,7 @@ paper: orange
 <h2 id="first">Or check it first</h2>
 <div>
 <p>With <a href="https://cli.github.com/">the command of the forge</a>, signed in, nothing has to run before you know where it comes from. The forge signed a statement of the workflow, the run and the commit that made the archive, and the second line checks it.</p>
-<pre class="code" id="check-install">gh release download {{version}} --repo guizo-lang/guizo --pattern {{archive}} --pattern install.sh
+<pre class="code" id="check-install">gh release download {{version}} --repo guizo-project/guizo --pattern {{archive}} --pattern install.sh
 gh attestation verify {{archive}} --owner {{signed_by}} --signer-workflow {{signed_in}}/.github/workflows/toolchain.yml
 GUIZO_ARCHIVE=$PWD/{{archive}} sh install.sh</pre>
 <button class="plain" type="button" data-copy="check-install" hidden>Copy</button>
@@ -85,7 +85,7 @@ GUIZO_ARCHIVE=$PWD/{{archive}} sh install.sh</pre>
 <h2 id="work">Work on Guizo itself</h2>
 <div>
 <p>In a new checkout, Bazel would first build the compiler and prove the library, for hours. This puts both in place, and the first proof then took {{checkout_seconds}} seconds. The recorded proofs are of the commit that the release was packed from, so the second line goes there. On newer sources Bazel proves the library again.</p>
-<pre class="code" id="bazel-command">git clone https://github.com/guizo-lang/guizo
+<pre class="code" id="bazel-command">git clone https://github.com/guizo-project/guizo
 git -C guizo checkout "$(cat ~/.guizo/COMMIT)"
 guizo bazel guizo</pre>
 <button class="plain" type="button" data-copy="bazel-command" hidden>Copy</button>

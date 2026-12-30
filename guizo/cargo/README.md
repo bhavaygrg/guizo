@@ -21,7 +21,7 @@ This runs the tests of a program, times it, shows which lines ran, looks for inp
 That version does not have these commands, but its compiler can do what they need. Get this repository, go to the folder of your program, and call the command in the checkout:
 
 ```sh
-git clone --depth 1 https://github.com/guizo-lang/guizo ~/guizo-checkout
+git clone --depth 1 https://github.com/guizo-project/guizo ~/guizo-checkout
 cd change
 ~/guizo-checkout/guizo/cargo/cargo-guizo test
 ```
