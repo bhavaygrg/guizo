@@ -84,8 +84,9 @@ GUIZO_ARCHIVE=$PWD/{{archive}} sh install.sh</pre>
 <section class="build" aria-labelledby="work">
 <h2 id="work">Work on Guizo itself</h2>
 <div>
-<p>In a new checkout, Bazel would first build the compiler and prove the library, for hours. This puts both in place, and the first proof then took {{checkout_seconds}} seconds.</p>
+<p>In a new checkout, Bazel would first build the compiler and prove the library, for hours. This puts both in place, and the first proof then took {{checkout_seconds}} seconds. The recorded proofs are of the commit that the release was packed from, so the second line goes there. On newer sources Bazel proves the library again.</p>
 <pre class="code" id="bazel-command">git clone https://github.com/guizo-lang/guizo
+git -C guizo checkout "$(cat ~/.guizo/COMMIT)"
 guizo bazel guizo</pre>
 <button class="plain" type="button" data-copy="bazel-command" hidden>Copy</button>
 <p>The proof checker alone builds from source in about 13 minutes, on a free machine with 4 processors. It needs Linux, <a href="https://rustup.rs/">rustup</a>, a C compiler and 9 GiB of memory.</p>

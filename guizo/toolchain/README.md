@@ -50,7 +50,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo bench [FOLDER]` | Since v0.1.0-alpha.5. Times the programs in `benches/` |
 | `guizo coverage [FOLDER]` | Since v0.1.0-alpha.5. Runs the program, or with `--test` the tests, and shows which lines ran |
 | `guizo fuzz run TARGET` | Since v0.1.0-alpha.5. Gives a program in `fuzz/fuzz_targets/` inputs that it makes up, until one crashes it |
-| `guizo bazel CHECKOUT` | Prepares a checkout of Guizo, so that Bazel there neither builds the compiler nor proves the library again. It downloads the recorded proofs, a file of its own |
+| `guizo bazel CHECKOUT` | Prepares a checkout of Guizo, so that Bazel there neither builds the compiler nor proves the library again. It downloads the recorded proofs, a file of its own. They serve only the commit in `~/.guizo/COMMIT`: on other sources Bazel proves the library again |
 | `guizo version` | Says which build this is |
 
 `PROGRAM` is a source file, or a folder with `src/main.rt` and, where it has them, `specs/`, `lemmas/` and `proofs/`. `guizo --help` lists the options. The compiler itself is `~/.guizo/bin/rattle`. `~/.guizo/examples/hello.rt` is a program without a [contract](../docs/GLOSSARY.md#contract).
