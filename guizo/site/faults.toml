@@ -46,7 +46,7 @@ guizo = "The digits stay as written. Since the correction of [a float taken for 
 credit = "The correction and its test are by Vincent Koc. xWuWux brought them to the fork."
 test = "A compiler built from the base refuses the test. The one built with the correction passes it, and the proof of the crate that it changes passes too."
 run = 51145470851
-files = ["rattle/tests/dialect/scopes/src/literals.rs"]
+files = ["rattle/tests/dialect/scopes/src/literals.rt"]
 
 [[fault]]
 id = "hidden-argument"
@@ -166,7 +166,7 @@ text = "The base's own list has two programs as faults that it refuses, as it sh
 files = [
   "rattle/tests/errors/as_ref_two.rs",
   "rattle/tests/errors/as_ref_two.stderr",
-  "rattle/tests/errors/dialect/unsized_needs_drop.rs",
+  "rattle/tests/errors/dialect/unsized_needs_drop.rt",
   "rattle/tests/errors/dialect/unsized_needs_drop.stderr",
 ]
 

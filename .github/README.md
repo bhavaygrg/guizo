@@ -58,7 +58,7 @@ fn split(total: u64, count: u64) -> Vec<u64>
 ```
 
 > [!WARNING]
-> This is an [alpha](https://github.com/guizo-lang/guizo/releases). No person has audited it, and its checker [can still be fooled](../guizo/docs/KNOWN_LIMITATIONS.md) in seven known ways. Do not use it to protect anyone.
+> This is an [alpha](https://github.com/guizo-lang/guizo/releases). No person has audited it, and its checker [can still be fooled](../guizo/docs/KNOWN_LIMITATIONS.md) in six known ways. Do not use it to protect anyone.
 > Most of the text and code of this fork was written by AI agents under the owner's direction, and [no second person reviews changes](../guizo/docs/THREAT_MODEL.md#not-mitigated-yet).
 
 ## Now break it
@@ -102,12 +102,12 @@ A row counts as working only when a test in this repository uses it and passed i
 - [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 21 of 23 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for most of it
 - [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 14 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
 - [**Networking**](../guizo/docs/FEATURES.md#networking): 4 of 10 rows<br>**Works:** Addresses, TCP, UDP, and HTTP without its sockets<br>**Not there:** A client of QUIC, a review of the TLS
-- [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 6 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
+- [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 5 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
 - [**Proofs**](../guizo/docs/FEATURES.md#proofs): 6 of 8 rows<br>**Works:** What a function returns, what a program reads and writes, and that it ends<br>**Not there:** A proof for every safe program, and time
 - [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 8 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Crates from crates.io
 - [**Tools**](../guizo/docs/FEATURES.md#tools): 8 of 10 rows<br>**Works:** Errors that point at the line, a formatter, an interpreter<br>**Not there:** Line numbers in a debugger
 - [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 15 of 22 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server, a small database, regular expressions, SHA-256<br>**Not there:** A review of the encryption, an interface on a screen
-- [**Systems**](../guizo/docs/FEATURES.md#systems): 2 of 5 rows<br>**Works:** Linux on x86-64 with AVX2. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** Windows, and programs for ARM64 and macOS
+- [**Systems**](../guizo/docs/FEATURES.md#systems): 2 of 5 rows<br>**Works:** Linux on a processor of the level x86-64-v3. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** Windows, and programs for ARM64 and macOS
 
 ## Why not plain Rattle?
 

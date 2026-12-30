@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 116 work, 21 work in part, and 14 are not there yet.
+This page has 151 things that you may look for in a language. 115 work, 25 work in part, and 11 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,7 +12,7 @@ This page has 151 things that you may look for in a language. 116 work, 21 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 116 that work, 83 came with Rattle, which Anthropic wrote, 12 were made here, and 21 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 115 that work, 82 came with Rattle, which Anthropic wrote, 12 were made here, and 21 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
@@ -39,23 +39,23 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **`macro_rules!`**: works<br>**Shown by:** [`//tests/language/macros/rules:rules_test`](../../rattle/tests/language/macros/rules/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`env!`**: works<br>**Shown by:** [`//tests/language/macros/variables:variables_test`](../../rattle/tests/language/macros/variables/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`offset_of!`**: works<br>**Shown by:** [`//tests/language/macros/offsets:offsets_test`](../../rattle/tests/language/macros/offsets/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **`#[cfg]`**: works<br>**Shown by:** [`//tests/dialect/conditions:conditions_test`](../../rattle/tests/dialect/conditions/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **`#[cfg]`**: works<br>**Shown by:** [`//tests/dialect/conditions:conditions_test`](../../rattle/tests/dialect/conditions/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Raw strings, byte strings and nested comments**: works<br>**Shown by:** [`//tests/language/lexical:lexical_test`](../../rattle/tests/language/lexical/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Raw pointers**: works<br>**Shown by:** [`//tests/dialect/raw_writes:raw_writes_test`](../../rattle/tests/dialect/raw_writes/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **A panic when a sum overflows**: works<br>**Shown by:** [`//tests/dialect/panics:add_test`](../../rattle/tests/dialect/panics/add.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>A panic ends the process. Nothing unwinds, and no destructor runs.
-- **Files that end in `.rs`**: works<br>**Shown by:** [`//tests/dialect/rs_files:rs_files_test`](../../rattle/tests/dialect/rs_files/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The dialect is close to Rust, and not all of it. Expect to edit what you bring.
+- **Files that end in `.rs`**: works<br>**Shown by:** [`//tests/dialect/edition_2018:edition_2018_test`](../../rattle/tests/dialect/edition_2018/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The dialect is close to Rust, and not all of it. Expect to edit what you bring.
+- **`union`, `static mut` and `repr(packed)`**: partly<br>**Shown by:** [main.rt](../../rattle/tests/dialect/unions/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has them, and `unsafe` is asked for to name a `static mut`.
+- **`include_bytes!`**: partly<br>**Shown by:** [literals.rt](../../rattle/tests/dialect/scopes/src/literals.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it.
 - **Procedural macros**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
-- **`union`, `static mut` and `repr(packed)`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 - **`asm!`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>There are whole functions in assembly instead, in [C and Rust](#c-and-rust).
-- **`include_bytes!`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 
 ## Types and traits
 
 - **Generic types with constants in them**: works<br>**Shown by:** [`//tests/arrays/owned:owned_test`](../../rattle/tests/arrays/owned/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Generic associated types, and `for<'a>` bounds**: works<br>**Shown by:** [`//tests/language/binders:binders_test`](../../rattle/tests/language/binders/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`impl Trait`, taken and returned**: works<br>**Shown by:** [`//tests/dialect/returned:returned_test`](../../rattle/tests/dialect/returned/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Trait objects, and turning one into its supertrait**: works<br>**Shown by:** [`//tests/dialect/upcasts:upcasts_test`](../../rattle/tests/dialect/upcasts/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **`Any`, and getting the type back**: works<br>**Shown by:** [`//tests/dialect/downcasts:downcasts_test`](../../rattle/tests/dialect/downcasts/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **Trait objects, and turning one into its supertrait**: works<br>**Shown by:** [`//tests/dialect/upcasts:upcasts_test`](../../rattle/tests/dialect/upcasts/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **`Any`, and getting the type back**: works<br>**Shown by:** [`//tests/dialect/downcasts:downcasts_test`](../../rattle/tests/dialect/downcasts/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Closures, boxed and called once**: works<br>**Shown by:** [`//tests/dialect/once:once_test`](../../rattle/tests/dialect/once/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Operators for your own types**: works<br>**Shown by:** [`//tests/language/operators:operators_test`](../../rattle/tests/language/operators/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Destructors, and values that must be used up**: works<br>**Shown by:** [`//tests/programs/linear:linear_test`](../../rattle/tests/programs/linear/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
@@ -66,10 +66,10 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 ## Async
 
 - **`async fn` and `.await`**: works<br>**Shown by:** [`//tests/language/futures/app:app_test`](../../rattle/tests/language/futures/app/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **`async fn` in a trait**: works<br>**Shown by:** [`//tests/language/hidden/stores:stores_test`](../../rattle/tests/language/hidden/stores/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **`async fn` in a trait**: works<br>**Shown by:** [`//tests/language/hidden/stores:stores_test`](../../rattle/tests/language/hidden/stores/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Cancelling a future by dropping it, with a contract**: works<br>**Shown by:** [`//tests/programs/cancel:cancel_test`](../../rattle/tests/programs/cancel/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`Waker`**: works<br>**Shown by:** [`//tests/library/values:waker_test`](../../rattle/tests/library/values/waker.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Futures in boxes, run by a small executor**: works<br>**Shown by:** [`//tests/dialect/executor:executor_test`](../../rattle/tests/dialect/executor/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **Futures in boxes, run by a small executor**: works<br>**Shown by:** [`//tests/dialect/executor:executor_test`](../../rattle/tests/dialect/executor/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **A runtime with timers and sockets**: works<br>**Shown by:** [`reconnect`](../../guizo/stack/runtime/examples/reconnect/main.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>One thread. It is tested, and only its queue of tasks is proved. A task that panics ends the whole program.
 - **Unix sockets, and waiting on any descriptor**: works<br>**Shown by:** [`runtime::tests::unix::one_thread_serves_two_connections_and_a_clock_at_once`](../../guizo/stack/runtime/src/net/unix.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Tested, not proved.
 - **Running a program under a limit of time and of output**: works<br>**Shown by:** [`unproved`](../../guizo/stack/runtime/src/process.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Linux only, in a build with `--unproved`. The program that passes a limit is killed, and those that it started are not.
@@ -91,7 +91,7 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **Integers of up to 128 bits**: works<br>**Shown by:** [`//tests/library/wide:arithmetic_test`](../../rattle/tests/library/wide/arithmetic.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Floating point, with `exp`**: works<br>**Shown by:** [`//tests/library/floats:exp_test`](../../rattle/tests/library/floats/exp.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`Rc` and `RefCell`**: works<br>**Shown by:** [`//tests/library/pointers:rc_test`](../../rattle/tests/library/pointers/rc.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Errors in a box, and getting them back**: works<br>**Shown by:** [`//tests/library/errors:downcasts_test`](../../rattle/tests/library/errors/downcasts.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **Errors in a box, and getting them back**: works<br>**Shown by:** [`//tests/library/errors:downcasts_test`](../../rattle/tests/library/errors/downcasts.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Vectors of numbers, `std::simd`**: works<br>**Shown by:** [`//tests/library/simd:integers_test`](../../rattle/tests/library/simd/integers.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Pages made from the doc comments of a crate**: works<br>**Shown by:** [`docs::tests::public_items_are_listed_with_their_docs_and_declarations`](../../guizo/stack/docs/src/run.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>A program and a library, as rustdoc is for Rust. It reads the text and compiles nothing. Fields, `pub use` and `/** */` comments are not read. Tested, not proved.
 - **Declarations made from a C header**: works<br>**Shown by:** [`bindgen::tests::the_c_compiler_agrees_with_every_layout_and_constant`](../../guizo/stack/bindgen/src/run.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>As bindgen is for Rust. It asks a C compiler for the text of the header and for every size. What it cannot say is left out, with the reason. Tested, not proved.
@@ -107,13 +107,13 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **Links and metadata**: works<br>**Shown by:** [`//tests/library/paths:tree_test`](../../rattle/tests/library/paths/tree.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Buffered reading and writing**: works<br>**Shown by:** [`//tests/library/io:streams_test`](../../rattle/tests/library/io/streams.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Pipes**: works<br>**Shown by:** [`//tests/library/io:pipes_test`](../../rattle/tests/library/io/pipes.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Environment variables**: works<br>**Shown by:** [`//tests/library/process:variables_test`](../../rattle/tests/library/process/variables.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>They can be read, and not set.
+- **Environment variables**: works<br>**Shown by:** [`//tests/library/process:variables_test`](../../rattle/tests/library/process/variables.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>They can be read, and not set.
 - **Exit codes**: works<br>**Shown by:** [`//tests/library/process:exit_test`](../../rattle/tests/library/process/exit.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Clocks and sleeping**: works<br>**Shown by:** [`//tests/library/time:clocks_test`](../../rattle/tests/library/time/clocks.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Signals**: works<br>**Shown by:** [`//library/std/tests/system/signals:signals_test`](../../rattle/library/std/tests/system/signals/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Seven of them.
 - **Threads, also scoped ones**: works<br>**Shown by:** [`//tests/library/threads:handles_test`](../../rattle/tests/library/threads/handles.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`Mutex`, `RwLock`, `Barrier` and `Once`**: works<br>**Shown by:** [`//tests/library/threads:locks_test`](../../rattle/tests/library/threads/locks.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Channels**: works<br>**Shown by:** [`//tests/library/threads/dialect:channels_test`](../../rattle/tests/library/threads/dialect/channels.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
+- **Channels**: works<br>**Shown by:** [`//tests/library/threads/dialect:channels_test`](../../rattle/tests/library/threads/dialect/channels.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Atomics**: works<br>**Shown by:** [`//tests/library/threads:atomics_test`](../../rattle/tests/library/threads/atomics.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Thread locals**: works<br>**Shown by:** [`//tests/library/locals:plain_test`](../../rattle/tests/library/locals/plain.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **How many processors there are**: works<br>**Shown by:** [`//library/std/tests/system/processors:processors_test`](../../rattle/library/std/tests/system/processors/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
@@ -139,12 +139,12 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **Calling C**: works<br>**Shown by:** [`//tests/ffi/libc:libc_test`](../../rattle/tests/ffi/libc/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Being called from C**: works<br>**Shown by:** [`//tests/ffi/called:called_test`](../../rattle/tests/ffi/called/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The caller's program has no verdict.
 - **A library for a program in C**: works<br>**Shown by:** [`//tests/ffi/library:c_main_test`](../../rattle/tests/ffi/library/main.c)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **A library for a program in Rust**: works<br>**Shown by:** [`//tests/ffi/rust/host:host_test`](../../rattle/tests/ffi/rust/host/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **`#[repr(transparent)]`**: works<br>**Shown by:** [`//tests/ffi/transparent:transparent_test`](../../rattle/tests/ffi/transparent/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Functions in assembly, proved against a contract**: works<br>**Shown by:** [`//tests/programs/assembly:assembly_test`](../../rattle/tests/programs/assembly/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The processor needs AVX2.
+- **Functions in assembly, proved against a contract**: works<br>**Shown by:** [`//tests/programs/assembly:assembly_test`](../../rattle/tests/programs/assembly/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The processor has to be of the level x86-64-v3, and AVX2 alone is not enough.
+- **A library for a program in Rust**: partly<br>**Shown by:** [main.c](../../rattle/tests/ffi/library/main.c)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>It is called as a library in C is. The test that is left calls it from C, and the one that called it from Rust is gone.
 - **`repr(C)` on an enum without fields, and `extern "system"`**: partly<br>**Shown by:** [corrections.toml](../../guizo/registry/corrections.toml)<br>**From:** Guizo<br>They came in with v0.1.0-alpha.7, by zimkk. An enum with fields has no `repr(C)`.
+- **`#[link]` and statics in `extern` blocks**: partly<br>**Shown by:** [main.rt](../../rattle/tests/ffi/statics/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has the statics of `extern "C"` blocks, and refuses `#[link]`.
 - **A proof of the machine code of a program that calls C**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>What the C promises is taken as an axiom, and the verdict names it.
-- **`#[link]` and statics in `extern` blocks**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 
 ## Proofs
 
@@ -178,7 +178,7 @@ Most of this is not our work. Of the 116 that work, 83 came with Rattle, which A
 - **An interpreter that looks for undefined behaviour**: works<br>**Shown by:** [`//compiler/interpreter/tests:interpreter_tests_test`](../../rattle/compiler/interpreter/tests/src/lib.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>It is not in the archive that you install.
 - **A language server for proofs**: works<br>**Shown by:** [`what_the_front_end_caught_is_a_diagnostic`](../../antt/crates/antt-lsp/src/tests.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>For AnTT, and not for the programs. It is not in the archive that you install.
 - **Formatting proofs in the editor as `antt fmt` does**: works<br>**Shown by:** [`the_editor_formats_as_antt_fmt_does_and_says_why_it_does_not`](../../antt/crates/antt/tests/cli_fmt_operators.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **Names in a debugger or a profile**: partly<br>**Shown by:** [REFERENCE.md](../../rattle/docs/REFERENCE.md)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Functions have names. There are no line numbers, and an inlined function shows as its caller.
+- **Names in a debugger or a profile**: partly<br>**Shown by:** [REFERENCE.md](../../rattle/docs/REFERENCE.md)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Functions have names, and an inlined function shows as its caller. The compiler that this tree builds also gives the line where each function begins, with `-g`, and not those of its statements.
 - **A language server for programs**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/lsp/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. It is not in the archive that you install: you build it. Tested, not proved.
 
 ## Libraries for programs

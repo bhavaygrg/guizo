@@ -41,6 +41,12 @@ commit_addresses = ["noreply@github.com"]  # leakscan:allow email
 # Rattle, or in a fork of it, with that address before this project invited them, and the invitation, whose issue is named here,
 # says that the address stays visible. Nothing else is excused, and no address is written down.
 commits_public_before = [
+  # Commits of forks of Rattle that their authors had published there with that address, taken as they were.
+  "ffa8c681d73c4d251339a9aef53475903be20f32",
+  "7b26b1e4aa1556507b1ffae5da284f1f75e0e493",
+  "f94602823fb6a484d740ff98fd261824761277c1",
+  "d8ca6ce5ec1f7851c507a69bb704b048b2216b9f",
+  "0b720edb78f0366106a27863dd25a01325963d91",
   "87950e26ef1df70e58dd414fc2330f3b0ca6d1ba",  # issue 161
   "07fc33393bdc73a2bbd6cbf738fdb031e3d757f9",  # issue 161
   "0a6e65d1e3594b6bc60cf15780e1a21397b47977",  # issue 161

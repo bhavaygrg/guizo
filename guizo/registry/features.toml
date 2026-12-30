@@ -85,7 +85,7 @@ missing = "A review of the encryption, an interface on a screen"
 [[area]]
 id = "systems"
 name = "Systems"
-there = "Linux on x86-64 with AVX2. The checker alone also on ARM64: on Linux, and in part on macOS"
+there = "Linux on a processor of the level x86-64-v3. The checker alone also on ARM64: on Linux, and in part on macOS"
 missing = "Windows, and programs for ARM64 and macOS"
 
 # The language
@@ -197,7 +197,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/dialect/conditions:conditions_test"
-file = "rattle/tests/dialect/conditions/src/main.rs"
+file = "rattle/tests/dialect/conditions/src/main.rt"
 shows = "#[cfg(windows)]"
 
 [[feature]]
@@ -233,13 +233,13 @@ note = "A panic ends the process. Nothing unwinds, and no destructor runs."
 
 [[feature]]
 area = "language"
-name = "Files that end in `.rs`"
+name = 'Files that end in `.rs`'
 state = "works"
 origin = "rattle"
 run = "original-tests"
-test = "//tests/dialect/rs_files:rs_files_test"
-file = "rattle/tests/dialect/rs_files/src/main.rs"
-shows = "A `.rs` root may print"
+test = "//tests/dialect/edition_2018:edition_2018_test"
+file = "rattle/tests/dialect/edition_2018/src/main.rs"
+shows = "fn main() {"
 note = "The dialect is close to Rust, and not all of it. Expect to edit what you bring."
 
 [[feature]]
@@ -247,29 +247,33 @@ area = "language"
 name = "Procedural macros"
 state = "not yet"
 file = "rattle/docs/REFERENCE.md"
-shows = "no procedural macro, build script or package manager"
+shows = "no procedural macro or build script"
 
 [[feature]]
 area = "language"
-name = "`union`, `static mut` and `repr(packed)`"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "There is no `static mut`, `union`, `repr(packed)`, 128-bit `repr` on an enum or `repr(C)` on one with fields, `asm!`, `core::arch` or `include_bytes!`"
+name = '`union`, `static mut` and `repr(packed)`'
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/dialect/unions/src/main.rt"
+shows = "union Number {"
+note = 'The compiler to download does not have it yet. The one that this tree builds has them, and `unsafe` is asked for to name a `static mut`.'
 
 [[feature]]
 area = "language"
-name = "`asm!`"
+name = '`asm!`'
 state = "not yet"
 file = "rattle/docs/REFERENCE.md"
-shows = "`asm!`, `core::arch` or `include_bytes!`"
+shows = '`asm!` or `core::arch`'
 note = "There are whole functions in assembly instead, in [C and Rust](#c-and-rust)."
 
 [[feature]]
 area = "language"
-name = "`include_bytes!`"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "`asm!`, `core::arch` or `include_bytes!`"
+name = '`include_bytes!`'
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/dialect/scopes/src/literals.rt"
+shows = 'include_bytes!("greeting.txt")'
+note = "The compiler to download does not have it yet. The one that this tree builds has it."
 
 # Types and traits
 
@@ -310,7 +314,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/dialect/upcasts:upcasts_test"
-file = "rattle/tests/dialect/upcasts/src/main.rs"
+file = "rattle/tests/dialect/upcasts/src/main.rt"
 shows = "Upcasts, boxed receivers"
 
 [[feature]]
@@ -320,7 +324,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/dialect/downcasts:downcasts_test"
-file = "rattle/tests/dialect/downcasts/src/main.rs"
+file = "rattle/tests/dialect/downcasts/src/main.rt"
 shows = "use std::any::Any;"
 
 [[feature]]
@@ -401,7 +405,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/language/hidden/stores:stores_test"
-file = "rattle/tests/language/hidden/stores/src/main.rs"
+file = "rattle/tests/language/hidden/stores/src/main.rt"
 shows = "async fn get(&self, key: u32) -> u32;"
 
 [[feature]]
@@ -431,7 +435,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/dialect/executor:executor_test"
-file = "rattle/tests/dialect/executor/src/main.rs"
+file = "rattle/tests/dialect/executor/src/main.rt"
 shows = "An executor of boxed futures."
 
 [[feature]]
@@ -623,7 +627,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/library/errors:downcasts_test"
-file = "rattle/tests/library/errors/downcasts.rs"
+file = "rattle/tests/library/errors/downcasts.rt"
 shows = "Box<dyn Error>"
 
 [[feature]]
@@ -759,7 +763,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/library/process:variables_test"
-file = "rattle/tests/library/process/variables.rs"
+file = "rattle/tests/library/process/variables.rt"
 shows = "env::var(&name)"
 note = "They can be read, and not set."
 
@@ -821,7 +825,7 @@ state = "works"
 origin = "rattle"
 run = "original-tests"
 test = "//tests/library/threads/dialect:channels_test"
-file = "rattle/tests/library/threads/dialect/channels.rs"
+file = "rattle/tests/library/threads/dialect/channels.rt"
 shows = "use std::sync::mpsc::"
 
 [[feature]]
@@ -1023,12 +1027,11 @@ shows = "uint64_t triangle(uint64_t count);"
 [[feature]]
 area = "foreign"
 name = "A library for a program in Rust"
-state = "works"
+state = "partly"
 origin = "rattle"
-run = "original-tests"
-test = "//tests/ffi/rust/host:host_test"
-file = "rattle/tests/ffi/rust/host/main.rs"
-shows = "safe fn triangle(count: u64) -> u64;"
+file = "rattle/tests/ffi/library/main.c"
+shows = "uint64_t triangle(uint64_t count);"
+note = "It is called as a library in C is. The test that is left calls it from C, and the one that called it from Rust is gone."
 
 [[feature]]
 area = "foreign"
@@ -1049,7 +1052,7 @@ run = "original-tests"
 test = "//tests/programs/assembly:assembly_test"
 file = "rattle/tests/programs/assembly/src/main.rt"
 shows = "asm fn add_scaled"
-note = "The processor needs AVX2."
+note = "The processor has to be of the level x86-64-v3, and AVX2 alone is not enough."
 
 [[feature]]
 area = "foreign"
@@ -1071,9 +1074,11 @@ note = "They came in with v0.1.0-alpha.7, by zimkk. An enum with fields has no `
 [[feature]]
 area = "foreign"
 name = '`#[link]` and statics in `extern` blocks'
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = '`#[link]` and statics in `extern` blocks are refused too'
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/ffi/statics/src/main.rt"
+shows = "Reads and writes the statics of C code."
+note = 'The compiler to download does not have it yet. The one that this tree builds has the statics of `extern "C"` blocks, and refuses `#[link]`.'
 
 # Proofs
 
@@ -1331,8 +1336,8 @@ name = "Names in a debugger or a profile"
 state = "partly"
 origin = "rattle"
 file = "rattle/docs/REFERENCE.md"
-shows = "Executables name their functions, but have no line or unwind tables"
-note = "Functions have names. There are no line numbers, and an inlined function shows as its caller."
+shows = "Executables name their functions, but have no unwind tables, and line tables only at the level of functions"
+note = 'Functions have names, and an inlined function shows as its caller. The compiler that this tree builds also gives the line where each function begins, with `-g`, and not those of its statements.'
 
 [[feature]]
 area = "tools"

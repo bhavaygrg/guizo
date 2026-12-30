@@ -20,8 +20,8 @@ from types import ModuleType
 
 from . import (advisories, before_push, bootstrap_record, checkout, citations, compiler_corrections, corrections, everyday, features, figures,
                follow, identity, lists, mutation_gate, original_tests, outside_tests, ports, programs_record, provenance, recheck_record,
-               records, registry, same_answers, same_digests, same_facts, same_limits, same_lines, sbom, scan, tables, toolchain, upstream_tests, watch,
-               weakened, windows_paths)
+               records, registry, same_answers, same_digests, same_facts, same_limits, same_lines, sbom, scan, tables, taken, toolchain, upstream_tests,
+               watch, weakened, windows_paths)
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -199,6 +199,12 @@ def _git_blob(root: Path, commit: str, path: str) -> bytes:
     return done.stdout if done.returncode == 0 else b"\0"
 
 
+def _published(args: argparse.Namespace, document: dict, name: str, data: bytes) -> bytes:
+    """What the base and the core already said in this file, line by line: that is not the fork's to take out."""
+    said = [_git_blob(args.root, commit, name) for commit in (document.get("base_commit"), document.get("core_commit")) if commit]
+    return b"\n".join(it for it in said if it != b"\0")
+
+
 def _leak_scan_of_commits(args: argparse.Namespace, document: dict) -> int:
     domains = document.get("allowed_email_domains", [])
     base = args.base if args.base is not None else document.get("base_commit", "")
@@ -210,7 +216,23 @@ def _leak_scan_of_commits(args: argparse.Namespace, document: dict) -> int:
     except subprocess.CalledProcessError as error:
         return _fail("leak scan of commits", [f"git log failed: {error.stderr.decode('utf-8', 'replace').strip()}"])
     found = scan.scan_commits(changes, domains, lambda commit, path: _git_blob(args.root, commit, path)) + scan.scan_messages(messages, domains)
-    problems = [finding for finding in found if finding not in scan.KNOWN_COMMIT_LEAKS]
+    owned, others = tuple(document.get("owned", [])), taken.Taken(args.root)
+
+    def was_public(finding: str) -> bool:
+        """Whether the commit brought the line in a file of others, or in one that has the line in the base or the core."""
+        commit, _, rest = finding.partition(":")
+        name = rest.partition(":")[0]
+        if not name or name.startswith(" "):
+            return False
+        data = _git_blob(args.root, commit, name)
+        if others.has(name, data):
+            return others.are_theirs(finding)
+        if b"\0" in data or provenance.is_owned(name, owned):
+            return False
+        left = scan.scan_file(name, scan.without_lines_of(data, _published(args, document, name, data)), domains)
+        return finding.split(": ", 1)[1] not in {it.split(": ", 1)[1] for it in left}
+
+    problems = [finding for finding in found if finding not in scan.KNOWN_COMMIT_LEAKS and not was_public(finding)]
     if base == document.get("base_commit", ""):
         # Only a scan of the whole history can tell that a known finding is gone.
         problems += [f"{known}: known, and not found: take it out of KNOWN_COMMIT_LEAKS"
@@ -229,14 +251,16 @@ def cmd_leak_scan(args: argparse.Namespace) -> int:
     domains = document.get("allowed_email_domains", [])
     owned = tuple(document.get("owned", []))
     findings: list[str] = []
+    others = taken.Taken(args.root)
     names = _owned_files(args)
     for name in names:
         data = (args.root / name).read_bytes()
         found = scan.scan_file(name, data, domains)
-        if found and b"\0" not in data and not provenance.is_owned(name, owned):
-            # A file of the base that the fork changed: what the base already said is not the fork's to take out.
-            base = _git_blob(args.root, document.get("base_commit", ""), name)
-            found = scan.scan_file(name, scan.without_lines_of(data, base), domains)
+        if found and others.has(name, data):
+            found = [it for it in found if not others.are_theirs(it)]
+        elif found and b"\0" not in data and not provenance.is_owned(name, owned):
+            # A file of the base or of the core that the fork changed.
+            found = scan.scan_file(name, scan.without_lines_of(data, _published(args, document, name, data)), domains)
         findings += found
     code = _fail("leak scan", findings)
     if code == 0:
@@ -296,13 +320,20 @@ def cmd_newest(args: argparse.Namespace) -> int:
 def cmd_docs_check(args: argparse.Namespace) -> int:
     findings: list[str] = []
     wide: list[str] = []
-    names = [name for name in _owned_files(args) if name.endswith(".md")]
+    others, document = taken.Taken(args.root), _policy_document(args.root / args.policy)
+    names = [name for name in _owned_files(args) if name.endswith(".md") and not others.has(name, (args.root / name).read_bytes())]
     # A page of Rattle that the fork corrected keeps its form, so that it still compares with the page it came from.
-    changed = [item for item in _policy_document(args.root / args.policy).get("divergence", []) if item.get("kind") == "modified"]
+    changed = [item for item in document.get("divergence", []) if item.get("kind") == "modified"]
     of_rattle = {path for item in changed for path in provenance.paths_of(item)}
     for name in names:
         text = (args.root / name).read_text(encoding="utf-8", errors="replace")
-        findings += scan.broken_links(name, text, lambda target: (args.root / target).exists())
+        found = scan.broken_links(name, text, lambda target: (args.root / target).exists())
+        if found and name in of_rattle:
+            # The core has a few links to files that stand outside of what was taken.
+            before = _git_blob(args.root, document.get("core_commit", ""), name).decode("utf-8", "replace")
+            theirs = {it.partition(": ")[2] for it in scan.broken_links(name, before, lambda target: (args.root / target).exists())}
+            found = [it for it in found if it.partition(": ")[2] not in theirs]
+        findings += found
         if name not in of_rattle:
             wide += tables.too_wide(name, text)
     code = _fail("docs links", findings)
