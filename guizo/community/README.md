@@ -480,9 +480,9 @@ Lock-free bounded queue, semaphore, cancellation token and circuit breaker.
 
 - **From:** [PraxisGrove/rattle-sync](https://github.com/PraxisGrove/rattle-sync), commit `fc51bc3e643c`, by PraxisGrove
 - **Licence:** Apache-2.0
-- **Tests with Guizo:** 3 pass, and 1 library or program compiles. Measured with the `rattle` with SHA-256 `2046049f8dcd`, in `ubuntu:24.04`.
+- **Tests with Guizo:** Not measured for these files.
 - **What its authors prove:** Nothing.
-- **Changed here:** Two writers at once no longer mix their pairs. Files: `src/lib.rt`
+- **Changed here:** Two writers at once no longer mix their pairs in `AtomicSeqCell`. That cell is not lock-free: a writer that stops in the middle of a write holds up the others and the readers. Files: `src/lib.rt`
 
 ## [`template`](template)
 

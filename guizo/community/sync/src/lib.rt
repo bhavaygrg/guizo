@@ -248,15 +248,15 @@ impl AtomicSeqCell {
         }
     }
 
+    /// Moves the sequence from even to odd, which only one writer at a time can do. While it is odd,
+    /// the other writers and the readers wait: a writer that stops there holds all of them up.
+    fn begin_write(&self) -> bool {
+        let s = self.seq.load(Ordering::Relaxed);
+        s & 1 == 0 && self.seq.compare_exchange(s, s + 1, Ordering::AcqRel, Ordering::Relaxed).is_ok()
+    }
+
     pub fn write_pair(&self, first: u64, second: u64) {
-        // Only one writer at a time may move the sequence from even to odd.
-        loop {
-            let s = self.seq.load(Ordering::Relaxed);
-            if s & 1 == 0
-                && self.seq.compare_exchange(s, s + 1, Ordering::AcqRel, Ordering::Relaxed).is_ok()
-            {
-                break;
-            }
+        while !self.begin_write() {
             core::hint::spin_loop();
         }
         self.first.store(first, Ordering::Release);
@@ -428,16 +428,15 @@ mod tests {
     }
 
     #[test]
-    fn seqcell_second_writer_waits_for_the_write_in_progress() {
-        let cell = Arc::new(AtomicSeqCell::new(1, 1));
-        // Another writer is in the middle of its write: the sequence is odd.
-        cell.seq.store(1, Ordering::Release);
-        let other = Arc::clone(&cell);
-        let writer = std::thread::spawn(move || other.write_pair(2, 2));
-        std::thread::sleep(std::time::Duration::from_millis(200));
-        assert_eq!(cell.first.load(Ordering::Acquire), 1);
-        cell.seq.store(2, Ordering::Release);
-        let _ = writer.join();
+    fn seqcell_takes_one_writer_at_a_time() {
+        let cell = AtomicSeqCell::new(1, 1);
+        assert!(cell.begin_write());
+        // The first writer is in the middle of its write, so the second one does not get in.
+        assert!(!cell.begin_write());
+        assert_eq!(cell.seq.load(Ordering::Acquire), 1);
+        cell.seq.fetch_add(1, Ordering::Release);
+        cell.write_pair(2, 2);
         assert_eq!(cell.read_consistent(), (2, 2));
+        assert_eq!(cell.seq.load(Ordering::Acquire), 4);
     }
 }

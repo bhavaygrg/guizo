@@ -518,7 +518,7 @@ licence = "Apache-2.0"
 by = "PraxisGrove"
 what = "Lock-free bounded queue, semaphore, cancellation token and circuit breaker."
 take = ["."]
-changes = "Two writers at once no longer mix their pairs."
+changes = "Two writers at once no longer mix their pairs in `AtomicSeqCell`. That cell is not lock-free: a writer that stops in the middle of a write holds up the others and the readers."
 
 [[origin]]
 folder = "template"
