@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/zlib-driver.toml.
 
 // The driver for a library in C. Its state and buffers are made once, outside the timing.
 #include "codec.h"

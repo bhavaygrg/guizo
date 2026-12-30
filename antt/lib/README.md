@@ -1,3 +1,4 @@
+<!-- Modified by the Guizo project: see guizo/registry/policy/native-list-laws.toml. -->
 # lib/ — AnTT's surface library
 
 The first library tree in the sense of `docs/packaging.md` §2.2: a project file

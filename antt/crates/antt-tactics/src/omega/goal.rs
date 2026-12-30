@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/grind-numerals.toml.
 
 //! The parts of a goal. All are looked at before any is solved.
 

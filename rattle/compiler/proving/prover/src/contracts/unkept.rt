@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/signed-for-natural.toml.
 
 //! Says what to write where a type, a claim or a `mod` line doesn't fit its place. Only antt can tell.
 

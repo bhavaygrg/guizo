@@ -1,5 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 // Modified by the Open Rattle contributors, 2026.
+// Modified by the Guizo project: see guizo/registry/policy/localhost-names.toml.
 
 //! What can be passed as an address. A host's name is looked up in `/etc/hosts`, and then by DNS.
 

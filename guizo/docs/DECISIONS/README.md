@@ -18,6 +18,7 @@ Architecture decision records. One file per decision, numbered in order, never r
 | [0012](0012-check-a-downloaded-program.md) | A program that was downloaded is checked with the scripts of rattlelang/rattle, by Rishi Jindal. | Accepted |
 | [0013](0013-sockets-of-virtual-machines.md) | A program may open a socket between a virtual machine and its host. | Accepted |
 | [0014](0014-one-source-for-other-systems.md) | A program for macOS or Windows is built by `rustc`, from the source that Guizo builds for Linux. | Accepted |
+| [0015](0015-the-core-of-open-rattle.md) | The core of Open Rattle is taken whole, and a file is compared with it too. | Accepted |
 
 ## When a record is needed
 

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: corrections 1456 and 1462 of guizo/registry/corrections.toml.
 // Modified by RattleX Contributors, 2026.
 
 //! From the bytes of a part to terms, on trust: one pass reads the nodes, and one builds them when what they name is there.

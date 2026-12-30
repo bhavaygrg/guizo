@@ -1,3 +1,4 @@
+<!-- Modified by the Guizo project: see guizo/registry/policy/native-list-laws.toml. -->
 # Lemmas to import
 
 A clause's lists and numbers are those of `native.List` and `Prim.Native.Nat`. `some` and `none` below are the prelude's `Some` and `None`.

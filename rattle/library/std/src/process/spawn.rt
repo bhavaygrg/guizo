@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: it starts programs (guizo/registry/policy.toml).
 
 //! Starting a process: the one part of `process` that depends on the operating system, and so the file that
 //! another platform would replace.

@@ -13,6 +13,11 @@ base commit. This guard fails when:
 - a modified upstream file lacks the notice that says the fork changed it (Apache-2.0, section 4b);
 - a licence or notice file was deleted, or lost any of its original lines.
 
+A second commit may stand between the base and the fork: `core_commit`, the core that another fork of the same base made
+and this one took over whole. Then the policy declares what differs from both. A file with the bytes of the core is the
+work of that fork, and `core_origin` says where it is from; the commit has to be in the history, so that everybody can
+compare. The notices of the base are kept in every file, whoever changed it.
+
 It is an engineering check, not legal advice.
 """
 
@@ -32,6 +37,8 @@ KINDS = frozenset({"added", "modified", "deleted"})
 _STATUS = {"A": "added", "M": "modified", "D": "deleted", "T": "modified"}
 # After a word, `(c)` is the argument of a call or of an attribute, as in `repr(C)`, and not the sign.
 _NOTICE_LINE = re.compile(r"copyright|spdx-license-identifier|(?<!\w)\(c\)|©", re.IGNORECASE)
+# In what another fork wrote anew, a line of text or of a script may have the word or the sign in its middle.
+_NOTICE_START = re.compile(r"\W*(copyright|spdx-license-identifier|\(c\)\s*\d|©)", re.IGNORECASE)
 _CODES = re.compile(r"antt/docs/elaborator/codes/([A-Z][A-Za-z]+)(?:-[a-z]-[a-z])?\.md")
 _PROTECTED_NAME = re.compile(r"^(licen[cs]e|notice|copying|copyright|patents)([.-].*)?$", re.IGNORECASE)
 
@@ -50,6 +57,8 @@ class Policy:
     owned: tuple[str, ...]
     marker: str
     divergences: tuple[Divergence, ...]
+    core_commit: str = ""
+    core_origin: str = ""
 
 
 def paths_of(item: dict) -> list[str]:
@@ -77,6 +86,9 @@ def parse_policy(document: object) -> tuple[Policy | None, list[str]]:
         text[key] = value if isinstance(value, str) else ""
     if text["base_commit"] and not re.fullmatch(r"[0-9a-f]{40}", text["base_commit"]):
         errors.append("base_commit must be a full commit id")
+    core, origin = document.get("core_commit", ""), document.get("core_origin", "")
+    if (core or origin) and not (re.fullmatch(r"[0-9a-f]{40}", str(core)) and re.match(r"https://\S+/[0-9a-f]{40}$", str(origin))):
+        errors.append("core_commit must be a full commit id, and core_origin the address of the commit that it was taken from")
     owned = document.get("owned")
     if not isinstance(owned, list) or not owned or not all(isinstance(item, str) and item for item in owned):
         errors.append("owned must be a non-empty list of paths")
@@ -105,7 +117,8 @@ def parse_policy(document: object) -> tuple[Policy | None, list[str]]:
             divergences.append(Divergence(path, item["kind"], item["reason"]))
     if errors:
         return None, errors
-    return Policy(text["base_tag"], text["base_commit"], tuple(owned), text["modification_marker"], tuple(divergences)), []
+    marker = text["modification_marker"]
+    return Policy(text["base_tag"], text["base_commit"], tuple(owned), marker, tuple(divergences), core, origin), []
 
 
 def load_policy(path: Path) -> tuple[Policy | None, list[str]]:
@@ -233,6 +246,23 @@ def check(
     return problems
 
 
+def of_the_fork(from_base: dict[str, str], from_core: dict[str, str]) -> dict[str, str]:
+    """What differs from the base and from the core too, and how it differs from the core."""
+    return {path: kind for path, kind in from_core.items() if path in from_base}
+
+
+def check_notices(changes: dict[str, str], base_text: Callable[[str], str], head_text: Callable[[str], str]) -> list[str]:
+    """The notices of the base that the core lost, in the files that the fork left as the core has them."""
+    problems = []
+    for path, kind in sorted(changes.items()):
+        if kind == "deleted" and is_protected(path):
+            problems.append(f"{path}: a licence or notice file may not be deleted")
+        if kind == "modified":
+            lost = lost_notice_lines(base_text(path), head_text(path))
+            problems += [f"{path}: lost the notice line {line!r}" for line in lost if _NOTICE_START.match(line)]
+    return problems
+
+
 def _git(root: Path, *arguments: str) -> str:
     done = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, check=False)
     if done.returncode != 0:
@@ -263,6 +293,11 @@ def run(root: Path, policy: Policy, head: str | None) -> list[str]:
     if resolved != policy.base_commit:
         return [f"the tag {policy.base_tag} points at {resolved}, the policy says {policy.base_commit}"]
 
+    if policy.core_commit:
+        above = ["git", "-C", str(root), "merge-base", "--is-ancestor", policy.core_commit, head or "HEAD"]
+        if subprocess.run(above, capture_output=True, check=False).returncode:
+            return [f"the core {policy.core_commit} is not in the history, so nobody can compare with it"]
+
     # One git answers for every file. A git for each file is some five hundred processes, which a busy machine feels.
     with subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
         read: dict[str, bytes | None] = {}
@@ -292,7 +327,13 @@ def run(root: Path, policy: Policy, head: str | None) -> list[str]:
         def head_text(path: str) -> str:
             return text(head, path) if head else (root / path).read_text(encoding="utf-8", errors="replace")
 
-        problems = check(policy, git_changes(root, policy.base_commit, head), lambda path: text(policy.base_commit, path),
-                         head_text, lambda path: blob(policy.base_commit, path) is not None)
+        old, problems = policy.core_commit or policy.base_commit, []
+        changes = git_changes(root, policy.base_commit, head)
+        if policy.core_commit:
+            ours = of_the_fork(changes, git_changes(root, policy.core_commit, head))
+            left = {path: kind for path, kind in changes.items() if path not in ours and not is_owned(path, policy.owned)}
+            problems = check_notices(left, lambda path: text(policy.base_commit, path), head_text)
+            changes = ours
+        problems += check(policy, changes, lambda path: text(old, path), head_text, lambda path: blob(old, path) is not None)
         git.stdin.close()
     return problems

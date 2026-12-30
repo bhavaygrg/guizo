@@ -545,13 +545,17 @@ def main(args):
         run.load([] if ALONE else sorted((work / "out/draft").glob("*.jsonl")))
         if not (run.name or ALONE):
             fail(3, f"there are no drafts in {work}/out/draft")
-        # A copy at Prop of what was asked for has the levels that are zero behind an @.
-        roots = [
-            i
-            for i, n in enumerate(run.lean)
-            if n in names or n.rpartition("@")[0] in names
-        ]
-        if sorted(run.lean[i] for i in roots if run.lean[i] in names) != sorted(names):
+        asked = {n: x for x, n in zip(run.lean, run.name) if x in names}
+        if names and not OVER:
+            # What holds over Sort u is also asked for where u is 0, if that has its own translation. Its label is then name@u.
+            rows = (work / "out/asked.tsv").read_text("utf-8").splitlines()
+            rows = [r.split("\t") for r in rows]
+            asked = {name: label for _, label, name in rows}
+            if sorted({r[0] for r in rows}) != sorted(names) or len(asked) < len(rows):
+                fail(3, "the translator was asked for other names")
+        roots = [i for i, n in enumerate(run.name) if n in asked]
+        labels = {i: asked[run.name[i]] for i in roots}
+        if len(roots) != len(asked) or {run.lean[i] for i in roots} != set(names):
             fail(3, "the drafts don't have each name once: " + ", ".join(names))
         run.narrow(roots or range(len(run.name)))
         run.lay()

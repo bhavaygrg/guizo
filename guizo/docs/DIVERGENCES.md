@@ -5,6 +5,7 @@ Guizo keeps the history, the licence and every notice of Rattle. This page says 
 ## The model
 
 - **Base.** The fork is built on commit `3237c1496bb7566637d2bacf51c67d8c984d4e56` of `anthropics/rattle`, tagged `rattle-base-3237c149`.
+- **Core.** The compiler, the library, the checker and the models are those of [Open Rattle](https://github.com/openrattleorg/rattle), another fork of the same base, at commit `baaacaa7e96cc9c36f55fb147c0e0160cdd92664`, with the changes of this one. That core is the commit `3f03f9cf754d6c74850079884d8bc6b82adbb7dd` of this history, and [record 0015](DECISIONS/0015-the-core-of-open-rattle.md) says how a file is compared with it.
 - **Owned paths.** The fork's own material lives in `guizo/`, in `.github/`, in `.devcontainer/` and in four community files at the root: `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and `SECURITY.md`. None of these paths existed upstream.
 - **Everything else is upstream's.** A change there is a divergence. It needs an entry in [registry/policy.toml](../registry/policy.toml), or in a file of the folder `policy` beside it, with the reason.
 
@@ -12,7 +13,7 @@ The repository page shows `.github/README.md`, so the upstream `README.md` did n
 
 ## What the guard enforces
 
-`python3 guizo/tools/run.py provenance-check` compares the tree with the base and fails when:
+`python3 guizo/tools/run.py provenance-check` compares the tree with the base, and with the core where a file differs from the base. A file as one of the two has it needs no entry. The guard fails when:
 
 | Rule | Why |
 |---|---|

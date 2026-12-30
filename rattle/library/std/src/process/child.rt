@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: it starts programs (guizo/registry/policy.toml).
 
 //! A program that was started, and the ends of its pipes. No proof covers this module: it is an `unproved` module of
 //! `std` (see `spawn.rt`), so a program that uses a `Child` gets no verdict, and `rattle build` without `--unproved`

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/grind-named-literals.toml.
 
 //! Values for the fields of a goal that later fields name: those that the later fields tell, then guesses from a short list.
 

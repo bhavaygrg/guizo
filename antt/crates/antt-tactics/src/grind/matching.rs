@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/grind-numerals.toml.
 
 //! How a call of a key fits a term: at its top as the term is written, and below that up to terms that are alike.
 

@@ -229,6 +229,55 @@ class ProvenanceTest(unittest.TestCase):
                     self.assertFalse([problem for problem in problems if "src/1" in problem], problems)
                     self.assertLess(started.call_count, 6)
 
+    def test_a_file_as_the_core_has_it_needs_no_entry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            notice = "// Copyright 2026 Somebody\n"
+
+            def git(*arguments):
+                command = ["git", "-C", folder, "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "core.autocrlf=false"]
+                return subprocess.run([*command, *arguments], capture_output=True, check=True, text=True).stdout.strip()
+
+            def commit(files):
+                for path, text in files.items():
+                    (root / path).write_bytes(text.encode("utf-8"))
+                git("add", "."), git("commit", "--quiet", "-m", "x")
+                return git("rev-parse", "HEAD")
+
+            git("init", "--quiet")
+            base = commit({"both.rs": notice + "a\n", "theirs.rs": notice + "a\n", "lost.rs": notice + "a\n", "LICENSE": "x\n"})
+            git("tag", "base")
+            core = commit({"both.rs": notice + "b\n", "theirs.rs": notice + "b\n", "lost.rs": "b\n", "new.rs": "b\n", "newer.rs": "b\n"})
+            document = {
+                "schema": 1, "base_tag": "base", "base_commit": base, "owned": ["ours/"], "modification_marker": MARKER,
+                "core_commit": core, "core_origin": "https://example.com/commit/" + "c" * 40,
+            }
+
+            def problems(*entries, **changed):
+                entries = [{"path": path, "kind": kind, "reason": "because"} for path, kind in entries]
+                parsed, errors = provenance.parse_policy(document | {"divergence": entries} | changed)
+                self.assertIsNotNone(parsed, errors)
+                return provenance.run(root, parsed, "HEAD")
+
+            lost = "lost.rs: lost the notice line '// Copyright 2026 Somebody'"
+            self.assertEqual(problems(), [lost])
+            commit({"lost.rs": f"{notice}// {MARKER}\nb\n", "both.rs": f"{notice}// {MARKER}\nc\n", "newer.rs": "c\n"})
+            self.assertEqual(problems(("lost.rs", "modified"), ("both.rs", "modified"), ("newer.rs", "modified")),
+                             [f"newer.rs: modified without the notice {MARKER!r}"])
+            self.assertIn("both.rs: modified upstream file that the policy does not declare", problems())
+            self.assertIn("theirs.rs: declared as modified, but it does not differ from the base", problems(("theirs.rs", "modified")))
+            git("rm", "--quiet", "LICENSE"), git("commit", "--quiet", "-m", "x")
+            self.assertIn("LICENSE: deleted upstream file that the policy does not declare", problems())
+            git("checkout", "--quiet", "--orphan", "apart"), git("commit", "--quiet", "-m", "x")
+            self.assertEqual(problems(), [f"the core {core} is not in the history, so nobody can compare with it"])
+
+    def test_the_core_needs_a_commit_and_an_origin(self):
+        good = {"schema": 1, "base_tag": "t", "base_commit": "a" * 40, "owned": ["a/"], "modification_marker": "m"}
+        for broken in ({"core_commit": "b" * 40}, {"core_origin": "https://example.com/commit/" + "c" * 40},
+                       {"core_commit": "short", "core_origin": "https://example.com/commit/" + "c" * 40}):
+            with self.subTest(broken=broken):
+                self.assertIsNone(provenance.parse_policy(good | broken)[0])
+
     def test_helpers(self):
         self.assertTrue(provenance.is_protected("x/LICENSE-MIT"))
         self.assertTrue(provenance.is_protected("NOTICE.md"))

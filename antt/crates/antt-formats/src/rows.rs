@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: the names that an interface has are also those of its sealed definitions (upstream pull
 // Modified by RattleX Contributors, 2026.
 
 //! The interface object: what a module tells its importers of its names. A row names another row of the object by its place in `globals`, and

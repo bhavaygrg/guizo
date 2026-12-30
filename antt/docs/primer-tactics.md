@@ -1,3 +1,4 @@
+<!-- Modified by the Guizo project: see guizo/registry/policy/grind-named-literals.toml. -->
 # AnTT's primer, the fine print of §4.9 and §4.10: the tactics `rw`, `simp`, `search`, `grw`, `cc`, `omega`, `grind`, `grind_qf`, `hlevel`, `assumption`, `reify`, `first_of`
 
 The short form is `primer.md`, beside this page, under the same section numbers.

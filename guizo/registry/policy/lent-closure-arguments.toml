@@ -14,10 +14,3 @@ paths = [
 kind = "modified"
 reason = "Correction lent-closure-arguments of guizo/registry/corrections.toml: the proofs that go with it."
 
-[[divergence]]
-paths = [
-  "rattle/tests/dialect/lent_closure_arguments/BUILD.bazel",
-  "rattle/tests/dialect/lent_closure_arguments/src/main.rt",
-]
-kind = "added"
-reason = "Correction lent-closure-arguments of guizo/registry/corrections.toml: its test."

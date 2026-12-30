@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: see guizo/registry/policy/grind-numerals.toml.
 
 //! One search: what its work costs, its tries, and the order of its means within a case. The *late* means come in stages, and
 //! only where no split is left.

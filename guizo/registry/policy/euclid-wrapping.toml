@@ -6,7 +6,6 @@ paths = [
   "rattle/library/core/tests/numbers/signed/src/lib.rt",
   "rattle/library/core/tests/numbers/unsigned/src/main.rt",
   "rattle/library/third_party/rust/core/src/num/signed/dividing.rt",
-  "rattle/library/third_party/rust/core/src/num/unsigned/dividing.rt",
   "rattle/tests/library/integers/euclid.rt",
   "rattle/tests/library/integers/euclid.stdout",
 ]

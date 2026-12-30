@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: it starts programs (guizo/registry/policy.toml).
 
 //! A program to run, built up as Rust's `Command` is. Nothing here makes a system call: `spawn.rt` is the one file
 //! that starts a process. `launch.rt` has the three functions of `Command` that start one.

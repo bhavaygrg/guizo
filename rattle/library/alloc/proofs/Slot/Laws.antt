@@ -1,5 +1,7 @@
+-- Copyright 2026 Anthropic PBC
 -- Copyright 2026 Open Rattle contributors
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by the Guizo project: the copyright line of the file that this one replaced is back.
 
 -- Opening and closing `Slots<T, A>`, by value, through a `&mut` and through a `&`.
 from RattleGenerated.Prelude use ThisTarget

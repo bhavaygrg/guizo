@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: programs start here, and expected.txt says so.
 
 #![dialect(Rust)]
 
