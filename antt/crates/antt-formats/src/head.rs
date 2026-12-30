@@ -125,6 +125,16 @@ impl OwnLines for () {
     }
 }
 
+/// A header has one line that states its format, of either kind: what a second one is refused with.
+fn second_version(first_source_only: bool, then_source_only: bool) -> String {
+    let key = |source_only| if source_only { "antt-source-only" } else { "antt-checked" };
+    if first_source_only == then_source_only {
+        format!("two {} lines", key(then_source_only))
+    } else {
+        format!("both an {} line and an {} line", key(first_source_only), key(then_source_only))
+    }
+}
+
 impl Stated {
     /// The lines at the top of `bytes`, a whole file. The writer's own lines aren't checked, so it takes files that antt refuses.
     pub fn parse(bytes: &[u8]) -> Result<Stated, String> {
@@ -179,7 +189,7 @@ impl Stated {
                 // malformed)
                 "antt-checked" => {
                     if version.is_some() {
-                        return Err("two antt-checked/antt-source-only lines".into());
+                        return Err(second_version(h.source_only, false));
                     }
                     let v = val.trim();
                     if v != FORMAT.to_string() {
@@ -189,7 +199,7 @@ impl Stated {
                 }
                 "antt-source-only" => {
                     if version.is_some() {
-                        return Err("two antt-checked/antt-source-only lines".into());
+                        return Err(second_version(h.source_only, true));
                     }
                     h.source_only = true;
                     version = Some(val.trim().to_string());
