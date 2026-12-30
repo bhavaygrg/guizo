@@ -1611,7 +1611,7 @@ area = "systems"
 name = "Programs for ARM64"
 state = "not yet"
 file = "guizo/docs/GUARANTEES.md"
-shows = "Anything about ARM64, Windows and macOS as a target. There is none but Linux on x86-64."
+shows = "Anything about ARM64, Windows and macOS as a target. The compiler to download has none but Linux on x86-64."
 issue = 27
 
 [[feature]]
