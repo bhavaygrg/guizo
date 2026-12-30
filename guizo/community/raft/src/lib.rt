@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: a follower commits only up to the last entry the leader sent, and numbers from the network can no longer overflow term or log index arithmetic.
+// Modified by the Guizo project: a follower commits only up to the last entry the leader sent, and numbers from the network can no longer overflow term or log index arithmetic. A late refusal no longer moves a follower behind what it confirmed, and a follower that already holds the prefix of a snapshot says so.
 
 //! `rattle-raft`: Deterministic Sans-I/O Ongaro-Ousterhout Raft consensus state machine
 //! implementing leader election (§5.2, §5.4.1), log replication (§5.3), current-term
@@ -452,7 +452,9 @@ impl RaftNode {
                     } else {
                         cur_next.saturating_sub(1).max(1)
                     };
-                    self.next_index.insert(msg.from, backed_up);
+                    // Never behind what the peer confirmed, however late a refusal comes (as etcd raft does).
+                    let confirmed = self.match_index.get(&msg.from).copied().unwrap_or(0);
+                    self.next_index.insert(msg.from, backed_up.max(confirmed + 1));
                     self.replicate_to_peer(msg.from);
                 }
             }
@@ -501,11 +503,17 @@ impl RaftNode {
                     });
                 }
 
+                // What is committed here is held, installed or not (as etcd raft answers).
+                let held = if last_included_index <= self.commit_index {
+                    last_included_index
+                } else {
+                    self.snapshot_last_index
+                };
                 self.send_rpc(
                     msg.from,
                     RaftRpc::InstallSnapshotResp {
                         term: self.current_term,
-                        last_included_index: self.snapshot_last_index,
+                        last_included_index: held,
                     },
                 );
             }
@@ -889,5 +897,77 @@ mod tests {
             node.tick();
         }
         assert_eq!(node.current_term(), u64::MAX);
+    }
+
+    /// Hands the messages between node 1 and node 2 over until neither has any left.
+    fn exchange(a: &mut RaftNode, b: &mut RaftNode) {
+        loop {
+            let from_a = a.drain_outputs();
+            let from_b = b.drain_outputs();
+            if from_a.is_empty() && from_b.is_empty() {
+                return;
+            }
+            for out in from_a {
+                if let RaftOutput::Send(m) = out {
+                    b.step(m);
+                }
+            }
+            for out in from_b {
+                if let RaftOutput::Send(m) = out {
+                    a.step(m);
+                }
+            }
+        }
+    }
+
+    fn late_refusal() -> super::RaftMessage {
+        message(1, super::RaftRpc::AppendEntriesResp {
+            term: 1, success: false, match_index: 0, conflict_index: 1,
+        })
+    }
+
+    #[test]
+    fn a_late_refusal_does_not_undo_what_the_follower_confirmed() {
+        let mut a = leader_of_three();
+        let mut b = RaftNode::new(2, vec![1, 2, 3], 30, 1);
+        a.propose(Vec::new()).unwrap();
+        exchange(&mut a, &mut b);
+        assert!(a.compact_to_snapshot(1, Vec::new()));
+        a.step(late_refusal());
+        exchange(&mut a, &mut b);
+        a.propose(Vec::new()).unwrap();
+        exchange(&mut a, &mut b);
+        a.tick();
+        exchange(&mut a, &mut b);
+        assert_eq!(b.commit_index(), 2);
+    }
+
+    #[test]
+    fn a_follower_that_has_the_snapshot_already_gets_the_entries_after_it() {
+        let mut a = leader_of_three();
+        let mut b = RaftNode::new(2, vec![1, 2, 3], 30, 1);
+        a.propose(Vec::new()).unwrap();
+        a.step(super::RaftMessage {
+            from: 3,
+            to: 1,
+            rpc: super::RaftRpc::AppendEntriesResp { term: 1, success: true, match_index: 1, conflict_index: 0 },
+        });
+        a.tick();
+        // Node 2 gets everything, and all of its answers are lost.
+        for out in a.drain_outputs() {
+            if let RaftOutput::Send(m) = out {
+                b.step(m);
+            }
+        }
+        b.drain_outputs();
+        assert_eq!(b.commit_index(), 1);
+        assert!(a.compact_to_snapshot(1, Vec::new()));
+        a.step(late_refusal());
+        exchange(&mut a, &mut b);
+        a.propose(Vec::new()).unwrap();
+        exchange(&mut a, &mut b);
+        a.tick();
+        exchange(&mut a, &mut b);
+        assert_eq!(b.commit_index(), 2);
     }
 }

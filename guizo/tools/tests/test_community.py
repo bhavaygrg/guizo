@@ -5,6 +5,8 @@ import contextlib
 import importlib.util
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -53,6 +55,113 @@ class LacksTest(Folder):
         self.build("a", 'visibility = ["//visibility:public", "//b:__subpackages__"]  # "//gone:gone"\n'
                         'deps = ["//:here", "@rattle//library/std", "//conditions:default"]\n')
         self.assertEqual(self.lacks(), [])
+
+
+class TakeTest(Folder):
+    """take.py on a folder of its own, with a clone made here as the origin of each project."""
+
+    def setUp(self):
+        super().setUp()
+        self.here, self.clones = self.root / "community", self.root / "clones"
+        (self.here / "fixes").mkdir(parents=True)
+        (self.here / "README.md").write_text(take.MARK, encoding="utf-8")
+        patched = mock.patch.multiple(take, HERE=self.here, LIST=self.here / "files.txt", README=self.here / "README.md",
+                                      FIXES=self.here / "fixes", RESULTS=self.here / "results.jsonl")
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.commits = {}
+
+    def git(self, clone, *words):
+        words = ["git", "-C", str(clone), "-c", "user.name=a", "-c", "user.email=a@example.org",
+                 "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false", *words]
+        return subprocess.run(words, check=True, capture_output=True).stdout.decode().strip()
+
+    def origin(self, folder, text):
+        """Commits `text` as the source of the project, and names that commit in community.toml."""
+        clone = self.clones / f"o__{folder}"
+        clone.mkdir(parents=True, exist_ok=True)
+        self.git(clone, "init", "-q")
+        (clone / "LICENSE").write_bytes(b"free\n")
+        (clone / "lib.rt").write_bytes(text)
+        self.git(clone, "add", ".")
+        self.git(clone, "commit", "-q", "-m", "x")
+        self.commits[folder] = self.git(clone, "rev-parse", "HEAD")
+        (self.here / "community.toml").write_text("".join(
+            f'[[origin]]\nfolder = "{name}"\nrepository = "https://github.com/o/{name}"\ncommit = "{commit}"\n'
+            'licence = "MIT"\nby = "o"\nwhat = "w"\ntake = ["."]\nchanges = "c"\n'
+            for name, commit in sorted(self.commits.items())), encoding="utf-8")
+
+    def run_take(self, *words):
+        """The exit status, or what it stopped with, and what it said."""
+        said = io.StringIO()
+        with mock.patch.object(sys, "argv", ["take.py", *map(str, words)]), contextlib.redirect_stdout(said):
+            try:
+                status = take.main()
+            except (SystemExit, subprocess.CalledProcessError) as error:
+                status = str(error)
+        return status, said.getvalue()
+
+    def everything(self):
+        return {it.relative_to(self.here).as_posix(): it.read_bytes() for it in self.here.rglob("*") if it.is_file()}
+
+    def taken(self, *folders):
+        for folder in folders:
+            self.origin(folder, b"one\n")
+        self.assertEqual(self.run_take(self.clones)[0], 0)
+
+    def test_a_source_that_is_not_there_leaves_the_folders_as_they_were(self):
+        self.taken("a", "b")
+        self.origin("a", b"two\n")
+        (self.clones / "o__b").rename(self.clones / "gone")
+        before = self.everything()
+        self.assertNotEqual(self.run_take(self.clones)[0], 0)
+        self.assertEqual(self.everything(), before)
+
+    def test_a_patch_that_does_not_apply_leaves_the_folder_as_it_was(self):
+        self.taken("a")
+        self.origin("a", b"two\n")
+        (self.here / "fixes/a.patch").write_bytes(b"--- a/lib.rt\n+++ b/lib.rt\n@@ -1 +1 @@\n-other\n+new\n")
+        before = self.everything()
+        self.assertNotEqual(self.run_take(self.clones)[0], 0)
+        self.assertEqual(self.everything(), before)
+
+    def test_a_change_that_files_txt_does_not_know_is_not_written_over(self):
+        self.taken("a")
+        (self.here / "a/lib.rt").write_bytes(b"by hand\n")
+        self.assertIn("would lose them", str(self.run_take(self.clones)[0]))
+        self.assertEqual((self.here / "a/lib.rt").read_bytes(), b"by hand\n")
+
+    def measure(self):
+        """Records one passing result of `a`, as measured on what is here."""
+        run = self.root / "run.jsonl"
+        run.write_text(json.dumps(["a", "", "t", "passes", "8 passed"]) + "\n", encoding="utf-8")
+        self.assertEqual(self.run_take("--record", run, "--tested", self.here, "--compiler", "c1")[0], 0)
+
+    def page(self):
+        return (self.here / "README.md").read_text(encoding="utf-8")
+
+    def test_a_result_is_not_shown_for_files_that_it_was_not_measured_on(self):
+        self.taken("a")
+        self.measure()
+        self.assertIn("8 pass, and 0 libraries and programs compile. Measured with c1.", self.page())
+        self.assertEqual(self.run_take("--check")[0], 0)
+        self.origin("a", b"two\n")
+        self.assertEqual(self.run_take(self.clones)[0], 0)
+        self.assertIn("Not measured for these files.", self.page())
+        status, said = self.run_take("--check")
+        self.assertEqual(status, 1)
+        self.assertIn("what it says of a is not of these files", said)
+
+    def test_a_patch_that_is_not_what_made_the_folder_is_refused(self):
+        self.origin("a", b"one\n")
+        fix = self.here / "fixes/a.patch"
+        fix.write_bytes(b"--- a/lib.rt\n+++ b/lib.rt\n@@ -1 +1 @@\n-one\n+fixed\n")
+        self.assertEqual(self.run_take(self.clones)[0], 0)
+        self.assertEqual(self.run_take("--check")[0], 0)
+        fix.write_bytes(fix.read_bytes().replace(b"+fixed", b"+fixed again"))
+        status, said = self.run_take("--check")
+        self.assertEqual(status, 1)
+        self.assertIn("fixes/a.patch is not what changed a", said)
 
 
 class ResultsTest(Folder):

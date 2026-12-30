@@ -5,10 +5,17 @@
 
     take.py CLONES [--only FOLDER...]   writes the folders, files.txt and README.md; CLONES holds OWNER__NAME folders
     take.py --page                      writes README.md again, from results.jsonl and what is here
-    take.py --check                     compares the folders with files.txt, and README.md with community.toml
+    take.py --record RUN --tested DIR --compiler NAME
+                                        puts what guizo/ci/projects.py wrote into RUN in results.jsonl; DIR holds
+                                        the folders that it ran on, and fixes/; NAME says which compiler it used
+    take.py --check                     compares the folders with files.txt and fixes/, results.jsonl with the
+                                        folders, and README.md with community.toml
 
 A file has the bytes of the origin, unless a patch of fixes/ changes it. files.txt has the SHA-256 of each file, and
 of the origin's too where a patch changed it. So a change by hand is found, with no clone and no network.
+
+A line of results.jsonl names the files that were measured, by one digest of a folder and its patch, and the compiler.
+A result of other files is not shown, and --check refuses it.
 """
 
 import argparse
@@ -20,11 +27,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 HERE = pathlib.Path(__file__).resolve().parent
 LIST, README, FIXES = HERE / "files.txt", HERE / "README.md", HERE / "fixes"
-# What guizo/ci/projects.py found, one line for each target.
+# What guizo/ci/projects.py found, one line for each target, and then the digest of the files and the compiler.
 RESULTS = HERE / "results.jsonl"
 # Nothing here reads a picture of a page or a script of the origin, unless a source includes it.
 NOT_KEPT = (".py", ".png", ".gif", ".jpg", ".ipynb", ".mp4", ".pdf", ".lock", ".gz", ".csv", ".patch")
@@ -53,12 +61,19 @@ def wanted(name, origin):
     return below and not name.endswith(NOT_KEPT)
 
 
-def take(origin, clones):
+def apply(folder, patch, *words, **more):
+    """Applies a patch in `folder`, as if it were in no repository: git would else skip paths without a word."""
+    environment = os.environ | {"GIT_CEILING_DIRECTORIES": str(folder.parent)}
+    subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", *words, patch],
+                   check=True, cwd=folder, env=environment, **more)
+
+
+def take(origin, clones, stage):
+    """Writes the folder of `origin` into `stage`."""
     clone = clones / origin["repository"].removeprefix("https://github.com/").replace("/", "__")
-    commit, target = origin["commit"], HERE / origin["folder"]
+    commit, target = origin["commit"], stage / origin["folder"]
     if not re.fullmatch("[0-9a-f]{40}", commit):
         sys.exit(f"{origin['folder']}: the commit is not a whole one")
-    shutil.rmtree(target, ignore_errors=True)
     taken = {}
     for line in git(clone, "ls-tree", "-r", "-l", "-z", commit).decode().split("\0"):
         if not line:
@@ -80,18 +95,44 @@ def take(origin, clones):
         sys.exit(f"{origin['folder']}: no licence was found")
     fix = FIXES / f"{origin['folder']}.patch"
     if fix.exists():
-        subprocess.run(["git", "apply", "--whitespace=nowarn", f"--directory={target.relative_to(root()).as_posix()}", fix],
-                       check=True, cwd=root())
+        apply(target, fix)
     return taken
 
 
-def root():
-    return HERE.parents[1]
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 def digests(folder):
-    return {it.relative_to(HERE / folder).as_posix(): hashlib.sha256(it.read_bytes()).hexdigest()
-            for it in (HERE / folder).rglob("*") if it.is_file()}
+    return {it.relative_to(folder).as_posix(): digest(it.read_bytes()) for it in folder.rglob("*") if it.is_file()}
+
+
+def tree(folder, root):
+    """One digest of what a run reads of a project: the files of its folder, and the patch that changed them."""
+    lines = [f"{sha} {name}" for name, sha in sorted(digests(root / folder).items())]
+    fix = root / "fixes" / f"{folder}.patch"
+    if fix.exists():
+        lines.append(f"{digest(fix.read_bytes())} the patch")
+    return digest("\n".join(lines).encode())
+
+
+def unpatched(folder, files):
+    """What is wrong with the patch of a folder: taken back, it has to give the files of the origin."""
+    fix = FIXES / f"{folder}.patch"
+    if not fix.exists():
+        changed = any(before != "same" for _, before in files.values())
+        return [f"{folder} is changed, and fixes/{folder}.patch is not there"] if changed else []
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = pathlib.Path(scratch).resolve() / folder
+        shutil.copytree(HERE / folder, copy)
+        try:
+            apply(copy, fix, "--reverse", capture_output=True)
+            got = digests(copy)
+        except subprocess.CalledProcessError:
+            got = {}
+    wrong = any(got.get(name) != (None if before == "-" else now if before == "same" else before)
+                for name, (now, before) in files.items())
+    return [f"fixes/{folder}.patch is not what changed {folder}: run take.py"] if wrong else []
 
 
 def absent(folder):
@@ -134,12 +175,30 @@ def write_list(found):
     LIST.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+def read_results():
+    return [json.loads(line) for line in RESULTS.read_text(encoding="utf-8").splitlines()] if RESULTS.exists() else []
+
+
+def stale():
+    """The folders with a result that was not measured on the files that are here."""
+    trees, found = {}, set()
+    for line in read_results():
+        folder = line[0]
+        if folder not in trees:
+            trees[folder] = tree(folder, HERE)
+        if len(line) != 7 or line[5] != trees[folder]:
+            found.add(folder)
+    return found
+
+
 def measured():
-    """How many tests and libraries of each folder are well, from the results."""
-    found = {}
-    for line in RESULTS.read_text(encoding="utf-8").splitlines() if RESULTS.exists() else []:
-        folder, _, target, state, message = json.loads(line)
-        passed, built, skipped, wrong = found.get(folder, (0, 0, 0, []))
+    """How many tests and libraries of each folder are well, and with which compiler, from the results."""
+    found, old = {}, stale()
+    for line in read_results():
+        if line[0] in old:
+            continue
+        folder, _, target, state, message, _, compiler = line
+        passed, built, skipped, wrong, compilers = found.get(folder, (0, 0, 0, [], set()))
         if state == "passes":
             passed += int((re.findall(r"(\d+) passed", message) or ["0"])[-1])
         elif state == "compiles":
@@ -148,19 +207,35 @@ def measured():
             skipped += 1
         else:
             wrong = [*wrong, target]
-        found[folder] = passed, built, skipped, wrong
+        found[folder] = passed, built, skipped, wrong, compilers | {compiler}
     return found
 
 
 def tests(folder, results):
     if folder not in results:
-        return "Not measured."
-    passed, built, skipped, wrong = results[folder]
+        return "Not measured for these files."
+    passed, built, skipped, wrong, compilers = results[folder]
     crates = "1 library or program compiles" if built == 1 else f"{built} libraries and programs compile"
     text = f"{passed} pass, and {crates}." if passed else f"It has none that run here. {crates}."
     if skipped:
         text += f" {skipped} of its targets need something that is not here, and were not tried."
-    return text + (f" Not well: {', '.join(f'`{it}`' for it in wrong)}." if wrong else "")
+    text += f" Not well: {', '.join(f'`{it}`' for it in wrong)}." if wrong else ""
+    return text + f" Measured with {', '.join(sorted(compilers))}."
+
+
+def record(run, tested, compiler):
+    """Puts the lines of a run in results.jsonl, each with the digest of the folder that the run read."""
+    lines = [json.loads(line) for line in run.read_text(encoding="utf-8").splitlines()]
+    trees = {}
+    for folder in sorted({line[0] for line in lines}):
+        if not (tested / folder).is_dir():
+            sys.exit(f"{folder}: it is not in {tested}")
+        trees[folder] = tree(folder, tested)
+        if trees[folder] != tree(folder, HERE):
+            print(f"{folder}: the run was on other files than these, so --check refuses it")
+    kept = [line for line in read_results() if line[0] not in trees]
+    kept += [[*line[:5], trees[line[0]], compiler] for line in lines]
+    RESULTS.write_text("".join(json.dumps(line) + "\n" for line in sorted(kept)), encoding="utf-8", newline="\n")
 
 
 def page(origins, found):
@@ -194,15 +269,36 @@ def check(origins, found):
         problems.append("community.toml names a folder twice")
     problems += [f"files.txt and community.toml differ on {it}" for it in sorted(named ^ set(found))]
     for folder in sorted(named & set(found)):
-        here, kept = digests(folder), {name: now for name, (now, _) in found[folder].items()}
+        here, kept = digests(HERE / folder), {name: now for name, (now, _) in found[folder].items()}
         for name in sorted(set(here) | set(kept)):
             if here.get(name) != kept.get(name):
                 problems.append(f"{folder}/{name} is not the file that was taken")
+        problems += unpatched(folder, found[folder])
     for origin in origins:
         problems += lacks(origin)
+    problems += [f"results.jsonl: what it says of {folder} is not of these files: run its tests again, and --record them"
+                 for folder in sorted(stale())]
     if not problems and page(origins, found) != README.read_text(encoding="utf-8"):
         problems.append("README.md is old: run take.py")
     return problems
+
+
+def swap(stage, folders):
+    """Puts the folders of `stage` in place of those here, all of them or none."""
+    moved = []
+    try:
+        for folder in folders:
+            if (HERE / folder).exists():
+                (HERE / folder).rename(stage / f"{folder}.old")
+            moved.append(folder)
+            (stage / folder).rename(HERE / folder)
+    except BaseException:
+        for folder in reversed(moved):
+            if (HERE / folder).exists():
+                (HERE / folder).rename(stage / folder)
+            if (stage / f"{folder}.old").exists():
+                (stage / f"{folder}.old").rename(HERE / folder)
+        raise
 
 
 def main():
@@ -211,10 +307,17 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--page", action="store_true")
     parser.add_argument("--only", nargs="+", default=[])
+    parser.add_argument("--record", type=pathlib.Path, metavar="RUN")
+    parser.add_argument("--tested", type=pathlib.Path, metavar="DIR")
+    parser.add_argument("--compiler", metavar="NAME")
     options = parser.parse_args()
     origins = tomllib.loads((HERE / "community.toml").read_text(encoding="utf-8"))["origin"]
     found = read_list()
-    if options.page:
+    if options.record:
+        if not options.tested or not options.compiler:
+            parser.error("--record needs --tested and --compiler")
+        record(options.record, options.tested.resolve(), options.compiler)
+    if options.page or options.record:
         README.write_text(page(origins, found), encoding="utf-8", newline="\n")
         return 0
     if options.check:
@@ -223,15 +326,22 @@ def main():
         return 1 if problems else 0
     if not options.clones:
         parser.error("where are the clones?")
-    for origin in origins:
-        folder = origin["folder"]
-        if options.only and folder not in options.only:
-            continue
-        before = take(origin, options.clones.resolve())
-        found[folder] = {name: (now, "same" if before.get(name) == now else before.get(name, "-"))
-                         for name, now in digests(folder).items()}
-        print(f"{folder}: {len(found[folder])} files")
-    found = {it["folder"]: found[it["folder"]] for it in origins if it["folder"] in found}
+    selected = [it for it in origins if not options.only or it["folder"] in options.only]
+    for folder in (it["folder"] for it in selected):
+        kept = {name: now for name, (now, _) in found.get(folder, {}).items()}
+        if (HERE / folder).exists() and digests(HERE / folder) != kept:
+            sys.exit(f"{folder}: it has changes that files.txt does not know, and taking it would lose them")
+    # Everything is taken beside the folders first: what fails there leaves them as they were.
+    with tempfile.TemporaryDirectory(dir=HERE, prefix=".take-") as scratch:
+        stage = pathlib.Path(scratch).resolve()
+        for origin in selected:
+            folder = origin["folder"]
+            before = take(origin, options.clones.resolve(), stage)
+            found[folder] = {name: (now, "same" if before.get(name) == now else before.get(name, "-"))
+                             for name, now in digests(stage / folder).items()}
+            print(f"{folder}: {len(found[folder])} files")
+        found = {it["folder"]: found[it["folder"]] for it in origins if it["folder"] in found}
+        swap(stage, [it["folder"] for it in selected])
     write_list(found)
     for origin in origins:
         for problem in lacks(origin) if origin["folder"] in found else []:

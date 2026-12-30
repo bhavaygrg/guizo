@@ -79,6 +79,9 @@ jobs:
       - name: Documentation links
         if: ${{ !cancelled() }}
         run: python3 guizo/tools/run.py docs-check
+      - name: Libraries of the community
+        if: ${{ !cancelled() }}
+        run: python3 -B guizo/community/take.py --check
       - name: Name of the proved programs
         id: programs
         shell: bash

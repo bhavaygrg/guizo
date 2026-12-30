@@ -452,7 +452,7 @@ licence = "Apache-2.0"
 by = "PraxisGrove"
 what = "Deterministic Raft consensus state machine."
 take = ["."]
-changes = "A follower commits no entry that the leader did not confirm."
+changes = "A follower commits no entry that the leader did not confirm, and term and index numbers from a peer can no longer overflow. A late refusal no longer stops a follower from catching up."
 
 [[origin]]
 folder = "roaring"
@@ -537,7 +537,7 @@ licence = "Apache-2.0"
 by = "PraxisGrove"
 what = "Gorilla time series compression and a small in-memory series engine."
 take = ["."]
-changes = "A count in a damaged block no longer asks for more memory than the block could fill."
+changes = "A count in a damaged block no longer asks for more memory than the block could fill. A change of 64, 256 or 2048 in the interval between two points was read back wrong, and no longer is; a block with such a change, or with -64, -256 or -2048, is written otherwise than by the origin. The start of a bucket at the smallest timestamps stops at the smallest number, where it overflowed. Series with braces in their tags are no longer mixed, and a point written out of order is still found."
 
 [[origin]]
 folder = "url"
