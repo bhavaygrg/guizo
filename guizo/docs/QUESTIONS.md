@@ -16,10 +16,10 @@ Go from the top and stop when you have seen enough. Each step shows something na
    gh attestation verify guizo-x86_64-linux.tar.zst --owner cfigueiroa --signer-workflow cfigueiroa/guizo/.github/workflows/toolchain.yml
    ```
 
-   The versions up to v0.1.0-alpha.7 were signed under the project's first address. For a later one, write `guizo-lang` in place of `cfigueiroa`, both times.
+   The versions up to v0.1.0-alpha.7 were signed under the project's first address. For a later one, write `guizo-lang` in place of `cfigueiroa`, both times. If the forge finds no statement, add `--bundle` with [the copy of it](../toolchain/README.md#check-it-before-it-runs).
 
    It shows which public workflow packed the archive, in which run and from which commit. It does not show that the code is right ([how the archive was made](../toolchain/README.md#how-it-was-made)).
-3. **Read the public runs.** A measured number has a record in [guizo/measurements](../measurements), and the record of a run names it. [The status](STATUS.md) links them. `gh run view RUN --repo guizo-lang/guizo --log` prints a log while the forge keeps it.
+3. **Read the public runs.** A measured number has a record in [guizo/measurements](../measurements), and the record of a run names it. [The status](STATUS.md) links them. `gh run view RUN --repo guizo-lang/guizo --log` prints a log while the forge keeps it. Since 2026-12-28 the pages of the runs before that day answer 404 in a browser. The command above and the records still have them.
 4. **Run the checks of the repository** in a clone, with Python 3.11 or later: `python3 guizo/tools/run.py check`. They are our checks, so read what they ask before you count on them ([what runs on every change](TESTING.md#what-runs-on-every-change)).
 5. **See a proof fail on your machine**, on x86-64 Linux with AVX2: [install](../toolchain/README.md#install), then [break the example](../toolchain/README.md#see-a-proof-fail).
 6. **Build the checker yourself and compare the sums**, on x86-64 Linux with `rustup`:
