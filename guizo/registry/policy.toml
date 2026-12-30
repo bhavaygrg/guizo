@@ -407,7 +407,7 @@ reason = "Correction long-tuple-default of guizo/registry/corrections.toml: a te
 
 [[divergence]]
 paths = [
-  "rattle/tests/errors/tuple_default.rs",
+  "rattle/tests/errors/tuple_default.rt",
   "rattle/tests/errors/tuple_default.stderr",
 ]
 kind = "added"
@@ -1099,7 +1099,7 @@ reason = "Proofs by AlxcBTW, for these tests of the corrections. They were taken
 paths = [
   "rattle/tests/errors/as_ref_two.rs",
   "rattle/tests/errors/as_ref_two.stderr",
-  "rattle/tests/errors/dialect/unsized_needs_drop.rs",
+  "rattle/tests/errors/dialect/unsized_needs_drop.rt",
   "rattle/tests/errors/dialect/unsized_needs_drop.stderr",
 ]
 kind = "added"
