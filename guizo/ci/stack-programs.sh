@@ -22,6 +22,7 @@ export GUIZO_HOME
 mkdir -p "$2"
 out=$(realpath "$2")
 work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
 failures=0
 fail() {
   echo "error: $*" >&2

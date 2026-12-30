@@ -607,7 +607,8 @@ fn the_copy_has_the_name_of_the_workspace_and_a_path_that_comes_again() {
     // Other tests make copies too, so the same path is free again soon, and not always at once.
     let first = one.root();
     drop(one);
-    assert!((0..1000).any(|_| copy().root() == first));
+    let comes_again = |_| copy().root() == first || { std::thread::sleep(Duration::from_millis(5)); false };
+    assert!((0..1000).any(comes_again));
 }
 
 #[test]
