@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: issue 113, an underscore is dropped only after a prefix.
 
 //! The contracts that a macro writes. `docs/MACROS.md` has the rules.
 //!
@@ -98,19 +99,18 @@ impl Constant {
 }
 
 /// In binary, octal, decimal or hexadecimal, with no suffix.
+/// An underscore may come straight after a prefix, as in `0x_ff`. Without one, `_1` is a name.
 fn number(spelling: &str) -> Option<u128> {
     let (digits, radix) = match spelling.strip_prefix("0x") {
-        Some(digits) => (digits, 16u128),
+        Some(digits) => (digits.trim_start_matches('_'), 16u128),
         None => match spelling.strip_prefix("0b") {
-            Some(digits) => (digits, 2u128),
+            Some(digits) => (digits.trim_start_matches('_'), 2u128),
             None => match spelling.strip_prefix("0o") {
-                Some(digits) => (digits, 8u128),
+                Some(digits) => (digits.trim_start_matches('_'), 8u128),
                 None => (spelling, 10u128),
             },
         },
     };
-    // An underscore may come straight after the prefix, as in `0x_ff`.
-    let digits = digits.trim_start_matches('_');
 
     let mut value = None;
     for &byte in digits.as_bytes() {

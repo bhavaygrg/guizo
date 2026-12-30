@@ -70,4 +70,10 @@ error: a contract can't be passed to a macro
 84 | forgets!(impl Weighed for u16 total_if { true } {});
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-found 12 errors
+error: a `$name` in antt text has to be a number with no sign or suffix, `true`, `false`, or a path like `specs::Order::less`
+  --> macro_contracts.rt:90:1
+   |
+90 | below!(an_underscored_name, _1);
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 13 errors

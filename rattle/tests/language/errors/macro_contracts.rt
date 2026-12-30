@@ -85,3 +85,6 @@ forgets!(impl Weighed for u16 total_if { true } {});
 
 // These start no clause.
 forgets!(total_if, panics_only_if: bool);
+
+// A word that starts with an underscore is a name, whatever comes after it.
+below!(an_underscored_name, _1);
