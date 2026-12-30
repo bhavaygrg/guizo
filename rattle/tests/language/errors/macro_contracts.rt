@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-// Each call breaks one rule of docs/MACROS.md.
+// Each call breaks one rule of docs/MACROS.md. Modified by the Guizo project: the last contract names `_1`.
 
 macro_rules! weaken {
     (fn $name:ident() $body:block) => { fn $name() requires { ⊥ } $body };

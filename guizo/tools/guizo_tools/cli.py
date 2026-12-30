@@ -86,8 +86,8 @@ def cmd_registry_check(args: argparse.Namespace) -> int:
     try:
         taken = corrections.load(args.root)
         policy = _policy_document(args.root / args.policy)
-        errors = corrections.check(args.root, taken, provenance.reasons_of(policy), policy["base_commit"])
-        errors += corrections.lost_targets(args.root, taken)
+        errors = corrections.check(args.root, taken, provenance.reasons_of(policy), policy["base_commit"], policy.get("core_commit", ""))
+        errors += [*corrections.lost_targets(args.root, taken), *corrections.lost_tests(args.root, taken), *corrections.stuck(args.root, taken)]
     except (OSError, ValueError) as error:
         taken, errors = [], [str(error)]
     code |= _fail(f"corrections {corrections.REGISTRY}", errors)

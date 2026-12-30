@@ -25,7 +25,7 @@
 
 - Taking a later core is one more commit under the old core, a merge, and two changed lines in the policy. Then every file that differs from both shows up by itself.
 - Tests of corrections that stood in files of the core were lost in the merge, because the core has files of the same names. They are back in files of their own, whose names start with `guizo_`, and `registry-check` fails when a test that a correction names is not in the tree.
-- A correction can no longer be taken out of the tree by going back to its old commit where the core changed the same lines. The page of a correction says which those are.
+- A correction whose lines the core changed can no longer be taken out by going back to its old commit. It has a patch in guizo/registry/corrections/out that takes it out of the tree of today, and `registry-check` fails when the patch does not apply.
 
 ## Alternatives
 

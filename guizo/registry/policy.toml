@@ -1104,7 +1104,7 @@ reason = "Corrections 79 and 110 of guizo/registry/corrections.toml: a file is k
 [[divergence]]
 path = "antt/crates/antt-lsp/src/tests.rs"
 kind = "modified"
-reason = "Corrections 45, 79 and 110 of guizo/registry/corrections.toml: their tests. Correction lsp-header-bound of guizo/registry/corrections.toml: its test. Correction lsp-hover-format of guizo/registry/corrections.toml: its tests. Correction lsp-file-scheme of guizo/registry/corrections.toml: its test."
+reason = "Corrections 45, 79 and 110 of guizo/registry/corrections.toml: their tests, here or in the module `guizo`, which this file names. Correction lsp-header-bound of guizo/registry/corrections.toml: its test. Correction lsp-hover-format of guizo/registry/corrections.toml: its test, which is the core's. Correction lsp-file-scheme of guizo/registry/corrections.toml: its test."
 
 [[divergence]]
 path = "antt/crates/antt/tests/cli_flags.rs"
@@ -1821,3 +1821,18 @@ paths = [
 ]
 kind = "modified"
 reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction file-as-stdio of guizo/registry/corrections.toml: a `File`, or an end of another child's pipe, is a stream of a `Command`."
+
+[[divergence]]
+path = "antt/crates/antt-lsp/src/tests/guizo.rs"
+kind = "added"
+reason = "Corrections 45 and 110 of guizo/registry/corrections.toml: their tests, in a file of their own."
+
+[[divergence]]
+path = "antt/crates/antt-elab/tests/guizo_unreadable_module_paths.rs"
+kind = "added"
+reason = "Correction e291-unreadable of guizo/registry/corrections.toml: its tests, in a file of their own."
+
+[[divergence]]
+path = "antt/crates/antt/tests/guizo_grind.rs"
+kind = "added"
+reason = "Correction report-values of guizo/registry/corrections.toml: its test, in a file of its own."

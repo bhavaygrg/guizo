@@ -154,6 +154,7 @@ impl Stated {
         let mut h = self;
         let mut body_len: Option<usize> = None;
         let mut seen_reads = false;
+        let mut seen_own: Vec<&str> = Vec::new();
         let mut seen_singletons: u32 = 0;
         let mut mark_once = |bit: u32, key: &str| -> Result<(), String> {
             let mask = 1u32 << bit;
@@ -414,7 +415,15 @@ impl Stated {
                     );
                     break;
                 }
-                _ => own.take(key, val, line)?,
+                _ => {
+                    // (a line of the writer's own stands once too, but for those that are rows of a list)
+                    let rows = matches!(key, "saw" | "stands" | "written" | "applies" | "asked");
+                    if !rows && seen_own.contains(&key) {
+                        return Err(format!("two {key} lines"));
+                    }
+                    seen_own.push(key);
+                    own.take(key, val, line)?
+                }
             }
         }
         h.body_start = pos;

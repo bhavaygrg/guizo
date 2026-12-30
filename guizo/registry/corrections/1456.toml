@@ -14,5 +14,6 @@ author = "Mohit Sharma"
 from = ["https://github.com/openrattleorg/rattle/commit/ced8c6794c302b7b5a79ca6fb66d5d0facb948e8"]
 patch_ids = ["4e3d38e45afe30300d26771eaee8c77ea8dc7fba"]
 commit = "dd4c1fc209234172a24353e03e4377f001038813"
+taken_out_by = "guizo/registry/corrections/out/1456.patch"
 tests = "-p antt-values --test antt_values_machine a_char_literal_payload_must_be_one_char"
 fails = ["a_char_literal_payload_must_be_one_char"]

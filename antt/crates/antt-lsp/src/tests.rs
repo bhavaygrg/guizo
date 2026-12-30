@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Open Rattle contributors, 2026.
 
-// Modified by the Guizo project: corrections lsp-header-bound, lsp-hover-format and lsp-file-scheme of guizo/registry/corrections.toml.
+// Modified by the Guizo project: corrections lsp-header-bound and lsp-file-scheme of guizo/registry/corrections.toml, and the module `guizo`.
 //! A scripted editor session against a stub front end: framing, the request loop, position
 //! and token encoding, and the protocol shapes the editor relies on.
 
@@ -11,6 +11,8 @@ use antt_ide::{
     Analysis, DefSite, Diagnostic, FrontEnd, Hover, ReadFile, Severity, Span, Token, TokenKind,
 };
 use serde_json::{Value, json};
+
+mod guizo;
 
 /// Reports what it is told to: one diagnostic on "bad" (and a panic, when asked for them, at "explode"), tokens for every word, hover and
 /// definition for the word "use" pointing at the word "def"; the words "far", "odd", "sham" and "twin" are declared in other files ([`FAR`], [`ODD`], [`SHAM`], [`TWIN`]), and

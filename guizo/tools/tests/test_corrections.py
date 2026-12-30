@@ -205,6 +205,13 @@ class RegistryTest(unittest.TestCase):
         self.refused("one of the tests, a space", dict(entry, fails=["//tests/errors:another_test is not refused"]))
         self.refused("names a test twice", dict(entry, fails=[*entry["fails"], "//tests/errors:a/one_test says more"]))
 
+    def test_the_patch_that_takes_a_correction_out_has_its_name(self):
+        found, errors = corrections.parse({"schema": 1, "correction": [dict(ENTRY, taken_out_by=f"{corrections.OUT}/E1.patch")]})
+        self.assertEqual((errors, found[0].taken_out_by), ([], f"{corrections.OUT}/E1.patch"))
+        self.refused("or is left out", dict(ENTRY, taken_out_by=f"{corrections.OUT}/E2.patch"))
+        self.refused("or is left out", dict(ENTRY, taken_out_by=f"{corrections.OUT}/E1.patch", asks="bazel", tests="//tests:one_test",
+                                            fails=["//tests:one_test it is lost"]))
+
     def test_an_id_may_be_words_with_hyphens(self):
         found, errors = corrections.parse({"schema": 1, "correction": [dict(ENTRY, id="long-tuple-default")]})
         self.assertEqual((errors, found[0].id), ([], "long-tuple-default"))
@@ -298,6 +305,53 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual((result["with_it_went"], result["taken_out_of"]), (["E2"], sorted([LIB, OTHER])))
         self.assertNotIn("with_it_went", self.measure([two])[0])
 
+    def patch(self, name, before, after, path=LIB):
+        """Keeps the patch that takes `name` out, which makes `after` of the line `before`."""
+        file = self.root / corrections.OUT / f"{name}.patch"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f"--- a/{path}\n+++ b/{path}\n@@ -4,3 +4,3 @@\n line 3\n-{before}\n+{after}\n line 4\n", encoding="utf-8", newline="\n")
+        return f"{corrections.OUT}/{name}.patch"
+
+    def test_a_patch_takes_out_what_the_commit_no_longer_can(self):
+        """The core brought the same protection in other words, so the commit of E1 does not go out by itself."""
+        now = lib(E1=3).replace("mended E1\n", "mended E1\nmended again\n")
+        _, first, _ = self.history({LIB: lib()}, {LIB: lib(E1=3)}, {LIB: now.replace("mended again\n", "")
+                                                                  .replace("mended E1\n", "guarded, mended E1\n")})
+        plain = self.entry("E1", first)
+        self.assertEqual(corrections.stuck(self.root, [plain]), [f"correction E1: a later change touches the same lines of {LIB}"])
+        taken = self.entry("E1", first, taken_out_by=self.patch("E1", "guarded, mended E1", "open"))
+        self.assertEqual(corrections.stuck(self.root, [taken]), [])
+        self.assertEqual(corrections.without(self.root, taken), {LIB: lib(E1=3).replace("mended E1\n", "open\n").encode()})
+        result, = self.measure([taken])
+        self.assertEqual((result["taken_out_by"], result["taken_out_of"]), (taken.taken_out_by, [LIB]))
+        # A correction that goes out by its patch is none of the plain one's, which would leave the file behind.
+        self.assertEqual(corrections.stuck(self.root, [plain])[1:], [f"{corrections.OUT}/E1.patch: no correction is taken out by it"])
+
+    def test_a_patch_that_does_not_apply_is_said(self):
+        first, _ = self.two()
+        taken = self.entry("E1", first.commit, taken_out_by=f"{corrections.OUT}/E1.patch")
+        self.assertEqual(corrections.stuck(self.root, [taken]), [f"correction E1: there is no {corrections.OUT}/E1.patch"])
+        self.patch("E1", "mended otherwise", "open")
+        said, = corrections.stuck(self.root, [taken])
+        self.assertIn(f"correction E1: {corrections.OUT}/E1.patch does not apply: ", said)
+        self.patch("E1", "none", "open", path=TESTS)
+        self.assertIn("has to change files of antt, and no tests", corrections.stuck(self.root, [taken])[0])
+
+    def test_a_test_that_is_not_in_the_sources_is_said(self):
+        for name, text in {"Cargo.toml": '[package]\nname = "one"\n', "src/lib.rs": "mod tests { fn first() {} }\n", "tests/more.rs": "fn second() {}\n",
+                           "../two/Cargo.toml": '[package]\nname = "two"\n', "../two/src/lib.rs": "fn third() {}\n"}.items():
+            path = self.root / "antt/crates/one" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        subprocess.run(["git", "-C", str(self.root), "add", "antt"], check=True)
+        entry = dict(ENTRY, tests="-p one --lib", fails=["tests::first", "second"])
+        both = dict(ENTRY, id="E2", tests="-p one -p two --lib", fails=["third"])
+        self.assertEqual(corrections.lost_tests(self.root, corrections.parse({"schema": 1, "correction": [entry, both]})[0]), [])
+        # `third` is a test of another package, and `firs` is only a part of a name.
+        entry["fails"] = ["tests::first", "third", "firs"]
+        self.assertEqual(corrections.lost_tests(self.root, corrections.parse({"schema": 1, "correction": [entry]})[0]), [
+            "correction E1: one has no test third", "correction E1: one has no test firs"])
+
     def test_the_corrections_that_go_out_too_are_others_of_the_registry(self):
         for under, words in (
             (["E1"], "names E1, which is no other"), (["E9"], "names E9, which is no other"),
@@ -354,6 +408,20 @@ class HistoryTest(unittest.TestCase):
         # Where it differs from the base, its reason is missing.
         self.assertEqual(corrections.check(self.root, taken, reasons, first), [
             f"{name}: the reason that policy.toml gives for {OTHER} does not name it" for name in ("E1", "E2")])
+
+    def test_a_file_that_is_as_in_the_core_needs_no_reason(self):
+        base, first, core, _ = self.history(
+            {LIB: lib(), OTHER: "as it was\n"},
+            {LIB: lib(E1=3), OTHER: "mended\n"},
+            {OTHER: "mended by the core\n"},
+            {LIB: lib(E1=3, E2=15)},
+        )
+        taken, reasons = [self.entry("E1", first)], {LIB: reason("E1")}
+        self.assertEqual(corrections.check(self.root, taken, reasons, base), [
+            f"E1: the reason that policy.toml gives for {OTHER} does not name it"])
+        self.assertEqual(corrections.check(self.root, taken, reasons, base, core), [])
+        # Where it differs from the core too, its reason is missing.
+        self.assertEqual(corrections.check(self.root, taken, {}, base, core), [f"E1: the reason that policy.toml gives for {LIB} does not name it"])
 
     def test_the_day_of_a_correction_is_that_of_its_commit(self):
         first, second = self.history({LIB: lib()}, {LIB: lib(E1=2)})

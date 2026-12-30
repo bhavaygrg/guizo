@@ -13,7 +13,7 @@ paths = [
   "rattle/library/std/tests/system/commands_refused/src/main.rt",
 ]
 kind = "modified"
-reason = "`Command` starts a program here, so this test expects that, and has no run in the interpreter, which starts none."
+reason = "Correction process-command of guizo/registry/corrections.toml: `Command` starts a program here, so this test expects that, and has no run in the interpreter, which starts none."
 
 [[divergence]]
 path = "rattle/compiler/borrowck/tests/fn_param_promotion.stderr"

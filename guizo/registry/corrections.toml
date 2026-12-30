@@ -43,6 +43,9 @@
 # tests      what `cargo test` is asked for, or the targets of Bazel
 # under      the later corrections that changed the same lines, from the last to the first. One of them has to
 #            go out before this one can, so the run without this correction is without them too
+# taken_out_by  guizo/registry/corrections/out/ID.patch, where later work changed the same lines and the
+#            commit can no longer be taken out. The patch is against the sources of today. It takes out what
+#            the correction protects from and nothing else, and where the core protects from it too, both
 # fails      the tests that must fail without the correction. Behind a target of Bazel stands what it
 #            says then. `is not refused` says that the compiler takes a program that it has to refuse
 #
@@ -117,6 +120,7 @@ author = "alok-108"
 from = ["https://github.com/alok-108/rattle/commit/81e414316bf1804fe12e0b77a3820d0faa10e873"]
 patch_ids = ["1ccba84fa466047fb1077b19cfe8583dcf2e8b81"]
 commit = "dee95f9dd839e7c1ad10a6682275ddd3d3571f30"
+taken_out_by = "guizo/registry/corrections/out/E291.patch"
 tests = "-p antt --test cli_interface no_interface_stands_for_a_text_that_cannot_be_looked_at"
 fails = ["no_interface_stands_for_a_text_that_cannot_be_looked_at"]
 
@@ -128,12 +132,13 @@ anchor = "names-that-draw"
 part = "The checker"
 base = "The message that refuses a name of a project file quoted the name as it was. A name in somebody else's library could hold the characters by which a terminal moves and erases, and so hide a line of a check or forge one."
 here = "The characters that a terminal obeys, and those that it draws as nothing, are written out."
-credit = "Reported by Aditya-PS-05. The correction is by salch-cred. The fork made it write out less, because as written it went against a test of upstream's, and added the tests."
+credit = "Reported by Aditya-PS-05. The correction is by salch-cred. The fork added the tests."
 author = "salch-cred"
 from = ["https://github.com/salch-cred/rattle/commit/911ddc5875dda0561465151e9026ce1304bfaa72"]
 patch_ids = ["b2d60f2909111a8fa319887a62b3fcb7942c4dbb"]
-changed = "As written it also escaped quotes, backslashes and tabs, against a test of upstream's. The fork writes out only what a reader cannot see or a terminal obeys, does it in two more messages, and added the tests."
+changed = "The fork does it in two more messages and added the tests. A name of a module is written out as the core of Open Rattle does it, with quotes, backslashes and tabs."
 commit = "da1b6499e39c2e04a0b07a3c0f8efd9388ecf312"
+taken_out_by = "guizo/registry/corrections/out/223.patch"
 tests = "-p antt-elab --test control_characters_in_names"
 fails = [
   "a_project_file_with_a_forged_name_or_mount_is_refused_in_plain_characters",
@@ -230,6 +235,7 @@ patch_ids = [
 ]
 changed = "agda2antt also finds the overrides of a named module, and says where a misplaced one belongs, by the new names: the commits left both with the old ones. The tests are the fork's."
 commit = "e5cda23bf97b7ce48d1daebc754de159b2392dc5"
+taken_out_by = "guizo/registry/corrections/out/42.patch"
 tests = "-p agda2antt --test an_override_of_any_name"
 fails = [
   "an_override_in_the_other_folder_is_found_there_and_refused",
@@ -251,6 +257,7 @@ author = "cfigueiroa"
 from = []
 patch_ids = []
 commit = "c501d317e04ea285dccadae4da1d0cee92736c12"
+taken_out_by = "guizo/registry/corrections/out/E269.patch"
 tests = "-p antt-elab --test operators_behind_a_shared_name"
 fails = [
   "an_operator_that_a_member_covers_is_refused",
@@ -837,6 +844,7 @@ from = [
 ]
 patch_ids = ["5c48675f5ad88329ab9bd4c921e1a0291e117d4b", "49e0cf799353b60f4422f8db83d54822bd18353e"]
 commit = "ae662c71d7ff395d532a4c4bff94ebe912338ae8"
+taken_out_by = "guizo/registry/corrections/out/1462.patch"
 tests = "-p antt-core --test antt_core_alone a_damaged_file_is_not_passed_over"
 fails = ["forged::a_damaged_file_is_not_passed_over"]
 
@@ -887,6 +895,7 @@ from = ["https://github.com/rattle-foundation/rattle/commit/6559578b77a8f6dd53fb
 patch_ids = ["ff7092cce1f94ef3225df1950c7963b9b7d853f2"]
 changed = "The tests stand in files of their own, so that they stay when the correction is taken out."
 commit = "af84266785ee5ec5aed8412189f311085c5dddda"
+taken_out_by = "guizo/registry/corrections/out/cut-numbers.patch"
 tests = "-p antt-bytes -p antt-text -p antt-tree -p antt-proved --test bytes_past_64_bits --test wire_past_64_bits --test tree_past_64_bits --test ranks_past_128_bits"
 fails = [
   "a_number_past_64_bits_is_refused",
@@ -911,6 +920,7 @@ from = [
 ]
 patch_ids = ["8e9576ee45289edc33c8de491c49cf4e55283278", "a4deb4f1a4beb8809c64391cd795720800b6a711"]
 commit = "408f74aabe3120cf4ed6a1ec7a2d80ad19dc0fdd"
+taken_out_by = "guizo/registry/corrections/out/1451.patch"
 tests = "-p antt-formats --test header_lines_once"
 fails = [
   "a_second_line_of_a_key_that_stands_once_is_refused",
@@ -932,6 +942,7 @@ from = ["https://github.com/rattle-foundation/rattle/commit/3f9204ed9a83a256546c
 patch_ids = ["035d4e5bae5f23a658b36fee39c8d1e356add642"]
 changed = "A line of `antt-elab` hands the refusal on. The commit of the author does not compile without it."
 commit = "0dc431412bbdeb102f866958d75f8e2f055bb8cf"
+taken_out_by = "guizo/registry/corrections/out/1452.patch"
 tests = "-p antt-formats --test interface_numbers"
 fails = [
   "fixity_level_past_u32_is_refused",
@@ -958,6 +969,7 @@ from = ["https://github.com/openrattleorg/rattle/commit/8aa959e5736769419440c0a4
 patch_ids = ["87a6ed8fa55cfa12efe45fe1c8b7da0594c18b38"]
 changed = "The test stands in a file of its own, so that it stays when the correction is taken out. The order is a function, since the closure of the author did not compile here."
 commit = "84d6c8228cd5fcf19a565eb6dbca8d677c91df5d"
+taken_out_by = "guizo/registry/corrections/out/304.patch"
 tests = "-p antt-bytes --test reads_in_one_order"
 fails = ["encode_reads_is_a_function_of_the_set"]
 
@@ -974,6 +986,7 @@ author = "AlxcBTW"
 from = ["https://github.com/rattle-foundation/rattle/commit/8d839d8eccc473aa9b9347f64285c0e9b764b9de"]
 patch_ids = ["bbb8be4e45ac209bcde059eff33c0168dc2c48d2"]
 commit = "24617b92d75b415193ceb6afe70398f29e153353"
+taken_out_by = "guizo/registry/corrections/out/refused-frames.patch"
 tests = "-p antt-proved --test limits_past_64_bits --test refused_frame_room"
 fails = ["a_limit_that_does_not_fit_64_bits_is_no_frame", "a_reference_to_a_far_item_is_refused_without_a_table_for_it"]
 
@@ -990,11 +1003,16 @@ author = "ilia-ershov"
 from = ["https://github.com/openrattleorg/rattle/commit/d6b1a4d94a44dd4b0920fe436302d9fdbe21a25d"]
 patch_ids = ["2af5c5efcfbf3ef125e9e03b31e55235ae396320"]
 commit = "504bc4439e3037eaf699ab8aa5db0b29e96c4894"
+taken_out_by = "guizo/registry/corrections/out/45.patch"
 tests = "-p antt-lsp --lib"
 fails = [
-  "tests::positions_exclude_the_line_ending",
-  "tests::a_diagnostic_on_the_cr_of_crlf_covers_the_line_break",
+  "tests::a_position_past_a_crlf_lines_end_clamps_before_the_break",
   "tests::a_scripted_session",
+  "tests::columns_stop_before_the_entire_line_ending",
+  "tests::editor_ranges_follow_mixed_line_endings",
+  "tests::guizo::a_diagnostic_on_the_cr_of_crlf_covers_the_line_break",
+  "tests::guizo::positions_exclude_the_line_ending",
+  "tests::long_lines_match_a_utf16_walk_in_both_directions",
 ]
 
 [[correction]]
@@ -1010,8 +1028,8 @@ author = "zhs"
 from = ["https://github.com/openrattleorg/rattle/commit/4e4cd4d6e73d2b660648e476c22a184821cecfff"]
 patch_ids = ["cd6670656521ab055afc96a7e6bdb144a904fe0d"]
 commit = "fd0c5895c3aa701740950615b55ff942cb11363f"
+taken_out_by = "guizo/registry/corrections/out/79.patch"
 tests = "-p antt-lsp --lib"
-under = ["lsp-file-scheme"]
 fails = ["tests::uris_and_paths"]
 
 [[correction]]
@@ -1028,8 +1046,13 @@ from = ["https://github.com/openrattleorg/rattle/commit/2ba32f47c96bca5c390d0f4b
 patch_ids = ["bdfecd168a52f55095389b69155fe2dbf5b27141"]
 changed = "The test asks the server alone, and not the new function, so that it still compiles when the correction is taken out."
 commit = "65a25ff09fb563e8b8108635a22ed7a06ee71dfe"
+taken_out_by = "guizo/registry/corrections/out/110.patch"
 tests = "-p antt-lsp --lib"
-fails = ["tests::a_definitions_uri_has_no_dot_segments"]
+fails = [
+  "tests::a_uri_has_no_dot_segments",
+  "tests::guizo::a_definitions_uri_has_no_dot_segments",
+  "tests::leading_double_slash_is_kept",
+]
 
 [[correction]]
 id = "41"
@@ -1044,8 +1067,8 @@ author = "404khai"
 from = ["https://github.com/openrattleorg/rattle/commit/82f23f7ffdabc824f470fffa769aa78d0dd24e1a"]
 patch_ids = ["16e68f731df9c9b659344a5841d93b20124f0fc8"]
 commit = "b3dd5f03ac0eba3413f69e698567f22ca8625c81"
+taken_out_by = "guizo/registry/corrections/out/41.patch"
 tests = "-p antt --test cli_flags a_word_that_is_no_command_is_named"
-under = ["version-help"]
 fails = ["a_word_that_is_no_command_is_named"]
 
 [[correction]]
