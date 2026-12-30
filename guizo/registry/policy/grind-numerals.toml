@@ -16,12 +16,12 @@ paths = [
   "antt/crates/antt-tactics/src/grind/search.rs",
 ]
 kind = "modified"
-reason = "By mwquantified, in a fork of Rattle, commit d8ca6ce5ec1f7851c507a69bb704b048b2216b9f of this history: `grind` proves that powers grow, and uses the upper bound of a numeral that was folded."
+reason = "By mwquantified, in a fork of Rattle, commit f94602823fb6a484d740ff98fd261824761277c1 of this history: `grind` proves that powers grow, and uses the upper bound of a numeral that was folded."
 
 [[divergence]]
 path = "antt/crates/antt-tactics/src/omega/compare.rs"
 kind = "added"
-reason = "By mwquantified, in a fork of Rattle, commit f94602823fb6a484d740ff98fd261824761277c1 of this history: `omega` reads equations of comparisons of natural numbers."
+reason = "By mwquantified, in a fork of Rattle, commit d8ca6ce5ec1f7851c507a69bb704b048b2216b9f of this history: `omega` reads equations of comparisons of natural numbers."
 
 [[divergence]]
 paths = [

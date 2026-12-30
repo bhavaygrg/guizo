@@ -9,10 +9,6 @@ files = [
   "rattle/library/std/proofs/Invariants/Sync.antt",
   "rattle/library/std/proofs/Lib.antt",
   "rattle/library/std/src/sync.rt",
-  "rattle/library/std/src/sync/mutex/condvar/timed.rt",
   "rattle/library/third_party/rust/std/src/sync/mutex.rt",
   "rattle/library/third_party/rust/std/src/sync/mutex/condvar.rt",
-  "rattle/tests/library/threads/timed_waits/BUILD.bazel",
-  "rattle/tests/library/threads/timed_waits/proofs/Lib.antt",
-  "rattle/tests/library/threads/timed_waits/src/main.rt",
 ]

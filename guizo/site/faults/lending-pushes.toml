@@ -9,6 +9,4 @@ files = [
   "rattle/library/std/src/collections/linked_list.rt",
   "rattle/library/std/tests/deque_edits/BUILD.bazel",
   "rattle/library/std/tests/deque_edits/src/main.rt",
-  "rattle/library/third_party/rust/std/src/collections/vec_deque.rt",
-  "rattle/library/third_party/rust/std/src/collections/vec_deque/editing.rt",
 ]

@@ -7,8 +7,5 @@ files = [
   "rattle/library/core/BUILD.bazel",
   "rattle/library/core/README.md",
   "rattle/library/core/src/ptr.rt",
-  "rattle/library/core/src/ptr/unproved.rt",
-  "rattle/tests/dialect/volatile/BUILD.bazel",
-  "rattle/tests/dialect/volatile/expected.txt",
   "rattle/tests/dialect/volatile/src/main.rs",
 ]

@@ -154,8 +154,6 @@ files = [
   "antt/crates/antt-elab/src/scope/ops.rs",
   "antt/crates/antt-elab/src/scope/paths.rs",
   "antt/crates/antt-elab/src/session/operators.rs",
-  "antt/crates/antt-elab/tests/qualified_operators_behind_package.rs",
-  "antt/crates/antt-elab/tests/qualified_operators_in_one_sequence.rs",
   "antt/crates/antt-elab/tests/parentheses_behind_an_escaped_module.rs",
 ]
 
@@ -166,8 +164,6 @@ text = "The base's own list has two programs as faults that it refuses, as it sh
 files = [
   "rattle/tests/errors/as_ref_two.rs",
   "rattle/tests/errors/as_ref_two.stderr",
-  "rattle/tests/errors/dialect/unsized_needs_drop.rt",
-  "rattle/tests/errors/dialect/unsized_needs_drop.stderr",
 ]
 
 [[tests]]
@@ -199,17 +195,11 @@ files = [
   "antt/Cargo.lock",
   "antt/crates/antt-core/src/lib.rs",
   "antt/crates/antt-core/tests/common/mod.rs",
-  "antt/crates/antt-core/tests/core/shown.rs",
-  "antt/crates/antt-elab/Cargo.toml",
-  "antt/crates/antt-elab/build.rs",
   "antt/crates/antt-elab/src/tests/the_walk/a_child_and_an_item.rs",
   "antt/crates/antt-elab/src/tests/the_walk/behind_a_row.rs",
   "antt/crates/antt-export/tests/command.rs",
   "antt/crates/antt-native/tests/nat_fits_the_stack_margin.rs",
-  "antt/crates/antt-process-sys/src/lib.rs",
-  "antt/crates/antt/tests/cli_cache_on_trust.rs",
   "antt/crates/antt/tests/cli_no_huge_pages.rs",
-  "antt/crates/antt/tests/cli_streams_that_cannot_be_written.rs",
   "antt/docs/core-checker.md",
   "antt/docs/kernel/proved.md",
   "antt/kernels/proved/store/src/life/tests.rs",
@@ -231,7 +221,6 @@ text = "The checker comes out with the same bytes from any folder, and a script 
 files = [
   "antt/README.md",
   "rattle/bootstrap.sh",
-  "rattle/bootstrap/antt.sh",
   "rattle/bootstrap/for-musl.sh",
   "rattle/bootstrap/steps.sh",
 ]
@@ -284,7 +273,6 @@ files = [
 text = "The project of the proofs of floating point names the extensions that its modules need, so AnTT can check the whole folder. By 404khai, in [pull request 269](https://github.com/cfigueiroa/guizo/pull/269)."
 files = [
   "rattle/logic/floats/BUILD.bazel",
-  "rattle/logic/floats/antt-project.json",
 ]
 
 [[tests]]

@@ -9,5 +9,5 @@ files = [
   "rattle/tests/runner/check.sh",
   "rattle/tests/runner/expectations/locations.txt",
   "rattle/tests/runner/expectations/report.txt",
-  "rattle/tests/runner/expectations/src/lib.rs",
+  "rattle/tests/runner/expectations/src/lib.rt",
 ]
