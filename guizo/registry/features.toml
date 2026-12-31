@@ -26,7 +26,7 @@ missing = "Procedural macros, `union`, inline `asm!`"
 id = "types"
 name = "Types and traits"
 there = "Generics, trait objects, `impl Trait`, destructors, and values that must be used up"
-missing = "A check, while it builds, of types that grow without end"
+missing = "A limit, while it builds, on generic calls that make larger types each time"
 
 [[area]]
 id = "async"
@@ -384,11 +384,22 @@ shows = "fn touch(&pin mut self)"
 
 [[feature]]
 area = "types"
-name = "A check, while it builds, of types that grow without end"
+name = "A refusal of a type that contains itself, or that is too large"
+state = "works"
+origin = "rattle"
+run = "original-tests"
+test = "//tests/errors:limits/growing_type_test"
+file = "rattle/tests/errors/limits/growing_type.rt"
+shows = "struct Grows<T>(Holder<Next<T>>);"
+note = "The compiler refuses it while it builds, also where a trait hides the circle."
+
+[[feature]]
+area = "types"
+name = "A limit, while it builds, on generic calls that make larger types each time"
 state = "not yet"
 file = "rattle/docs/REFERENCE.md"
 shows = "**A build-time check of generic code"
-note = "A generic type that is too large, or that contains itself, may build and then stop the program as it runs, even a proved one."
+note = "A generic function that calls itself with a larger type may build and then stop the program as it runs, even a proved one. So may a future that holds itself by way of a type parameter."
 
 # Async
 

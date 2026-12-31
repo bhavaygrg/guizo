@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 154 things that you may look for in a language. 128 work, 20 work in part, and 6 are not there yet.
+This page has 155 things that you may look for in a language. 129 work, 20 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,7 +12,7 @@ This page has 154 things that you may look for in a language. 128 work, 20 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 128 that work, 83 came with Rattle, which Anthropic wrote, 14 were made here, and 31 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 129 that work, 84 came with Rattle, which Anthropic wrote, 14 were made here, and 31 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
@@ -63,7 +63,8 @@ Most of this is not our work. Of the 128 that work, 83 came with Rattle, which A
 - **Destructors, and values that must be used up**: works<br>**Shown by:** [`//tests/programs/linear:linear_test`](../../rattle/tests/programs/linear/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **More than one impl of a trait for a type, each with a name**: works<br>**Shown by:** [`//tests/language/named_impls:named_impls_test`](../../rattle/tests/language/named_impls/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Rust does not have this.
 - **Pinned borrows, `&pin mut`**: works<br>**Shown by:** [`//tests/language/pins/inferred:inferred_test`](../../rattle/tests/language/pins/inferred/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **A check, while it builds, of types that grow without end**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>A generic type that is too large, or that contains itself, may build and then stop the program as it runs, even a proved one.
+- **A refusal of a type that contains itself, or that is too large**: works<br>**Shown by:** [`//tests/errors:limits/growing_type_test`](../../rattle/tests/errors/limits/growing_type.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler refuses it while it builds, also where a trait hides the circle.
+- **A limit, while it builds, on generic calls that make larger types each time**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>A generic function that calls itself with a larger type may build and then stop the program as it runs, even a proved one. So may a future that holds itself by way of a type parameter.
 
 ## Async
 
