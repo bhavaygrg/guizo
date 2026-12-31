@@ -604,10 +604,11 @@ fn the_copy_has_the_name_of_the_workspace_and_a_path_that_comes_again() {
         assert_eq!(shadow.root().file_name(), Some(std::ffi::OsStr::new("my crate")));
         assert!(shadow.root().join("src/lib.rt").exists());
     }
-    // Other tests make copies too, so the same path is free again soon, and not always at once.
-    let first = one.root();
-    drop(one);
-    let comes_again = |_| copy().root() == first || { std::thread::sleep(Duration::from_millis(5)); false };
+    // One after the other has the same path. Other tests make copies too, so not always at once.
+    let comes_again = |_| {
+        let first = copy().root();
+        copy().root() == first || { std::thread::sleep(Duration::from_millis(5)); false }
+    };
     assert!((0..1000).any(comes_again));
 }
 
