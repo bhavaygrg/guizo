@@ -48,7 +48,7 @@ guizo/cargo
 
 guizo/stack/no-panic, guizo/stack/foreign, guizo/stack/ui, guizo/stack/ui-state, guizo/stack/datetime,
 guizo/stack/ui-primitives, guizo/stack/ui-charts, guizo/stack/ui-terminal, guizo/stack/http, guizo/stack/http2,
-guizo/stack/compress, guizo/stack/ws, guizo/stack/json, guizo/stack/csv, guizo/stack/toml, guizo/stack/ui-web,
+guizo/stack/compress, guizo/stack/ws, guizo/stack/json, guizo/stack/number, guizo/stack/csv, guizo/stack/toml, guizo/stack/ui-web,
 guizo/stack/ui-desktop, guizo/stack/crypto, guizo/stack/uuid, guizo/stack/tls, guizo/stack/x509, guizo/stack/http3,
 guizo/stack/ui-pwa, guizo/stack/image, guizo/stack/assets, guizo/stack/jobs, guizo/stack/server, guizo/stack/https,
 guizo/stack/metrics, guizo/stack/client, guizo/stack/middleware, guizo/stack/object-store, guizo/stack/log,

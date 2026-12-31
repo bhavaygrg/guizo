@@ -235,6 +235,23 @@ evidence = ["guizo/stack/README.md"]
 used_by = []
 
 [[port]]
+name = "number"
+origin = "open-rattle"
+commit = "4f36dbef49b2921158e45ac58736b33c6f5cbd3e"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/number"]
+changes = "The folder src was taken, and each source says what was changed in it. Products and quotients work on blocks of nine digits, a text has a limit on its digits, a number is written with the width and the sign of the format, and the errors have words. The cases of Python, the example and the page are ours."
+level = "PORTED"
+property = "Nothing is proved. Its own tests pass, built with the compiler of this project and built with rustc, and 4,400 answers are those of the decimal of Python."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-31"
+compared = "2026-12-31"
+evidence = ["guizo/stack/number/README.md"]
+used_by = []
+
+[[port]]
 name = "compress"
 origin = "open-rattle"
 commit = "bb6e3cf11ffa11708186ffb9928490b528d508d2"

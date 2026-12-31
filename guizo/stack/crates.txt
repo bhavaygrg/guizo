@@ -20,6 +20,7 @@ http2:http2:
 compress:compress:
 ws:ws:http,compress
 json:json:
+number:number:
 csv:csv:
 toml:toml:
 ui-web:ui_web:ui,ui_state,json

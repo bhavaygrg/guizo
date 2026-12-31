@@ -1601,6 +1601,15 @@ note = "Pages, forms, routes, a database, sign-in and signed sessions, from sepa
 
 [[feature]]
 area = "programs"
+name = "Exact decimal numbers and integers of any size"
+state = "partly"
+origin = "number"
+file = "guizo/stack/number/src/decimal.rs"
+shows = "pub struct Decimal"
+note = "Sums, products, division and rounding agree with the `decimal` of Python on 4,400 cases, on a machine of the project. No public run has them yet. There is no square root and no logarithm. Tested, not proved."
+
+[[feature]]
+area = "programs"
 name = "A small SQL database in one file"
 state = "works"
 origin = "db"

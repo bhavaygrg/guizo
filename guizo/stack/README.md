@@ -1,6 +1,6 @@
 # Libraries for programs
 
-These libraries are tested, not proved. There are 71, and 4,513 of their tests pass with Guizo: common formats, HTTP and what is around it, encryption and TLS 1.3, databases, pages and whole apps, accounts and sessions, logs and jobs, and services of the clouds. [An app with accounts](#an-app-with-accounts) made of them is one file of 2.5 MB. All but `mmap`, `normalization`, `regex-lite`, `restart`, `terminal`, `ui-window` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
+These libraries are tested, not proved. There are 72, and 4,513 of their tests pass with Guizo: common formats, HTTP and what is around it, encryption and TLS 1.3, databases, pages and whole apps, accounts and sessions, logs and jobs, and services of the clouds. [An app with accounts](#an-app-with-accounts) made of them is one file of 2.5 MB. All but `mmap`, `normalization`, `regex-lite`, `restart`, `terminal`, `ui-window` and `watch` come from [Open Rattle](https://github.com/openrattleorg/rattle), another fork of Rattle, and its contributors wrote them.
 
 They are ordinary Rust, in the part of the language that the compiler of Guizo takes, and use only the standard library. A program that uses one is built and not proved: nothing here has a contract, and `guizo prove` takes one crate. Where a comment in a source says that something is proved, it speaks of the origin, and nobody checked that here. For JSON with a proof, see [coilson](../programs/coilson/README.md).
 
@@ -17,6 +17,7 @@ Each crate is built from one source with two compilers, the published one of thi
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
 - **[`json`](json/src/lib.rs)**<br>**What it does:** JSON values, read and written. JSON Pointer, JSON Patch, and a part of JSON Schema<br>**Tests that pass with Guizo:** 111 · **With `rustc`:** 111<br>**Who wrote it:** noler-projects, PrivacyOnion, ABOY-lm, AlxcBTW, Cassian433, Sergey Romanov, Simon Driescher
+- **[`number`](number/README.md)**<br>**What it does:** Exact decimal numbers, for money, and integers of any size. You choose how it rounds, and a text has a limit<br>**Tests that pass with Guizo:** 12 · **With `rustc`:** 12<br>**Who wrote it:** Open Rattle contributors, changed by this project
 - **[`csv`](csv/src/lib.rs)**<br>**What it does:** CSV, read in pieces of any size and written<br>**Tests that pass with Guizo:** 43 · **With `rustc`:** 43<br>**Who wrote it:** PrivacyOnion, Farouk Umar, noler-projects
 - **[`toml`](toml/src/lib.rs)**<br>**What it does:** A reader of TOML 1.0, for settings<br>**Tests that pass with Guizo:** 30 · **With `rustc`:** 30<br>**Who wrote it:** PrivacyOnion, noler-projects
 - **[`datetime`](datetime/src/lib.rs)**<br>**What it does:** Dates, times, time zones and durations, and the date formats of the web<br>**Tests that pass with Guizo:** 38 · **With `rustc`:** 38<br>**Who wrote it:** PrivacyOnion, ABOY-lm, noler-projects, Farouk Umar, THEMAN, ybj14
@@ -305,7 +306,7 @@ Each program in [`missing/`](missing) is the smallest one that shows something t
   - **Faults, corrected.** `app serve` answered to any name that leads to 127.0.0.1, so a page of another site could read the folder: now it answers to the names of this computer. `openid` could use keys of a provider that were too old, after it failed to get new ones. The `Debug` text of a cookie of `session` showed its value. `object-store`, `mail` and `ai-models` put text of the server in an error as it came, line breaks and all. One slow file of `rpc` held up those of everybody.
   - **One id for one component.** `ui-state` knows a component by the type of its function, and [Guizo gives that type two ids](missing/function_type_id.rs). It compares the name too.
   - **No JPEG**, in `image` and `assets`, with tests that say so.
-  - **Tests left to `rustc`**, as said above. Two tests of `https` take what OpenSSL 3.0 prints too, and `regex-lite` and `terminal` say in their folders what they changed.
+  - **Tests left to `rustc`**, as said above. Two tests of `https` take what OpenSSL 3.0 prints too, and `number`, `regex-lite` and `terminal` say in their folders what they changed.
   - **Comments** after made-up addresses, which a check of this project asks for, and two addresses moved out of a longer text, and in `crypto` one that says that nothing is proved here.
   - **`lsp`**, as [its part of this page](#a-language-server-for-programs) says.
 
