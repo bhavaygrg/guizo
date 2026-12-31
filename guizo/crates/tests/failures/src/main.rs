@@ -99,6 +99,8 @@ fn main() {
     std::env::remove_var("PARTING");
     let done = Command::new("/bin/sh").arg0("greeter").args(["-c", "echo $GREETING ${PARTING-gone}"]).process_group(0).output().unwrap();
     print!("{}", String::from_utf8_lossy(&done.stdout));
+    println!("{done:?}");
+    println!("{:?}", Command::new("/bin/sh").args(["-c", r"printf '\377'; echo no >&2; exit 3"]).output().unwrap());
     let longer = {
         let text = String::from("four");
         longer_than(&text)
