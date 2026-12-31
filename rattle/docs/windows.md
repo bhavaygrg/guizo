@@ -1,3 +1,5 @@
+<!-- Modified by the Guizo project: what the library does on Windows. -->
+
 # Rattle on Windows
 
 This page says how to get the Rattle compiler onto a Windows machine today, how to build and run a first program with it, and what does not work yet. Every step comes from a script or test in this repository, and each one names it. Read [What is missing](#what-is-missing) before you start: **there is no download.**
@@ -129,7 +131,8 @@ Taken from the pages named in each row. The numbers are those of the day they we
 | A download | None. You build everything, and the Linux half takes hours |
 | Proofs | None for Windows. `--unproved` is required, and a step that makes or checks a proof refuses `--target x86_64-windows`, since nothing models Windows. A `rattle.exe` has no verdict. This is the roadmap's A2 level for a target: calls into the OS would be stated assumptions, and even that model is not written |
 | The compiler on Windows | A preview, built by cross-compiling. [A GitHub job](../../.github/workflows/windows-compiler.yml) builds it once a week and compares what it writes with what the Linux compiler writes. The checklist says `No` |
-| The standard library | Most system calls have no Windows body yet and answer `-38` (`ENOSYS`). Programs that reach one can fail to link and say which |
+| The standard library | Files, the console, time, threads, sockets, the environment and `std::process::Command` call Windows. The other system calls answer `-38` (`ENOSYS`) |
+| Any DLL, and windows | The crate [`windows`](../library/unproved/windows/src/lib.rt) loads a DLL, calls its functions with up to 16 arguments and reads the messages of a window. [Its tests](../tests/windows/library/run.py) pass under Wine 9.0. They were not run on Windows |
 | Programs | Of 441 test programs, 18 are not run on Windows (they say `#![targets("x86_64-linux")]`, or link C or Rust code, or need a signal). Of the 423 that run, 416 give the expected result and 7 are known to fail: raw socket options, `read_vectored` of a pipe, `dup2` onto descriptors 1 and 2, `TcpStream::try_clone`, `UnixStream::pair` and file attributes. Measured on `main` 54f640de4. [The list with each cause](../tests/windows/programs/README.md) |
 | Debugging | The code has no unwind data, so a Windows exception handler cannot walk its frames. A panic ends the process with `0xC000001D`, and a stack overflow or full heap with `0x80000003` |
 | Windows ARM64 | Not built. [#17](https://github.com/openrattleorg/rattle/issues/17) is folded into [#16](https://github.com/openrattleorg/rattle/issues/16) |

@@ -1,4 +1,4 @@
-<!-- Modified by the Guizo project: corrections own-nth and lossy-casts of guizo/registry/corrections.toml. -->
+<!-- Modified by the Guizo project: corrections own-nth and lossy-casts of guizo/registry/corrections.toml, and what runs on Windows. -->
 
 # Rattle reference
 
@@ -47,7 +47,7 @@ A build proves a crate afresh after any edit. While you work on a large one, `ba
 
 A crate's root may list the targets that it supports, as in `#![targets("x86_64-linux")]`, and each of its dependencies has to support those too. The names are `x86_64-linux` and `x86_64-windows`. Without the line a crate supports the targets that all its dependencies support, and one with no dependencies supports both. So a crate above one that lists only Linux supports only Linux, and no error says so.
 
-`std` lists nothing, so it counts as supporting Windows, but only partly. Built with `--target x86_64-windows`, most of its system calls have no Windows body yet and answer `-38` (`ENOSYS`). Linked with `link_windows` against `std` built for Linux, a program that reaches a system call that the Windows runtime doesn't serve fails to link and names it, as in ``error: `std::os::linux::sync` refers to Runtime(SystemCall(..)), which its object doesn't declare``.
+`std` lists nothing, so it counts as supporting Windows, but only partly. Built with `--target x86_64-windows`, its files, console, time, threads, sockets, environment and `std::process::Command` call Windows, and a system call that has no Windows body answers `-38` (`ENOSYS`): [`tests/windows/programs`](../tests/windows/programs/README.md) and [`tests/windows/library`](../tests/windows/library/build.sh) build programs that use them. The crate [`windows`](../library/unproved/windows/src/lib.rt) loads any other DLL, calls its functions and opens windows. It is not proved, as nothing for Windows is. Linked with `link_windows` against `std` built for Linux, a program that reaches a system call that the Windows runtime doesn't serve fails to link and names it, as in ``error: `std::os::linux::sync` refers to Runtime(SystemCall(..)), which its object doesn't declare``.
 
 Any `#![targets]` line makes every goal assume a 64-bit `usize`, and a crate with no line keeps goals that hold for a 32-bit one too. Both targets have 64 bits, so listing Windows changes no goal and no verdict, which is stated for Linux. A crate that lists only Windows doesn't build for Linux.
 
