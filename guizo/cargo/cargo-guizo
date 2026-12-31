@@ -9340,7 +9340,7 @@ def cmd_lint(args):
             out = job.made(crate.name + ".txt")
             out.parent.mkdir(parents=True, exist_ok=True)
             status, shown, err = job.run([str(job.compiler.exe), "lint", job.path(crate.root), "--crate-name", crate.name,
-                                          "--output", job.path(out)] + crate.options + _search_depth([crate.root]))
+                                          "--output", job.path(out)] + crate.options + _limits([crate.root]))
             if status and "usage: rattle STEP" in shown + err:
                 die("%s has no `lint`: the compiler of an archive packed after v0.1.0-alpha.7 has it"
                     % job.compiler.exe)
