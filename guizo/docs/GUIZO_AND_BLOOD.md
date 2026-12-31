@@ -52,21 +52,38 @@ Neither is ready for work that matters. Blood calls itself "[early pre-alpha](ht
 | **Fuzzing** | [By a flag of the test](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L39) | [`guizo fuzz`](../cargo/README.md), led by coverage |
 | **Coverage by lines** | We found none | [`guizo coverage`](../cargo/README.md) |
 | **A proof in the place of a test** | No | Yes |
+| **Every state of a design** | [Yes, with progress and linearizability](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L67) | [`model`](../stack/model/README.md): the same three, and the shortest way to a broken promise |
+| **Files and a clock in memory, with failures** | [Yes, and a network too](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/std/sim/net.blood#L6) | [`world`](../stack/world/README.md): files, clock, environment and output, and a loop that makes each call fail in its turn. No network |
+| **A limit on what is allocated** | [Yes](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/perf.md#L44) | [`allocations`](../stack/allocations/README.md) |
+| **A test for the test** | [Yes](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L74) | [`breaks`](../stack/breaks/README.md) names each fault that a check lets pass |
+| **Only what failed, the slowest, and nothing twice** | [Yes](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L44) | [`guizo test`](../cargo/README.md) has `--failed` and `--slowest`, and says how many tests it did not run again |
+
+## Measured side by side
+
+The same programs go to Guizo, Blood and Rust on one public machine: nine faults, eight programs to time, and how long a check and a build take. [The page of the comparison](../against-blood/README.md) has the tables, the sources, and the command to run it all yourself. It shows where Blood is faster too.
 
 ## Where Blood is ahead
 
-- **Machines.** Its compiler runs on [macOS, Linux on x86-64 and ARM64, and Windows as an experiment](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L54). Guizo's runs on Linux on x86-64 alone. From there it makes programs for Linux on ARM64, where [all 665 of a public run passed](../measurements/arm64-run-53001688287.json), and for Windows in part.
+- **Machines.** Its compiler runs on [macOS, Linux on x86-64 and ARM64, and Windows as an experiment](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L54). Guizo's runs on Linux on x86-64 alone. From there it makes programs for Linux on ARM64, where [all 665 of a public run passed](../measurements/arm64-run-53001688287.json), and for Windows, where [574 passed and 12 are known to differ](../measurements/windows-run-53010959776.json). Nothing about those programs is proved.
 - **Checks after a small change.** It reports [about 0.2 seconds in 3.6 million lines](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L25). We have no measurement at that size.
 - **Safe by default.** Its checks are always on. In Guizo the strong promise takes `guizo prove`: the language of Rattle, built without a proof, can corrupt memory.
-- **Packages that you download.** They [reach no file, no network and no native code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L29) unless you say so. Guizo has nothing like it.
+- **Packages that you download.** They [reach no file, no network and no native code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L29) unless you say so. Guizo stops only at `unsafe` code: a project can refuse a package that has any.
 - **Libraries.** Its repository has 94 packages, made to fit together. Ours has fewer, and most of them are tested and not proved.
 - **Native interfaces.** It draws windows on the GPU, and we do not.
 - **Encryption for real use.** It wraps [AWS-LC](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L229), a library that people audited. Guizo's own is an experiment.
-- **Tools.** A linter that corrects what it finds, a profiler, a command that shows a symbol and who calls it, a manual inside the program, and editor files for Zed, Neovim and Sublime Text. The formatter is the exception: Blood says that it "[is not implemented yet](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/compiler/drive/cli_parse.blood#L1546)", and Guizo has one in this repository, though not yet in the compiler that you download.
+- **Tools.** A linter that [corrects what it finds](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/upgrading.md#L81), a debugger that [stops at a line](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/editors/textmate/README.md#L46), [new code swapped into a running program](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/ffi.md#L49), a [trace of a test that failed](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L43), and [a command that rewrites your code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/upgrading.md#L39) for a new version. The formatter is the exception: Blood says that it "[is not implemented yet](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/compiler/drive/cli_parse.blood#L1546)", and Guizo has one.
 
 ## What we did about it
 
-We read Blood to learn from it, and this list is work and not a verdict. [Tests in every order that the tasks can take](../stack/runtime/README.md) came first, since Blood tries one order for each seed.
+We read Blood to learn from it, and this list is work and not a verdict. These came from that reading:
+
+- **[Tests in every order that the tasks can take](../stack/runtime/README.md)**, since Blood tries one order for each seed.
+- **[`model`](../stack/model/README.md), [`world`](../stack/world/README.md), [`allocations`](../stack/allocations/README.md) and [`breaks`](../stack/breaks/README.md)**, four libraries for tests. `world` makes each call to the system fail in its turn.
+- **[`number`](../stack/number/README.md), [`retry`](../stack/retry/README.md), [`zip`](../stack/zip/README.md), [`xml`](../stack/xml/README.md) and [`mcp`](../stack/mcp/README.md)**, with a limit on what a stranger sends.
+- **[In the command](../cargo/README.md)**: `lint`, `show`, `map`, `guide`, `profile`, `test --failed` and `--slowest`, `tree --unsafe` and `--why`, and `clean --keep`. A project can refuse a package with `unsafe` code that it did not allow.
+- **[Files for Neovim, Helix, Sublime Text and Zed](../stack/lsp/editor)**. We have not opened those four editors with them yet.
+
+The commands are in this repository, and in the download from v0.1.0-alpha.8 on.
 
 Blood is "[not taking outside pull requests](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L254)". Guizo [takes yours](https://github.com/guizo-project/guizo/contribute), and each correction carries the name of who wrote it.
 

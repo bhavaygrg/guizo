@@ -103,7 +103,7 @@ A row counts as working only when a test in this repository uses it and passed i
 
 ## Why not Blood?
 
-[Blood](https://github.com/anomalyco/blood) is another young language for fast native programs, and it has more tools and runs on more machines today. The difference is what stands behind the word "safe". Each line comes from [the full comparison](../guizo/docs/GUIZO_AND_BLOOD.md), read from the source of both on 31 December 2026, which also says where Blood is ahead.
+[Blood](https://github.com/anomalyco/blood) is another young language for fast native programs, and its compiler runs on more machines today. The difference is what stands behind the word "safe". Each line comes from [the full comparison](../guizo/docs/GUIZO_AND_BLOOD.md), read from the source of both on 31 December 2026, which also says where Blood is ahead.
 
 | | Blood | Guizo |
 |---|---|---|
@@ -112,6 +112,7 @@ A row counts as working only when a test in this repository uses it and passed i
 | **Tests of tasks** | One order for each seed | [Every order that the tasks can take](../guizo/stack/runtime/README.md) |
 | **What you know already** | A syntax and packages of its own | Rust's syntax, and [some crates of Cargo](../guizo/crates/README.md) |
 | **Your pull request** | "[We're not taking outside pull requests](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L254)" | [Welcome](#your-first-pull-request) |
+| **The same programs, timed and broken** | | [Side by side with Rust](../guizo/against-blood/README.md), on a public machine, with a command to run it yourself |
 
 ## Which fork is for you?
 
