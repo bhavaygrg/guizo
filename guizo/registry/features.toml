@@ -455,6 +455,15 @@ note = "One thread. It is tested, and only its queue of tasks is proved. A task 
 
 [[feature]]
 area = "async"
+name = "Tests in simulated time, and in every order that the tasks can take"
+state = "partly"
+origin = "runtime"
+file = "guizo/stack/runtime/src/simulate.rs"
+shows = "pub fn every_order"
+note = "`every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. Its tests pass on a machine of the project, and no public run has them yet. The orders are those of tasks on one thread."
+
+[[feature]]
+area = "async"
 name = "Unix sockets, and waiting on any descriptor"
 state = "works"
 origin = "runtime"

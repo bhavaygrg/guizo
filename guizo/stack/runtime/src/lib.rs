@@ -3,7 +3,7 @@
 //
 // From Open Rattle, https://github.com/openrattleorg/rattle,
 // stack/runtime/src/lib.rs, commit a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and it has the modules `branches`, `fd`, `process` and `ready`, and says that there are UDP and Unix sockets and what a panic does.
+// Modified by the Guizo project: this note was added, and it has the modules `branches`, `fd`, `process`, `ready` and `simulate`, and says that there are UDP and Unix sockets and what a panic does.
 
 //! `runtime`: an async runtime on one thread. See issue #240 (part of #69).
 //!
@@ -15,7 +15,8 @@
 //! listeners and streams, and UDP sockets, on Unix and Windows, and Unix
 //! sockets on Unix), `fd` (waiting on any other descriptor, on Unix),
 //! `process` (programs under a limit of time and of output, on Linux) and
-//! `branches` (the macro `select!`). Never absorbs: several worker threads
+//! `branches` (the macro `select!`) and `simulate` (tests in simulated time,
+//! with an order from a seed or in every order there is). Never absorbs: several worker threads
 //! stealing tasks, files, or protocols on top of the sockets; those belong
 //! to the crates that use it. No crates; `unsafe` only for the one
 //! `poll(2)` call (`WSAPoll` on Windows), in `reactor`, and in `process`
@@ -44,11 +45,12 @@ pub mod net;
 pub mod process;
 mod reactor;
 mod ready;
+pub mod simulate;
 pub mod time;
 
 pub use executor::{block_on, spawn, yield_now, JoinError, JoinHandle};
 pub use future::{join, join_all, select, select_all, Either};
-pub use time::{sleep, sleep_until, timeout, Elapsed};
+pub use time::{now, sleep, sleep_until, timeout, Elapsed};
 
 #[cfg(test)]
 mod tests;

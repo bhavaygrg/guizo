@@ -29,12 +29,47 @@ select! {
 - **`net/unix`**<br>**What it has:** `UnixListener` and `UnixStream`, with the functions of the TCP ones. Unix only<br>**Who wrote it:** This project, after `net`
 - **`fd`**<br>**What it has:** `AsyncFd`: `readable` and `writable` for any descriptor, such as the one of `Signals`. Unix only<br>**Who wrote it:** This project
 - **`process`**<br>**What it has:** `run`, a program under a limit of time and of output, and `Child`, whose streams and end a task can wait for. Linux only<br>**Who wrote it:** This project
+- **`simulate`**<br>**What it has:** `simulate`, `every_order` and `replay`: tests in simulated time, with an order from a seed or in every order there is<br>**Who wrote it:** This project
 - **`branches`**<br>**What it has:** `select!`, for any number of futures of different kinds<br>**Who wrote it:** This project
 - **`ready`**<br>**What it has:** The queue of the executor and the count of the tasks of each place, taken out of `executor`<br>**Who wrote it:** This project, after noler-projects
 
 The names are those of the commits of the origin. Each file that comes from there says so, and [changes.patch](changes.patch) has all that differs. [take.py](take.py) writes the files again from the origin and that patch.
 
 The library is in the Rust dialect, so rustc builds the same sources.
+
+## Tests in every order
+
+Two tasks that work on the same thing can be right in one order and wrong in another. A test that runs them once sees one order. `every_order` runs them once for each order there is, and tells you the one that breaks your promise:
+
+```rust
+use runtime::simulate::{every_order, replay, Orders};
+use runtime::{spawn, yield_now};
+
+async fn both_count() -> u32 {
+    let count = Rc::new(Cell::new(0));
+    let add = |count: Rc<Cell<u32>>| async move {
+        let read = count.get();
+        yield_now().await; // Another task may write here.
+        count.set(read + 1);
+    };
+    let (one, two) = (spawn(add(count.clone())), spawn(add(count.clone())));
+    let _ = (one.await, two.await);
+    count.get()
+}
+
+if let Orders::Broken(broken) = every_order(10_000, || async { both_count().await == 2 }) {
+    // The same order, as often as you like, until you see why.
+    assert_eq!(replay(&broken.order, both_count()), Ok(1));
+}
+```
+
+`Orders::Every(runs)` means that the promise held in every order. `Orders::Part(runs)` means that there are more orders than the limit let it try. The number of orders grows fast, so keep the tasks of such a test small. For larger ones `simulate(seed, future)` runs one order, and the same seed gives the same one again. Tasks that all wait for each other give `Stopped::Stuck`, and the test does not hang.
+
+The time is simulated too. When every task waits, the clock jumps to the next deadline, so a test with a `sleep` of a day ends at once. Ask for the time with `runtime::now`, not with `Instant::now`, which is that of the system.
+
+These are all the orders of tasks on one thread, which give way only where they wait. A simulated run has no sockets and no other threads. It is a test, and no proof: it speaks of the inputs that you gave it.
+
+The simulated clock is an idea that [Blood](https://github.com/anomalyco/blood) has in its tests, and going through every order is one of [loom](https://github.com/tokio-rs/loom). No code of either is here.
 
 ## Programs
 

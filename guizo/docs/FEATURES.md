@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 153 things that you may look for in a language. 126 work, 21 work in part, and 6 are not there yet.
+This page has 154 things that you may look for in a language. 126 work, 22 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -74,6 +74,7 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 - **A runtime with timers and sockets**: works<br>**Shown by:** [`reconnect`](../../guizo/stack/runtime/examples/reconnect/main.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>One thread. It is tested, and only its queue of tasks is proved. A task that panics ends the whole program.
 - **Unix sockets, and waiting on any descriptor**: works<br>**Shown by:** [`runtime::tests::unix::one_thread_serves_two_connections_and_a_clock_at_once`](../../guizo/stack/runtime/src/net/unix.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Tested, not proved.
 - **Running a program under a limit of time and of output**: works<br>**Shown by:** [`unproved`](../../guizo/stack/runtime/src/process.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Linux only, in a build with `--unproved`. The program that passes a limit is killed, and those that it started are not.
+- **Tests in simulated time, and in every order that the tasks can take**: partly<br>**Shown by:** [simulate.rs](../../guizo/stack/runtime/src/simulate.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. Its tests pass on a machine of the project, and no public run has them yet. The orders are those of tasks on one thread.
 - **`async` closures that lend what they hold**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 
 ## Collections, text and numbers

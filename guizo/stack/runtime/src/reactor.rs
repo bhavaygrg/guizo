@@ -3,7 +3,7 @@
 //
 // From Open Rattle, https://github.com/openrattleorg/rattle,
 // stack/runtime/src/reactor.rs, commit a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and it says whether a descriptor is ready now.
+// Modified by the Guizo project: this note was added, and it says whether a descriptor is ready now, and a simulated run waits on none.
 
 //! The reactor: one wait for the next timer, a ready socket or a wake from
 //! another thread.
@@ -268,12 +268,20 @@ pub(crate) struct Reactor {
     waiting: Vec<(u64, Raw, Interest, Waker)>,
     #[cfg(any(unix, windows))]
     next_key: u64,
+    /// Whether the run is simulated, so that nothing outside of it can wake a task.
+    refuses: bool,
 }
 
 impl Reactor {
+    /// Takes no descriptor from now on.
+    pub(crate) fn refuse(&mut self) {
+        self.refuses = true;
+    }
+
     /// Wakes `waker` once `fd` is ready for `interest`. The key forgets it.
     #[cfg(any(unix, windows))]
     pub(crate) fn register(&mut self, fd: Raw, interest: Interest, waker: Waker) -> u64 {
+        assert!(!self.refuses, "runtime: a simulated run has no sockets and waits on no descriptor");
         let key = self.next_key;
         self.next_key += 1;
         self.waiting.push((key, fd, interest, waker));
