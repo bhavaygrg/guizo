@@ -50,8 +50,8 @@ DIALECT = frozenset({"docs", "lsp"})
 DIALECT_LINE = b"#![dialect(Rust)]\n\n"
 # Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
 OWN = frozenset({
-    "allocations", "mcp", "mmap", "model", "normalization", "number", "regex-lite", "restart", "retry", "terminal",
-    "ui-window", "watch", "world", "xml", "zip",
+    "allocations", "breaks", "mcp", "mmap", "model", "normalization", "number", "regex-lite", "restart", "retry",
+    "terminal", "ui-window", "watch", "world", "xml", "zip",
 })
 # Before a test that needs a panic to be caught, or the words that the test program of `rustc` knows.
 ONLY_RUSTC = '#[cfg(panic = "unwind")]\n'

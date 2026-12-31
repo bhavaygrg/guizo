@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 163 things that you may look for in a language. 129 work, 28 work in part, and 6 are not there yet.
+This page has 164 things that you may look for in a language. 129 work, 29 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -189,6 +189,7 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Checking every state of a model**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/model/src/lib.rs)<br>**From:** Guizo<br>It gives the shortest way to a broken promise, and says `Part` when it met a limit. Its tests pass on a machine of the project, and no public run has them yet. It is tested, not proved.
 - **Tests with files, a clock and an environment in memory, and each call failing in its turn**: partly<br>**Shown by:** [failures.rs](../../guizo/stack/world/src/failures.rs)<br>**From:** Guizo<br>The program has to use the traits of `world` in place of `std::fs`. There are no links, no permissions and no sockets in memory. Its tests pass on a machine of the project, and no public run has them yet.
 - **Finding code that allocates more than agreed**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/allocations/src/lib.rs)<br>**From:** Guizo<br>The program names the allocator that counts, and only the thread that asks is counted. With Guizo a `#[test]` can't do that, since the program that runs the tests has the default allocator: a small program has to ask. Its tests pass on a machine of the project, and no public run has them yet.
+- **Checking that a test finds the faults that it is there for**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/breaks/src/lib.rs)<br>**From:** Guizo<br>You write the versions with a fault. Nothing makes them for you. Its tests pass on a machine of the project, and no public run has them yet.
 
 ## Libraries for programs
 
