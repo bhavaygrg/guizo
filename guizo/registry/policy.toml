@@ -954,7 +954,7 @@ reason = "Correction 1517 of guizo/registry/corrections.toml: its tests. A test 
 [[divergence]]
 path = "rattle/tests/programs/variants.sh"
 kind = "modified"
-reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test. By AlxcBTW, of the Rattle Foundation, commit b2fc7e37428ce442c095d3fc86fef283144237b9: the variant that sends a box of the arena to a thread finds its line again."
+reason = "Tests by Sergey Romanov, of six contracts that have to refuse a wrong body. They were taken from https://github.com/openrattleorg/rattle/commit/4ea3b88fb0eaaf242b4ab7e77ee4a11e989bef77. Correction untyped-theorems of guizo/registry/corrections.toml: tests that prove a library by hand give the new word. Correction cells-between-comments of guizo/registry/corrections.toml: its test. By AlxcBTW, of the Rattle Foundation, commit b2fc7e37428ce442c095d3fc86fef283144237b9: the variant that sends a box of the arena to a thread finds its line again. The search for a thread local in core leaves out `unwinding.unwind.rt`, which only a program whose panics unwind has."
 
 [[divergence]]
 path = "rattle/tests/library/iterators/BUILD.bazel"
@@ -1628,7 +1628,7 @@ paths = [
   "rattle/compiler/typeck/src/checker/sizes.rt",
 ]
 kind = "modified"
-reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on."
+reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to."
 
 [[divergence]]
 path = "rattle/compiler/resolve/src/resolver.rt"

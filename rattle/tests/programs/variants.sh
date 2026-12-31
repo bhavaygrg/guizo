@@ -717,8 +717,9 @@ source "$scripts/text_variants.sh"
 source "$scripts/thread_local_variants.sh"
 source "$scripts/triples/marks/variants.sh"
 
-# Every program links core, and a kernel's target has no thread locals.
-if grep -rn '#\[thread_local' "$here/core/src"; then
+# Every program links core, and a kernel's target has no thread locals. A file `NAME.unwind.rt` takes the place of
+# `NAME.rt` only where a panic unwinds, which is never in a kernel.
+if grep -rn --exclude='*.unwind.rt' '#\[thread_local' "$here/core/src"; then
     echo "core can't have a thread local"
     exit 1
 fi
