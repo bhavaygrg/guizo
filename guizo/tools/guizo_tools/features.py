@@ -41,9 +41,10 @@ RUNS = {
     "cargo": "The command of `guizo/cargo`",
     "windows": "Programs of this tree for Windows, built on Linux and run on Windows",
     "arm64": "Programs of this tree for Linux on ARM64, built on x86-64 and run on ARM64",
+    "crates": "The projects of `guizo/crates/tests`, built with Cargo and with Guizo",
 }
 # Those whose record has a plain list, `passed`, with the names of what passed. A row can name one once it has a record.
-LISTED = ("stack", "async", "cargo", "windows", "arm64")
+LISTED = ("stack", "async", "cargo", "crates", "windows", "arm64")
 ARM64_JOBS = (
     "build (linux)",
     "tests (linux, elaborator)",

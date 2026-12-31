@@ -21,13 +21,14 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds 31 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds 32 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
 - [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex`, `fastrand` and `shlex`, and two tests of its own
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
+- [**`handmade`**](tests/handmade/src/main.rs)<br>Two crates of macros that the project has of its own, with derives, attributes and macros called by name. One uses `syn` and `quote`, and one uses nothing
 - [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap`, `flate2` and `slab`
 - [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
 - [**`encodings`**](tests/encodings/src/main.rs)<br>`base64` in two versions, `itoa`, `ryu` and `serde_ignored`
@@ -110,7 +111,7 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 - The processor's vector instructions have no name here, so `memchr` and the crates above it run their plain code, which is slower.
 - `tar` does not take an `Archive<dyn Read>`. Its `xattr` was not tried.
 - `anyhow` keeps the memory of each error until the program ends.
-- A crate of macros that defines them through a `macro_rules!` of its own, as `zerocopy-derive` does, is not recognized. It also has to use `proc-macro2`, as nearly all do.
+- A crate of macros that defines them through a `macro_rules!` of its own, as `zerocopy-derive` does, is not recognized.
 - Only Linux on x86-64.
 
 ## Whose code this is

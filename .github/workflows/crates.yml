@@ -67,6 +67,12 @@ jobs:
           python3 -B -m unittest discover -s guizo/crates/tests
           python3 -B guizo/crates/tests/compare.py | tee compared.txt
           { echo '```'; cat compared.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # guizo/ci/crates-record.sh writes the record of the run from this.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates
+          path: compared.txt
+          retention-days: 90
       # There is no screen here: Xvfb is one that nobody sees, and Mesa paints on the processor.
       - name: A window, with winit and wgpu
         shell: bash

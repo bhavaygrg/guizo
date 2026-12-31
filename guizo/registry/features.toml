@@ -249,7 +249,7 @@ state = "partly"
 origin = "guizo"
 file = "guizo/crates/from-cargo"
 shows = "what a crate of macros writes, derives among it, is written out before the compiler sees the file"
-note = "The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`."
+note = "The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`. So do derives, attributes and macros called by name that a project has in a crate of its own."
 
 [[feature]]
 area = "language"
