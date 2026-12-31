@@ -1,6 +1,8 @@
 /* Copyright 2026 Qubitpage
  * SPDX-License-Identifier: Apache-2.0
  * From the fork lambda-world/rattle-zen at commit 7ba930c0d, which has it from qubitpage/rattle-windows.
+ * Modified by the Guizo project: `select` and the other calls of runtime/src/calls.rt that were missing, and the flags of
+ * `openat2` and `pipe2`.
  *
  * x86-64 Linux's system calls on ARM64 Linux, which has other numbers, has only the newer of two calls that do the same,
  * and lays out a few structures and flags otherwise. No relocations, no C library and no data of its own that changes. */
@@ -35,15 +37,21 @@ static const u16 SAME[][2] = {
     {0, 63}, {1, 64}, {3, 57}, {8, 62}, {9, 222}, {10, 226}, {11, 215}, {13, 134}, {14, 135}, {16, 29}, {17, 67}, {18, 68},
     {19, 65}, {20, 66}, {24, 124}, {25, 216}, {26, 227}, {27, 232}, {28, 233}, {32, 23}, {35, 101}, {39, 172}, {40, 71},
     {41, 198}, {42, 203}, {43, 202}, {44, 206}, {45, 207}, {46, 211}, {47, 212}, {48, 210}, {49, 200}, {50, 201}, {51, 204},
-    {52, 205}, {53, 199}, {54, 208}, {55, 209}, {59, 221}, {60, 93}, {61, 260}, {62, 129}, {63, 160}, {73, 32}, {74, 82},
-    {75, 83}, {76, 45}, {77, 46}, {79, 17}, {80, 49}, {81, 50}, {91, 52}, {93, 55}, {95, 166}, {96, 169}, {97, 163}, {98, 165},
-    {99, 179}, {102, 174}, {104, 176}, {107, 175}, {108, 177}, {109, 154}, {110, 173}, {112, 157}, {121, 155}, {124, 156},
-    {131, 132}, {140, 141}, {141, 140}, {149, 228}, {150, 229}, {157, 167}, {160, 164}, {162, 81}, {186, 178}, {200, 130},
-    {202, 98}, {203, 122}, {204, 123}, {217, 61}, {221, 223}, {228, 113}, {229, 114}, {230, 115}, {231, 94}, {234, 131},
-    {247, 95}, {258, 34}, {260, 54}, {263, 35}, {264, 38}, {265, 37}, {266, 36}, {267, 78}, {268, 53}, {269, 48}, {270, 72},
-    {271, 73}, {272, 97}, {275, 76}, {276, 77}, {277, 84}, {280, 88}, {283, 85}, {285, 47}, {286, 86}, {287, 87}, {288, 242},
-    {289, 74}, {290, 19}, {291, 20}, {292, 24}, {293, 59}, {294, 26}, {295, 69}, {296, 70}, {302, 261}, {306, 267}, {309, 168},
-    {316, 276}, {318, 278}, {319, 279}, {324, 283}, {325, 284}, {326, 285}, {332, 291},
+    {52, 205}, {53, 199}, {54, 208}, {55, 209}, {59, 221}, {60, 93}, {61, 260}, {62, 129}, {63, 160}, {65, 193}, {66, 191},
+    {68, 186}, {69, 189}, {70, 188}, {71, 187}, {73, 32}, {74, 82}, {75, 83}, {76, 45}, {77, 46}, {79, 17}, {80, 49},
+    {81, 50}, {91, 52}, {93, 55}, {95, 166}, {96, 169}, {97, 163}, {98, 165}, {99, 179}, {100, 153}, {102, 174}, {103, 116},
+    {104, 176}, {107, 175}, {108, 177}, {109, 154}, {110, 173}, {112, 157}, {115, 158}, {118, 148}, {120, 150}, {121, 155},
+    {124, 156}, {125, 90}, {126, 91}, {131, 132}, {137, 43}, {138, 44}, {140, 141}, {141, 140}, {143, 121}, {145, 120},
+    {146, 125}, {147, 126}, {148, 127}, {149, 228}, {150, 229}, {157, 167}, {159, 171}, {160, 164}, {161, 51}, {162, 81},
+    {164, 170}, {170, 161}, {171, 162}, {179, 60}, {186, 178}, {187, 213}, {188, 5}, {189, 6}, {190, 7}, {191, 8}, {192, 9},
+    {193, 10}, {194, 11}, {195, 12}, {196, 13}, {197, 14}, {198, 15}, {199, 16}, {200, 130}, {202, 98}, {203, 122},
+    {204, 123}, {217, 61}, {220, 192}, {221, 223}, {227, 112}, {228, 113}, {229, 114}, {230, 115}, {231, 94}, {234, 131},
+    {240, 180}, {241, 181}, {242, 182}, {243, 183}, {245, 185}, {247, 95}, {250, 219}, {252, 31}, {254, 27}, {255, 28},
+    {258, 34}, {259, 33}, {260, 54}, {263, 35}, {264, 38}, {265, 37}, {266, 36}, {267, 78}, {268, 53}, {269, 48}, {270, 72},
+    {271, 73}, {272, 97}, {275, 76}, {276, 77}, {277, 84}, {280, 88}, {283, 85}, {285, 47}, {286, 86}, {287, 87},
+    {288, 242}, {289, 74}, {290, 19}, {291, 20}, {292, 24}, {294, 26}, {295, 69}, {296, 70}, {302, 261}, {303, 264},
+    {305, 266}, {306, 267}, {309, 168}, {312, 272}, {315, 275}, {316, 276}, {318, 278}, {319, 279}, {324, 283}, {325, 284},
+    {326, 285}, {332, 291},
 };
 
 /* x86-64 has O_DIRECTORY 0x10000, O_NOFOLLOW 0x20000, O_DIRECT 0x4000 and O_LARGEFILE 0x8000; ARM64 swaps the pairs. */
@@ -112,6 +120,53 @@ static i64 old_statx(i64 folder, i64 path, i64 flags, u8 *out) {
     return 0;
 }
 
+/* select, by pselect6, whose timeout has nanoseconds. Linux writes the time that was left to either. */
+static i64 select(const i64 *a) {
+    i64 *given = (i64 *)a[4], time[2];
+    if (!given) return call6(72, a[0], a[1], a[2], a[3], 0, 0);
+    time[0] = given[0] + given[1] / 1000000;
+    time[1] = given[1] % 1000000 * 1000;
+    i64 r = call6(72, a[0], a[1], a[2], a[3], (i64)time, 0);
+    if (r != -EINVAL) {
+        given[0] = time[0];
+        given[1] = time[1] / 1000;
+    }
+    return r;
+}
+
+/* Sets a file's times from two that have microseconds, or from the clock. */
+static i64 set_times(i64 folder, i64 path, const i64 *given) {
+    i64 times[4];
+    if (!given) return C(88, folder, path, 0, 0);
+    for (u32 i = 0; i < 4; i += 2) {
+        if ((u64)given[i + 1] >= 1000000) return -EINVAL;
+        times[i] = given[i];
+        times[i + 1] = given[i + 1] * 1000;
+    }
+    return C(88, folder, path, times, 0);
+}
+
+/* getdents from getdents64. Each entry has the same size, but its type comes last and not before the name. */
+static i64 old_entries(i64 r, u8 *entries) {
+    for (i64 at = 0; at < r;) {
+        u8 *e = entries + at, type = e[18];
+        u32 size = *(u16 *)(e + 16);
+        for (u32 i = 18; i < size - 1; i++) e[i] = e[i + 1];
+        e[size - 1] = type;
+        at += size;
+    }
+    return r;
+}
+
+/* openat2 has its flags in a structure, which may be longer in a newer Linux. */
+static i64 open_how(const i64 *a) {
+    u64 how[8], words = (u64)a[3] / 8;
+    if (!a[2] || a[3] % 8 || words < 3 || words > 8) return C(437, a[0], a[1], a[2], a[3]);
+    for (u32 i = 0; i < words; i++) how[i] = ((const u64 *)a[2])[i];
+    how[0] = swap_flags(how[0]);
+    return C(437, a[0], a[1], how, a[3]);
+}
+
 /* epoll_event is 12 bytes on x86-64 and 16 on ARM64. */
 #define MOST_EVENTS 64
 static i64 epoll_wait(i64 fd, u8 *out, i64 most, i64 timeout, i64 mask, i64 size) {
@@ -160,6 +215,8 @@ __attribute__((used)) i64 emulate(i64 n, const i64 *a) {
     }
     case 21: return C(48, HERE, a[0], a[1], 0);                             /* access */
     case 22: return C(59, a[0], 0, 0, 0);                                   /* pipe */
+    case 293: return C(59, a[0], swap_flags((u64)a[1]), 0, 0);              /* pipe2 */
+    case 23: return select(a);
     case 33: {                                                              /* dup2 */
         if ((i32)a[0] != (i32)a[1]) return C(24, a[0], a[1], 0, 0);
         i64 r = C(25, a[0], 1, 0, 0);
@@ -171,6 +228,7 @@ __attribute__((used)) i64 emulate(i64 n, const i64 *a) {
         i64 r = C(25, a[0], a[1], a[2], 0);
         return (i32)a[1] == 3 && r >= 0 ? (i64)swap_flags((u64)r) : r;
     }
+    case 78: return old_entries(C(61, a[0], a[1], a[2], 0), (u8 *)a[1]);    /* getdents */
     case 82: return C(38, HERE, a[0], HERE, a[1]);                          /* rename */
     case 83: return C(34, HERE, a[0], a[1], 0);                             /* mkdir */
     case 84: return C(35, HERE, a[0], 0x200, 0);                            /* rmdir */
@@ -182,6 +240,21 @@ __attribute__((used)) i64 emulate(i64 n, const i64 *a) {
     case 92: return call6(54, HERE, a[0], a[1], a[2], 0, 0);                /* chown */
     case 94: return call6(54, HERE, a[0], a[1], a[2], 0x100, 0);            /* lchown */
     case 111: return C(155, 0, 0, 0, 0);                                    /* getpgrp */
+    case 132: {                                                             /* utime: whole seconds */
+        const i64 *given = (const i64 *)a[1];
+        i64 times[4] = {given ? given[0] : 0, 0, given ? given[1] : 0, 0};
+        return C(88, HERE, a[0], given ? (i64)times : 0, 0);
+    }
+    case 133: return C(33, HERE, a[0], a[1], a[2]);                         /* mknod */
+    case 201: {                                                             /* time */
+        i64 now[2];
+        C(113, 5, now, 0, 0);
+        if (a[0]) *(i64 *)a[0] = now[0];
+        return now[0];
+    }
+    case 235: return set_times(HERE, a[0], (const i64 *)a[1]);              /* utimes */
+    case 261: return set_times(a[0], a[1], (const i64 *)a[2]);              /* futimesat */
+    case 253: return C(26, 0, 0, 0, 0);                                     /* inotify_init */
     case 213: return C(20, 0, 0, 0, 0);                                     /* epoll_create */
     case 232: return epoll_wait(a[0], (u8 *)a[1], a[2], a[3], 0, 8);
     case 281: return epoll_wait(a[0], (u8 *)a[1], a[2], a[3], a[4], a[5]);
@@ -201,6 +274,7 @@ __attribute__((used)) i64 emulate(i64 n, const i64 *a) {
     }
     if (n == 332 && is_old()) return old_statx(a[0], a[1], a[2], (u8 *)a[4]);
     if (n >= 424 && is_old()) return -ENOSYS;
+    if (n == 437) return open_how(a);
     if (n >= 424) return call6(n, a[0], a[1], a[2], a[3], a[4], a[5]);      /* one number everywhere */
     for (u32 i = 0; i < sizeof SAME / sizeof SAME[0]; i++)
         if (SAME[i][0] == n) return call6(SAME[i][1], a[0], a[1], a[2], a[3], a[4], a[5]);

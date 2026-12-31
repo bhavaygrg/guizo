@@ -1,7 +1,7 @@
 // Copyright 2026 Qubitpage
 // SPDX-License-Identifier: Apache-2.0
 // From the fork lambda-world/rattle-zen at commit 7ba930c0d, which has it from qubitpage/rattle-windows.
-// Modified by the Guizo project: the two ways to make a system call.
+// Modified by the Guizo project: the two ways to make a system call, and no barriers at the frame of the baseline generator.
 
 //! Writes ARM64 instructions that do what one of x86's does.
 
@@ -44,7 +44,7 @@ const SP: u32 = 28;
 const ZERO: u32 = 31;
 
 /// `dmb ishld`: every load before it comes before every load and store after it.
-const LOADS_FIRST: u32 = 0xd503_39bf;
+pub(crate) const LOADS_FIRST: u32 = 0xd503_39bf;
 
 // Conditions of ARM64.
 const EQ: u32 = 0;
@@ -95,6 +95,8 @@ pub struct Emitter {
     is_shared: bool,
     /// Whether the function takes an address in its frame, so that what is there may be another thread's too.
     pub is_lent: bool,
+    /// Whether the baseline generator wrote the function, so that only what is at `rdi` itself may be atomic.
+    pub is_baseline: bool,
     /// Whether a branch with a condition reaches all of the code.
     is_short: bool,
     /// Whether an operation on a single leaves the rest of its first operand in the result, as the optimizing generator counts on.
@@ -125,7 +127,7 @@ fn size_code(width: u8) -> u32 {
 
 impl Emitter {
     pub fn new(references: usize, is_shared: bool, is_exact: bool, is_short: bool) -> Emitter {
-        Emitter { out: Vec::new(), flags: Flags::Unknown, fixes: Vec::new(), words: vec![0; references], is_shared, is_lent: false, is_short, is_exact, is_joined: false, pool: 0 }
+        Emitter { out: Vec::new(), flags: Flags::Unknown, fixes: Vec::new(), words: vec![0; references], is_shared, is_lent: false, is_baseline: false, is_short, is_exact, is_joined: false, pool: 0 }
     }
 
     pub fn here(&self) -> u32 {
@@ -372,14 +374,18 @@ impl Emitter {
         self.memory(0, true, width, a, t);
     }
 
-    /// Whether it is in the frame, and no other thread has its address.
+    /// Whether no atomic operation is there: it is in the frame, and no other thread has its address, or the baseline
+    /// generator, which takes every such address to `rdi` first, has it elsewhere.
     fn is_kept(&self, a: Address) -> bool {
+        if self.is_baseline {
+            return a.base != RDI || a.index != NONE || a.offset != 0;
+        }
         a.base == RSP && !self.is_lent
     }
 
     fn after_load(&mut self, a: Address, may_be_atomic: bool) {
         if if self.is_shared { !is_own(a) } else { may_be_atomic && !self.is_kept(a) } {
-            self.put(0xd503_39bf); // dmb ishld: before every later load and store
+            self.put(LOADS_FIRST);
         }
     }
 

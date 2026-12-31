@@ -1,7 +1,8 @@
 // Copyright 2026 Qubitpage
 // SPDX-License-Identifier: Apache-2.0
 // From the fork lambda-world/rattle-zen at commit 7ba930c0d, which has it from qubitpage/rattle-windows.
-// Modified by the Guizo project: a system call of x86-64 code is translated too, so that the runtime of x86-64 Linux needs no change.
+// Modified by the Guizo project: a system call of x86-64 code is translated too, so that the runtime of x86-64 Linux needs no change,
+// and the code of the baseline generator has barriers only where it needs them.
 
 //! Turns the x86-64 code of the compiler's generators and of the runtime into ARM64 code, a function at a time,
 //! before linking. Those write only some forms of instruction, and `decode` knows exactly these: anything else is an error
@@ -16,6 +17,8 @@
 //!   `rbp`, which are the thread's own. In a program's code only atomic operations may race. All generators load an atomic
 //!   into `rax`; the quick one stores it from `rax`, and the others by `mov [rdi], rsi`. So the barriers are there. The quick one
 //!   reaches an atomic in the function's own frame by `rsp`, which needs them too if the function gives such an address away.
+//!   The baseline one moves nearly every value through `rax`, but an atomic only at `[rdi]`, so its functions, which
+//!   `is_baseline` knows by how they start, have barriers only there and after they read whether their table is ready.
 //! - A reference to another item is a word in the code with the distance, which the linker fills in.
 //!
 //! No theorem covers this.
@@ -28,8 +31,8 @@ mod decode;
 mod emit;
 mod vectors;
 
-use decode::{Inst, Operand, decode};
-use emit::{Emitter, Flags};
+use decode::{Address, Inst, Operand, decode};
+use emit::{Emitter, Flags, LOADS_FIRST};
 
 /// `mov x28, sp`: what a program does before its translated start.
 pub const FIRST_INSTRUCTION: u32 = 0x9100_03fc;
@@ -263,6 +266,7 @@ pub fn translate_with_places(
     // Hardly any instruction becomes more than 16 times as long.
     let mut out = Emitter::new(references.len() + system_calls, is_shared, is_optimized, end < 1 << 15);
     out.is_lent = insts.iter().any(|(_, inst)| lends(inst));
+    out.is_baseline = !is_shared && is_baseline(&insts);
     let mut places = vec![u32::MAX; bytes.len() + 1];
     for k in 0..insts.len() {
         let (at, inst) = insts[k];
@@ -280,6 +284,9 @@ pub fn translate_with_places(
         }
         if let Err(why) = out.inst(&inst, after(&insts, k), needed[k + 1] && !kept[k]) {
             return Err(format!("{} {}", why, describe(bytes, at)));
+        }
+        if out.is_baseline && k + 1 < insts.len() && reads_ready(&inst, &insts[k + 1].1) {
+            out.put(LOADS_FIRST);
         }
     }
     places[end] = out.here();
@@ -431,8 +438,33 @@ fn lends(inst: &Inst) -> bool {
     }
 }
 
+/// Whether a function starts as the baseline generator's do, by `lea rsp, [rsp - 8]`, `mov [rsp], rbp` and `lea rbp, [rsp]`
+/// (`open_frame` in its `prologue.rt` and `thunks.rt`). The others push what they save.
+fn is_baseline(insts: &[(usize, Inst)]) -> bool {
+    let is_top = |a: Address, offset: i32| a.base == RSP && a.index == decode::NONE && a.offset == offset;
+    if insts.len() < 3 {
+        return false;
+    }
+    match (insts[0].1, insts[1].1, insts[2].1) {
+        (Inst::Lea(8, RSP, down), Inst::Store(8, saved, RBP), Inst::Lea(8, RBP, frame)) => {
+            is_top(down, -8) && is_top(saved, 0) && is_top(frame, 0)
+        }
+        _ => false,
+    }
+}
+
+/// Whether these two are `mov rsi, [rax + ...]` and `cmp rsi, 0`, by which the baseline generator's code asks whether another
+/// thread has filled the function's table (`start_unless_ready` in its `generic.rt`). It reads the table next.
+fn reads_ready(load: &Inst, test: &Inst) -> bool {
+    matches!(load, Inst::Load(8, RSI, a) if a.base == RAX)
+        && matches!(test, Inst::Alu(7, 8, RSI, Operand::Imm(0)))
+}
+
+const RAX: decode::Reg = 0;
 /// `rsp`.
 const RSP: decode::Reg = 4;
+const RBP: decode::Reg = 5;
+const RSI: decode::Reg = 6;
 
 /// What two ways to set the flags have in common, where the program may come either way.
 fn common(a: Flags, b: Flags) -> Flags {

@@ -27,3 +27,10 @@ files = [
   "rattle/tests/arm64/run.py",
   "rattle/tests/windows/programs/build.py",
 ]
+
+[[tests]]
+text = "The test `other_layouts` makes the system calls of Linux that ARM64 lacks or lays out otherwise: `select`, `getdents`, `utimes`, `utime`, `futimesat`, `mknod`, and `pipe2` and `openat2` with their flags."
+files = [
+  "rattle/tests/programs/linux/other_layouts/BUILD.bazel",
+  "rattle/tests/programs/linux/other_layouts/src/main.rt",
+]

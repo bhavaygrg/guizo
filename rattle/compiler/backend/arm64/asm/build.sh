@@ -2,6 +2,7 @@
 # Copyright 2026 Qubitpage
 # SPDX-License-Identifier: Apache-2.0
 # From the fork lambda-world/rattle-zen at commit 7ba930c0d, which has it from qubitpage/rattle-windows.
+# Modified by the Guizo project: src/blob.rt says where it comes from.
 # Makes src/blob.rt from entry.S and emu.c. Needs aarch64-linux-gnu-gcc and its binutils.
 set -e
 cd "$(dirname "$0")"
@@ -17,7 +18,7 @@ python3 - $W/all.bin <<'PY'
 import sys
 b=open(sys.argv[1],"rb").read(); b+=bytes(-len(b)%4)
 lines=[", ".join(f"0x{x:02x}" for x in b[i:i+16]) for i in range(0,len(b),16)]
-open("../src/blob.rt","w").write("// Copyright 2026 Qubitpage\n// SPDX-License-Identifier: Apache-2.0\n\n//! The machine code of `asm/entry.S` and `asm/emu.c`, by `asm/build.sh`.\n\npub fn system_call() -> Vec<u8> {\n    vec![\n        "+",\n        ".join(lines)+",\n    ]\n}\n")
+open("../src/blob.rt","w").write("// Copyright 2026 Qubitpage\n// SPDX-License-Identifier: Apache-2.0\n// From the fork lambda-world/rattle-zen at commit 7ba930c0d, which has it from qubitpage/rattle-windows.\n// Modified by the Guizo project: made again from `asm/emu.c`, which has more system calls.\n\n//! The machine code of `asm/entry.S` and `asm/emu.c`, by `asm/build.sh`.\n\npub fn system_call() -> Vec<u8> {\n    vec![\n        "+",\n        ".join(lines)+",\n    ]\n}\n")
 print(len(b),"bytes")
 PY
 rm -rf $W
