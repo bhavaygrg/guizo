@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds 37 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds 38 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -61,6 +61,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`scratch`**](tests/scratch/src/main.rs)<br>`tempfile`, through a stand-in
 - [**`signals`**](tests/signals/src/main.rs)<br>`ctrlc`, through a stand-in, and `wait-timeout`
 - [**`shapes`**](tests/shapes/src/main.rs)<br>No crate: functions and types of the project that take a `dyn` through a `?Sized` parameter
+- [**`failures`**](tests/failures/src/main.rs)<br>No crate: the error inside an `io::Error`, `CommandExt`, `type_name` of a type parameter, and `env::set_var` in the edition of 2021
 
 ## A crate that stays in Rust
 
@@ -119,6 +120,8 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 - `tar` does not take an `Archive<dyn Read>`. Its `xattr` was not tried.
 - `regex` keeps the text of each group that a program reads with `[]` until the `Captures` ends.
 - `anyhow` keeps the memory of each error until the program ends.
+- `type_name::<T>()` of a function's own `T` needs `T: Any`. In the crates of your project `from-cargo` adds that bound, and nothing adds it to a generic function that calls the first one. The text can differ from Rust's, as it can between two versions of Rust.
+- A closure's parameter `Box<dyn Trait>` can't borrow. In the crates of your project `from-cargo` writes `Box<dyn Trait + 'static>` for it, since the compiler would refuse to give the box to a thread.
 - A crate of macros that defines them through a `macro_rules!` of its own, as `zerocopy-derive` does, is not recognized.
 - Only Linux on x86-64.
 

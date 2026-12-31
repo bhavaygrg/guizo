@@ -80,6 +80,16 @@ pub(crate) struct Change {
     pub(crate) value: Option<Vec<u8>>,
 }
 
+/// What only Unix has of a `Command`. Another system leaves it as it is made.
+#[derive(Drop)]
+pub(crate) struct UnixPart {
+    /// The first argument, if it is not the program's name.
+    pub(crate) name: Option<Vec<u8>>,
+    pub(crate) process_group: Option<i32>,
+    pub(crate) user: Option<u32>,
+    pub(crate) group: Option<u32>,
+}
+
 #[derive(Drop)]
 #[partial]
 #[never_panics]
@@ -93,6 +103,7 @@ pub struct Command {
     pub(crate) input: Option<Joined>,
     pub(crate) output: Option<Joined>,
     pub(crate) errors: Option<Joined>,
+    pub(crate) unix: UnixPart,
 }
 
 /// Whether `a` comes before `b`, as bytes do in a dictionary.
@@ -132,6 +143,7 @@ impl Command {
             input: None,
             output: None,
             errors: None,
+            unix: UnixPart { name: None, process_group: None, user: None, group: None },
         }
     }
 
@@ -265,6 +277,9 @@ impl Command {
     #[partial]
     pub(crate) fn check(&self) -> io::Result<()> {
         let mut bad = has_nul(self.program.as_slice());
+        if let Some(name) = &self.unix.name {
+            bad = bad || has_nul(name.as_slice());
+        }
         let mut at = 0;
         while at < self.arguments.len() {
             bad = bad || has_nul(self.arguments[at].as_slice());
