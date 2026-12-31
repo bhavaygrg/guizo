@@ -1,6 +1,7 @@
 ### Added
 
 - `from-cargo` takes calls of `open`, `fcntl`, `ioctl`, `syscall` and the other functions of `libc` that make a system call and have a variable number of arguments. It writes the words that a call leaves out.
+- `caps[1]` and `caps["name"]` work for the `Captures` of `regex`.
 
 ### Fixed
 

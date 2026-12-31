@@ -115,41 +115,85 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      #[inline]
 --- a/src/regex/string.rs
 +++ b/src/regex/string.rs
-@@ -2062,17 +2062,7 @@
+@@ -1200,7 +1200,7 @@
+         self.meta.search_captures(&input, &mut caps);
+         if caps.is_match() {
+             let static_captures_len = self.static_captures_len();
+-            Some(Captures { haystack, caps, static_captures_len })
++            Some(Captures { haystack, caps, static_captures_len, texts: Texts::new() })
+         } else {
+             None
+         }
+@@ -1692,6 +1692,7 @@
+     haystack: &'h str,
+     caps: captures::Captures,
+     static_captures_len: Option<usize>,
++    texts: Texts,
+ }
+ 
+ impl<'h> Captures<'h> {
+@@ -2062,18 +2063,24 @@
  /// # Panics
  ///
  /// If there is no matching group at the given index.
--impl<'h> core::ops::Index<usize> for Captures<'h> {
++///
++/// Here it gives a `String`, which the `Captures` keep, because the compiler takes no `Output` without a size.
+ impl<'h> core::ops::Index<usize> for Captures<'h> {
 -    type Output = str;
++    type Output = String;
  
 -    // The lifetime is written out to make it clear that the &str returned
 -    // does NOT have a lifetime equivalent to 'h.
 -    fn index<'a>(&'a self, i: usize) -> &'a str {
 -        self.get(i)
--            .map(|m| m.as_str())
++    fn index<'a>(&'a self, i: usize) -> &'a String {
++        let text = self
++            .get(i)
+             .map(|m| m.as_str())
 -            .unwrap_or_else(|| panic!("no group at index '{i}'"))
--    }
--}
++            .unwrap_or_else(|| panic!("no group at index '{i}'"));
++        let texts = self.texts.get_or_init(|| (0..self.len()).map(|_| std::sync::OnceLock::new()).collect());
++        texts[i].get_or_init(|| String::from(text))
+     }
+ }
  
++/// The text of each group that was asked for with `[]`.
++type Texts = std::sync::OnceLock<Vec<std::sync::OnceLock<String>>>;
++
  /// Get a matching capture group's haystack substring by name.
  ///
-@@ -2090,15 +2080,7 @@
- /// # Panics
+ /// The haystack substring returned can't outlive the `Captures` object if this
+@@ -2091,15 +2098,16 @@
  ///
  /// If there is no matching group at the given name.
--impl<'h, 'n> core::ops::Index<&'n str> for Captures<'h> {
+ impl<'h, 'n> core::ops::Index<&'n str> for Captures<'h> {
 -    type Output = str;
++    type Output = String;
  
 -    fn index<'a>(&'a self, name: &'n str) -> &'a str {
 -        self.name(name)
 -            .map(|m| m.as_str())
 -            .unwrap_or_else(|| panic!("no group named '{name}'"))
--    }
--}
++    fn index<'a>(&'a self, name: &'n str) -> &'a String {
++        let found = self.caps.pattern().and_then(|pid| self.caps.group_info().to_index(pid, name));
++        let i = found.filter(|&i| self.get(i).is_some()).unwrap_or_else(|| panic!("no group named '{name}'"));
++        &self[i]
+     }
+ }
  
++
  /// A low level representation of the byte offsets of each capture group.
  ///
-@@ -2337,7 +2319,7 @@
+ /// You can think of this as a lower level [`Captures`], where this type does
+@@ -2295,6 +2303,7 @@
+     fn next(&mut self) -> Option<Captures<'h>> {
+         let static_captures_len = self.it.regex().static_captures_len();
+         self.it.next().map(|caps| Captures {
++            texts: Texts::new(),
+             haystack: self.haystack,
+             caps,
+             static_captures_len,
+@@ -2337,7 +2346,7 @@
  
      #[inline]
      fn next(&mut self) -> Option<&'h str> {
@@ -158,7 +202,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      }
  }
  
-@@ -2372,7 +2354,7 @@
+@@ -2372,7 +2381,7 @@
  
      #[inline]
      fn next(&mut self) -> Option<&'h str> {
