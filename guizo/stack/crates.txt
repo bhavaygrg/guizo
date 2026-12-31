@@ -9,6 +9,7 @@ no-panic:no_panic:
 foreign:foreign:
 ui:ui:
 ui-state:ui_state:ui
+ui-window:ui_window:ui,ui_state
 datetime:datetime:
 ui-primitives:ui_primitives:ui,datetime
 ui-charts:ui_charts:ui
