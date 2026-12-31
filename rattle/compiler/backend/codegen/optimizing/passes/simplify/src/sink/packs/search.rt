@@ -53,8 +53,8 @@ const LINES_BESIDE: usize = 24;
 const CARRIED: u8 = 0x80;
 
 /// How many slow lines have to be alike and apart to be packed when they wait for the turn before.
-/// Three can start one after the other while the first runs, so the time of fewer goes in waiting,
-/// packed or not.
+/// The time of fewer goes mostly in waiting, packed or not. Of three, one stays alone, and what the
+/// pair saves can cost as much to bring together.
 const LEAST_BESIDE: u32 = 4;
 
 pub fn is_slow(inst: Inst) -> bool {
