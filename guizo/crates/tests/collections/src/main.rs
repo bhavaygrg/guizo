@@ -1,5 +1,6 @@
 // Copyright 2026 Caio Figueirôa
 // SPDX-License-Identifier: Apache-2.0
+use fixedbitset::FixedBitSet;
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
 use indexmap::IndexMap;
 use smallvec::{smallvec, SmallVec};
@@ -32,4 +33,11 @@ fn main() {
     let mut copy = slab::Slab::new();
     copy.clone_from(&slots);
     println!("{second} {} {:?}", copy.len(), copy.get(second));
+
+    let mut bits = FixedBitSet::with_capacity(8);
+    bits.insert(3);
+    let mut bit_copy = FixedBitSet::with_capacity(130);
+    bit_copy.insert(129);
+    bit_copy.clone_from(&bits);
+    println!("{} {:?}", bit_copy.len(), bit_copy.ones().collect::<Vec<_>>());
 }
