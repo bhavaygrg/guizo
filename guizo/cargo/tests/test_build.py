@@ -3,7 +3,7 @@
 # at commit a0582d826dd6f805ca2345c12ac156852eceab3c, under Apache-2.0.
 # Modified by the Guizo project: `cargo rattle` is `cargo guizo` here; a compiler is looked for in
 # ~/.guizo and not in ~/Downloads; the stand-in for the compiler answers `test-list`, which `test`
-# asks for now.
+# asks for now, and a call without a step.
 #
 # Copyright 2026 Open Rattle contributors
 # SPDX-License-Identifier: Apache-2.0
@@ -64,7 +64,7 @@ class Fake:
 
     def __call__(self, command, cwd):
         self.calls.append((list(command), Path(cwd)))
-        step = command[1]
+        step = "".join(command[1:2])  # `doctor` names none
         if step == self.fail_on:
             return 1, "", "error: expected `u8`, found `&str`\n\nfound 1 error\n"
         if step == "test-list" and not self.lists_tests:

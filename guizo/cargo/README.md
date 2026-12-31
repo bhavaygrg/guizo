@@ -277,8 +277,9 @@ A library in C needs no crate in Rust between. Put its name on the block that de
 | `bench` | Same | `bench`, `bench-again` |
 | `fuzz` | Same | `fuzz`, `fuzz-list` |
 | `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
-| `new`, `init`, `clean`, `pack` | Same | `package-new`, `pack`. The other two only in the tests |
-| `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `remove`. Git only in the tests |
+| `new`, `init`, `clean`, `pack` | Same | `package-new`, `init`, `clean`, `pack` |
+| `doctor`, `watch` | Same, and they take a folder without a manifest | `doctor`, `watch` |
+| `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
 | `lock`, `vendor`, `tree`, `metadata` | Same | The cases with their names |
 | `update`, `search`, `publish`, `yank` | They need an index that you name | `no-index`, and the tests |
 | `toolchain` | Changed. It can link another installation of Guizo | `toolchain-link`, `toolchain-which`, `run-with-toolchain` |

@@ -1247,7 +1247,7 @@ run = "cargo"
 test = "run-with-package"
 file = "guizo/cargo/cargo-guizo"
 shows = "def cmd_add("
-note = "Packages come from a folder, an archive or a git repository, and there is a lock file. The command is `cargo-guizo`."
+note = "Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. There is no `doc` and no `fmt`. The command is `cargo-guizo`."
 
 [[feature]]
 area = "command"

@@ -248,6 +248,14 @@ cd "$work"
 sha=$(sha256sum fare/fare-0.1.0.zip | cut -d ' ' -f 1)
 try package-new 0 cargo-guizo new ride == 'Created'
 cd ride
+try doctor 0 cargo-guizo doctor == 'ready to build'
+# It looks at the files until Ctrl+C, which `timeout` sends here.
+try watch 124 timeout --signal INT 20 cargo-guizo watch --exec build == 'for changes'
+try clean 0 cargo-guizo clean
+mkdir "$work/begun" && cd "$work/begun"
+try init 0 cargo-guizo init == 'Created'
+try run-begun 0 cargo-guizo run
+cd "$work/ride"
 try add-path 0 cargo-guizo add --path ../fare == 'added fare 0.1.0'
 try tree 0 cargo-guizo tree == 'fare v0.1.0'
 try metadata 0 cargo-guizo metadata --pretty == '"format_version": 1'
@@ -259,6 +267,13 @@ jq '.crates.ride.deps = ["std", "fare"]' Rattle.json > "$work/manifest" && cp "$
 sed -i 's/double(21)/fare::price(5)/; s/Twice 21 is/Five stops cost/' src/main.rt
 try run-with-package 0 cargo-guizo run --offline == 'Five stops cost 600'
 try remove 0 cargo-guizo remove fare == 'removing fare'
+# A package is published by a push: whoever adds the repository gets the commit and its digest into the manifest.
+git init -q "$work/repository"
+python3 -m zipfile -e "$work/fare/fare-0.1.0.zip" "$work/repository"
+git -C "$work/repository" add --all
+git -C "$work/repository" -c user.name=fare -c user.email=fare@example.org commit -q -m fare
+try add-git 0 cargo-guizo add --git "file://$work/repository" == 'added fare 0.1.0'
+try run-with-git 0 cargo-guizo run == 'Five stops cost 600'
 jq '.crates.ride.deps = ["std"]' Rattle.json > "$work/manifest" && cp "$work/manifest" Rattle.json
 sed -i 's/fare::price(5)/double(21)/; s/Five stops cost/Twice 21 is/' src/main.rt
 try toolchain-link 0 cargo-guizo toolchain link other "$home" == 'linked the toolchain other'

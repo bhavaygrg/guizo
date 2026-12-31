@@ -6,7 +6,8 @@
 # installation of Guizo, and none of another project by itself; no package index is asked, and nothing
 # is sent, unless the user names an index; `test` runs the #[test] functions without Bazel; a folder
 # with src/main.rt or src/lib.rt needs no Rattle.json; each command says that it proved nothing; its
-# own files are in ~/.cargo-guizo; a crate can name a library of Cargo in `rust`.
+# own files are in ~/.cargo-guizo; a crate can name a library of Cargo in `rust`; `doctor` and `watch`
+# are from commit 4f36dbef49b2921158e45ac58736b33c6f5cbd3e.
 #
 # Copyright 2026 Zdgsd
 # SPDX-License-Identifier: Apache-2.0
@@ -28,6 +29,8 @@ the index, by name (`cargo guizo add http`, rfcs/0157-packages.md, step 5).
   cargo guizo run [-- ARGS]    build the program and run it
   cargo guizo check            check the package and make no program
   cargo guizo clean            remove target/
+  cargo guizo doctor           say whether a build can start here, and what is missing
+  cargo guizo watch            check again after each change (-x "test": another command)
   cargo guizo pack [FOLDER]    make NAME-VERSION.zip from a folder; print its sha256
   cargo guizo add URL          download an archive, check its sha256, read the
                                 manifest inside, and write the dependency entry
@@ -90,6 +93,7 @@ import os
 import posixpath
 import random
 import re
+import shlex
 import shutil
 import stat
 import struct
@@ -8632,6 +8636,167 @@ def _bytes(count):
         count /= 1024.0
 
 
+# --- doctor and watch --------------------------------------------------------
+
+def _asked(question, *args):
+    """(answer, None), or (None, why) when the question ends in a refusal: `doctor` reports what
+    would stop another command, and goes on."""
+    try:
+        return question(*args), None
+    except SystemExit as e:
+        return None, re.sub(r"\Acargo guizo: ", "", str(e.code))
+    except OSError as e:
+        return None, str(e)
+
+
+def _doctor_compiler(option):
+    """(ok, text) about the compiler: which one a build takes, and whether it starts."""
+    compiler, why = _asked(compiler_or_die, option)
+    if compiler is None:
+        return False, why
+    # Asked for nothing, it says how it is used, and ends with 1. No option only says that it is there.
+    answer, why = _asked(run_compiler, [str(compiler.exe)], Path.cwd())
+    if answer is None:
+        return False, why
+    status, out, err = answer
+    if status != 0 and not (status == 1 and (err or out).startswith("usage: rattle ")):
+        lines = (err or out).strip().splitlines()
+        return False, "%s does not run here (%s)%s" % (
+            compiler.exe, exit_text(status), ": " + lines[-1] if lines else "")
+    return True, "%s, for %s" % (compiler.exe, compiler.target)
+
+
+def _doctor_project(manifest_path):
+    """(ok, text) about the project here. Reads its manifests, and downloads nothing."""
+    if not manifest_path and package_root(Path.cwd().resolve()) is None:
+        return None, "none here: `cargo guizo new NAME` starts one"
+    file, why = _asked(find_manifest, manifest_path)
+    if file is None:
+        return False, why
+    if not file.is_file():
+        return True, "%s, with no %s" % (file.parent, MANIFEST)
+    manifest, why = _asked(_json_object, file)
+    if manifest is None:
+        return False, why
+    found, why = _asked(locate, file.parent)
+    if why is not None:
+        return False, why
+    if found is not None and found[1] is None:
+        return True, "the workspace %s, with %d members" % (file, len(found[0].members))
+    if "crates" in manifest:
+        if type(manifest["crates"]) is not dict or not manifest["crates"]:
+            return False, "`crates` of %s has to be an object with at least one crate" % file
+    return True, str(file)
+
+
+def cmd_doctor(args):
+    """Say what a build needs and what is there. The status is 1 when a build could not start."""
+    _safe_streams()
+    checks = [("compiler",) + _doctor_compiler(args.compiler),
+              ("project",) + _doctor_project(args.manifest_path)]
+    linker = find_c_compiler()
+    checks.append(("C compiler", True, str(linker)) if linker else
+                  ("C compiler", None, "none on PATH: only a program that links C code needs one"))
+    for name, use in (("bazel", "the `rattle_test` targets of a Bazel module need it"),
+                      ("cargo", "a crate that names a library of Cargo in `rust` needs it"),
+                      ("git", "`add --git` needs it"),
+                      ("gh", "`publish --submit` and `yank --submit` need it")):
+        found = program_on_path(name)
+        checks.append((name, True, found) if found else (name, None, "not on PATH: " + use))
+    for name, ok, text in checks:
+        print("%-7s %-10s  %s" % ("ok" if ok else "note" if ok is None else "problem", name, text))
+    problems = sum(ok is False for _, ok, _ in checks)
+    if problems:
+        print("\n%d problem%s" % (problems, "" if problems == 1 else "s"))
+        sys.exit(1)
+    print("\nready to build")
+
+
+_WATCH_SECONDS = 0.5  # between two looks at the files
+
+
+def watched_files(root):
+    """{path: (size, time of the last write)} of the files below `root` that a build can read. The output
+    folder, hidden folders and links are passed over."""
+    found = {}
+    for folder, folders, files in os.walk(root):
+        top = Path(folder) == root
+        folders[:] = [name for name in folders if not name.startswith(".")
+                      and not (name == "target" and (top or MANIFEST in files))
+                      and not is_link(os.path.join(folder, name))]
+        for name in files:
+            if name.startswith("."):
+                continue
+            path = os.path.join(folder, name)
+            try:
+                info = os.lstat(path)
+            except OSError:
+                continue  # an editor put another file in its place just now
+            if stat.S_ISREG(info.st_mode):
+                found[path] = (info.st_size, info.st_mtime_ns)
+    return found
+
+
+def _watch_commands(texts):
+    """The words of each command that `watch` runs."""
+    commands = []
+    for text in texts or ["check"]:
+        try:
+            words = shlex.split(text)
+        except ValueError as e:
+            die("--exec %s cannot be read: %s" % (q(text), e))
+        if not words:
+            die("--exec needs a command, like `test`")
+        if words[0] == "watch":
+            die("--exec takes another command than `watch` itself")
+        commands.append(words)
+    return commands
+
+
+def _watch_run(command):
+    """Run `cargo guizo COMMAND` and return its status."""
+    plus = [] if _plus_toolchain is None else ["+" + _plus_toolchain]
+    return subprocess.call([sys.executable, os.path.abspath(__file__)] + plus + command)
+
+
+def _watch_wait(root, seen):
+    """Wait until a file differs from `seen`, and then until nothing changes between two looks, so that
+    an editor that saves many files starts one run."""
+    while True:
+        time.sleep(_WATCH_SECONDS)
+        now = watched_files(root)
+        if now != seen:
+            break
+    while True:
+        time.sleep(_WATCH_SECONDS)
+        later = watched_files(root)
+        if later == now:
+            return
+        now = later
+
+
+def cmd_watch(args):
+    """Run the commands, and again after each change, until Ctrl+C."""
+    _safe_streams()
+    commands = _watch_commands(args.exec)
+    here = find_manifest(None).parent
+    found = locate(here)
+    root = here if found is None else found[0].root
+    try:
+        while True:
+            seen = watched_files(root)  # before the run: a file saved during it starts another
+            for command in commands:
+                say("Running", "cargo guizo " + shlex.join(command))
+                status = _watch_run(command)
+                if status != 0:
+                    say("Failed", "cargo guizo %s (%s)" % (shlex.join(command), exit_text(status)))
+                    break
+            say("Watching", "%s for changes (Ctrl+C stops)" % root)
+            _watch_wait(root, seen)
+    except KeyboardInterrupt:
+        sys.exit(_BUILD_INTERRUPTED)
+
+
 # --- new and init ----------------------------------------------------------
 
 MAIN_RT = """\
@@ -9532,6 +9697,24 @@ def main():
     p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
     p.add_argument("--target-dir", metavar="DIR", help="the output folder to remove")
     p.set_defaults(fn=cmd_clean)
+
+    p = sub.add_parser(
+        "doctor", help="say whether a build can start here, and what is missing",
+        description="Look for the compiler that a build takes and start it once, read the manifests of the "
+                    "project here, and look for the programs that some commands need. Changes nothing "
+                    "and downloads nothing. The exit status is 1 when a build could not start.")
+    p.add_argument("--compiler", metavar="DIR", help="the compiler to look at, as `build` takes it")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
+    p.set_defaults(fn=cmd_doctor)
+
+    p = sub.add_parser(
+        "watch", help="run a command again after each change, as cargo-watch does",
+        description="Run `cargo guizo check`, and again each time a file of the package or workspace "
+                    "changes, until Ctrl+C. target, hidden files and links are not looked at.")
+    p.add_argument("-x", "--exec", action="append", metavar="COMMAND",
+                   help="the command to run in place of check, like \"test parser\". Give it again for a "
+                        "second one, which runs when the first succeeds")
+    p.set_defaults(fn=cmd_watch)
 
     p = sub.add_parser(
         "toolchain", help="install, link, list and choose compilers, as rustup does",
