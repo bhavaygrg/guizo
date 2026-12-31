@@ -1778,7 +1778,8 @@ class _Names:
                 self.paths.append((path, start))
                 self.call(self.word(at + 4) if self.word(at + 3) == "as" else path[0], path, is_public)
                 return at + 3
-            if "fn" not in [self.word(it) for it in range(at + 1, at + 4)]:
+            named = {"text": 1, "sign": 2 * (after == "$")}.get(self.token(at + 1)[0], 0)  # `extern "C" fn`
+            if self.word(at + 1 + named) != "fn":
                 self.found.append(("everything", start, "extern"))
             return at + 1
         if word == "macro_rules" and after == "!":
