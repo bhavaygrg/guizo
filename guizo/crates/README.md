@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds 32 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds 37 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -56,6 +56,11 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`images`**](tests/images/src/main.rs)<br>`png`, with `fdeflate` and `simd-adler32`
 - [**`numbers`**](tests/numbers/src/main.rs)<br>`errno`
 - [**`samples`**](tests/samples/src/main.rs)<br>`sobol_burley`
+- [**`words`**](tests/words/src/main.rs)<br>`fcntl`, `ioctl`, `open` and `syscall` of `libc`, and the number of the last error
+- [**`cells`**](tests/cells/src/main.rs)<br>`once_cell`, `filetime` 0.2.29, and the groups of a match of `regex` with `[]`
+- [**`scratch`**](tests/scratch/src/main.rs)<br>`tempfile`, through a stand-in
+- [**`signals`**](tests/signals/src/main.rs)<br>`ctrlc`, through a stand-in, and `wait-timeout`
+- [**`shapes`**](tests/shapes/src/main.rs)<br>No crate: functions and types of the project that take a `dyn` through a `?Sized` parameter
 
 ## A crate that stays in Rust
 
@@ -85,6 +90,8 @@ A crate that many projects use doesn't have to be wrapped by each of them. The f
 - [**`ureq` 2**](standins/ureq-2/src/lib.rs) and [**`ureq` 3**](standins/ureq-3/src/lib.rs)<br>Requests, headers, JSON, agents and timeouts. A body is in memory as a whole. Not cookies, middleware, a proxy or TLS settings of your own
 - [**`rusqlite` 0.41**](standins/rusqlite-0.41/src/lib.rs)<br>Connections, statements, transactions and values. `query` reads every row before it gives the first. Not named parameters, savepoints, blobs, hooks or backups
 - [**`ring` 0.17**](standins/ring-0.17/src/lib.rs)<br>RSA and new keys take their random numbers from the system, and not from the `rng` that you give. Not `agreement`, `hkdf`, `pbkdf2` or signing with ECDSA, so `rustls` does not build on it
+- [**`tempfile` 3**](standins/tempfile-3/src/lib.rs)<br>Files and folders with the names of the real crate. A `TempPath` gives a `PathBuf` with `*`, and not a `Path`
+- [**`ctrlc` 3**](standins/ctrlc-3/src/lib.rs)<br>Not `Signal` and `SignalType`
 - [**`self-replace` 1**](standins/self-replace-1/src/lib.rs) and [**`sys-locale` 0.3**](standins/sys-locale-0.3/src/lib.rs)
 - [**`toml` 0.8**](standins/toml-0.8/src/lib.rs)<br>Read, written and changed, with the messages of the crate and dates. Not the types `Serializer` and `ValueSerializer`
 
@@ -101,15 +108,16 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 
 ## What does not work
 
-- `libc` has no unions, no statics and no functions with a variable number of arguments, such as `fcntl` and `ioctl`, and only the names of Linux with glibc.
+- `libc` has no unions and no statics, and only the names of Linux with glibc. Of its functions with a variable number of arguments it has `open`, `openat`, `fcntl`, `ioctl`, `syscall`, `prctl`, `ptrace` and `mremap`, called by their names. It has no `printf`.
 - `sha1` and `sha2` run without the instructions that the processor has for them, and a state of 0.11 can't be saved.
 - `tokio` has no `task_local!` and no owned guards of its locks, and `select!` takes eight branches. Its network, processes and signals were not tried.
 - `rayon` has no parallel strings, no sorting by a cached key, no `intersperse` and no `par_chunk_by`, and `crossbeam-utils` has no `AtomicCell`.
 - `pin-project-lite` does not refuse a type of yours that has a `Drop` of its own, which Cargo does. Build with Cargo too.
-- A type parameter can't be `str`, a slice or a `dyn`. With a `HashMap` of the library that is no trouble. With `IndexMap<&str, _>`, `map.get("a")` has to be `map.get(&"a")`, which Rust takes too.
+- A type parameter can't be `str`, a slice or a `dyn`. In the crates of your project, `from-cargo` writes `&dyn Trait` for a `&T` with `T: Trait + ?Sized` when the project has that `dyn` and the function names `T` nowhere else. With a `HashMap` of the library that is no trouble. With `IndexMap<&str, _>`, `map.get("a")` has to be `map.get(&"a")`, which Rust takes too.
 - A patch can leave out what the compiler has no way to say. That of `indexmap` has no slices of a map, for one. A program that uses such a part does not build.
 - The processor's vector instructions have no name here, so `memchr` and the crates above it run their plain code, which is slower.
 - `tar` does not take an `Archive<dyn Read>`. Its `xattr` was not tried.
+- `regex` keeps the text of each group that a program reads with `[]` until the `Captures` ends.
 - `anyhow` keeps the memory of each error until the program ends.
 - A crate of macros that defines them through a `macro_rules!` of its own, as `zerocopy-derive` does, is not recognized.
 - Only Linux on x86-64.
