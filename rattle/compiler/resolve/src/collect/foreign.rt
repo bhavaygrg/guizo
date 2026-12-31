@@ -1,18 +1,18 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: correction c-enums of guizo/registry/corrections.toml.
+// Modified by the Guizo project: correction c-enums of guizo/registry/corrections.toml, and `asm!`.
 
 //! The items of an `extern` block, which belong to the module around it.
 
 use crate::attributes::{
-    Attributes, check_marks_agree, check_on_item, find, linked_library, refuse, string,
+    Attributes, check_marks_agree, check_on_item, find, linked_library, refuse, string, text_in,
 };
 use crate::collect::{Collector, Declared, Kind, bind, visibility};
 use crate::definitions::Home;
 use crate::error::Outcome;
 use crate::names::{Namespace, Target};
 use crate::{Diagnostic, Error, Feature, ForeignError};
-use base::Name;
+use base::{ItemId, Name};
 use foreign::windows::{library, library_of};
 use syntax::{
     Attribute, Function, GenericKind, Ident, Item, ItemKind, LiteralToken, Parameter, PatternKind,
@@ -53,6 +53,8 @@ struct Block<'s> {
     library: Option<&'static str>,
     /// The one that a block of C functions names, for the linker that makes the image.
     c_library: Option<&'s str>,
+    /// For the block that an `asm!` becomes, a hash of the definition of its function, which is in that one's name.
+    assembly: Option<u64>,
 }
 
 impl<'a, 's> Collector<'a, 's> {
@@ -63,7 +65,13 @@ impl<'a, 's> Collector<'a, 's> {
         abi: LiteralToken<'s>,
         members: &[syntax::ItemIn<'s>],
     ) -> Outcome<()> {
-        let block = Block::new(item, abi, self.is_windows)?;
+        let mut block = Block::new(item, abi, self.is_windows)?;
+        if let Some(definition) = assembled(item, self.is_windows)? {
+            // The module's id has the crate's name, so no two crates define one symbol.
+            let hash = module.id().child(&definition).to_bits();
+            block.assembly = Some(hash);
+            self.found.assemblies.push((assembly_name(hash), definition));
+        }
         if let Some(library) = block.c_library {
             self.found.libraries.push(Name::new(library));
         }
@@ -193,6 +201,7 @@ impl<'s> Block<'s> {
         let allowed = match rust_path {
             Some(_) => Some("rust_path"),
             None if is_linked => None,
+            None if find(attributes, "assembled").is_some() => Some("assembled"),
             None => Some("link"),
         };
         check_only(attributes, allowed, Kind::Other)?;
@@ -208,6 +217,7 @@ impl<'s> Block<'s> {
             is_win64,
             library,
             c_library,
+            assembly: None,
         })
     }
 
@@ -247,7 +257,10 @@ impl<'s> Block<'s> {
                 Implementation::Linked
             }
             None => {
-                let symbol = link_name(attributes, name, Kind::Function)?;
+                let symbol = match self.assembly {
+                    Some(hash) => assembly_name(hash),
+                    None => link_name(attributes, name, Kind::Function)?,
+                };
                 self.check_library(name, &symbol)?;
                 Implementation::C(symbol)
             }
@@ -377,6 +390,28 @@ fn is_generic(function: Function<'_>) -> bool {
         }
     }
     false
+}
+
+/// The definition in Rust of the function that an `asm!` became. Only the library's macro writes one, as the origin of
+/// the attribute's name shows, so no source can put its own text there.
+fn assembled(item: Item<'_>, is_windows: bool) -> Outcome<Option<String>> {
+    let Some(mark) = find(item.attributes(), "assembled") else {
+        return Ok(None);
+    };
+    let span = mark.name().span();
+    if !matches!(mark.name().origin(), syntax::Origin::Crate(root) if root == ItemId::root("core"))
+    {
+        return Err((span, Error::OnlyInLibrary));
+    }
+    if is_windows {
+        return Err((span, Error::Foreign(ForeignError::AssemblyForWindows)));
+    }
+    let value = mark.value().ok_or((span, Error::MalformedAttribute))?;
+    Ok(Some(text_in(value).ok_or((span, Error::MalformedAttribute))?))
+}
+
+fn assembly_name(hash: u64) -> Name {
+    Name::from_string(format!("rattle_asm_{hash:016x}"))
 }
 
 /// The file name of the library that a block's `link` names. Only Windows' functions are in one: the

@@ -871,7 +871,7 @@ reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the pa
 [[divergence]]
 path = "rattle/docs/GUIDE.md"
 kind = "modified"
-reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the page says of it. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. Issue 300 of this repository, by papaonlegs: how large a constant or a static a proof can use, and how to split the data."
+reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the page says of it. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. Issue 300 of this repository, by papaonlegs: how large a constant or a static a proof can use, and how to split the data. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/syntax/src/literal.rt"
@@ -1014,7 +1014,7 @@ reason = "Corrections derive-order and renamed-derive of guizo/registry/correcti
 [[divergence]]
 path = "rattle/compiler/resolve/src/error.rt"
 kind = "modified"
-reason = "Corrections derive-order, renamed-derive and test-names of guizo/registry/corrections.toml: a derive sees only the derives before it; a derive is refused whose name is imported for another trait; and an import is refused that gives a name which the test harness trusts. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. A `#[link(name = \"..\")]` on a block of C functions names a library for the linker."
+reason = "Corrections derive-order, renamed-derive and test-names of guizo/registry/corrections.toml: a derive sees only the derives before it; a derive is refused whose name is imported for another trait; and an import is refused that gives a name which the test harness trusts. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. A `#[link(name = \"..\")]` on a block of C functions names a library for the linker. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/typeck/src/checker/finish.rt"
@@ -1029,7 +1029,7 @@ reason = "Corrections named-impl-lifetimes and own-nth of guizo/registry/correct
 [[divergence]]
 path = "rattle/docs/REFERENCE.md"
 kind = "modified"
-reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."
+reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/src/walk/patterns/constants.rt"
@@ -1457,7 +1457,7 @@ reason = "Correction process-command of guizo/registry/corrections.toml: a progr
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
 kind = "modified"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 paths = [

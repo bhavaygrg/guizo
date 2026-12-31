@@ -11,6 +11,7 @@ rattle_library(
     sliced = True,
     unproved = [
         "any-outline-unproved",
+        "arch-unproved",
         "mem-unproved",
         "object-unproved",
         "ptr-unproved",

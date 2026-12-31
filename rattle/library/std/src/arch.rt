@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: `asm!`.
 
 //! What a program may ask about the CPU, and the vector functions that it may call.
 //!
@@ -15,3 +16,4 @@ macro_rules! is_x86_feature_detected {
 }
 
 pub use crate::is_x86_feature_detected;
+pub use core::arch::asm;

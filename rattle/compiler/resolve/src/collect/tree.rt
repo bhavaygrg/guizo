@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: a `#[link(name = "..")]` on a block of C functions names a library for the linker.
+// Modified by the Guizo project: a `#[link(name = "..")]` on a block of C functions names a library for the linker, and `asm!`.
 
 //! Collecting a crate's files in parallel, one depth at a time.
 
@@ -53,6 +53,8 @@ pub(crate) struct Collected<'s> {
     pub(crate) sites: Vec<Site<'s>>,
     /// Those that the `link`s of its blocks of C functions name.
     pub(crate) libraries: Vec<Name>,
+    /// The function that each `asm!` became: its symbol, and its definition in Rust.
+    pub(crate) assemblies: Vec<(Name, String)>,
     pub(crate) path_counts: HashMap<String, u32>,
     pub(crate) errors: Vec<Diagnostic>,
 }
@@ -81,6 +83,7 @@ impl<'s> Collected<'s> {
             macros: Vec::new(),
             sites: Vec::new(),
             libraries: Vec::new(),
+            assemblies: Vec::new(),
             path_counts: HashMap::new(),
             errors: Vec::new(),
         }
@@ -341,6 +344,11 @@ impl<'s> Resolver<'s> {
         for it in &file.libraries {
             if !self.definitions.libraries.contains(it) {
                 self.definitions.libraries.push(it.clone());
+            }
+        }
+        for (symbol, definition) in &file.assemblies {
+            if !self.definitions.assemblies.iter().any(|it| it.0 == *symbol) {
+                self.definitions.assemblies.push((symbol.clone(), definition.clone()));
             }
         }
         for it in &file.submodules {

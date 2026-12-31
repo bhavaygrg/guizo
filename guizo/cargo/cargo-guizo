@@ -5953,6 +5953,8 @@ def cmd_uninstall(args):
 # A crate whose text has the first may name a C library, and its shims have the second for each.
 _LINK_ATTRIBUTE = re.compile(rb"\blink\s*\(")
 _C_LIBRARY = re.compile(r'^#\[link\(name = "([\w.+-]+)"\)\]$', re.MULTILINE)
+# What starts the symbol of the function that an `asm!` becomes, which its crate's shims define in Rust.
+_ASSEMBLY = "rattle_asm_"
 
 IS_WINDOWS = os.name == "nt"
 RELEASES = "https://guizo-lang.org"
@@ -6930,6 +6932,47 @@ class Build:
             found += [library for library in _C_LIBRARY.findall(shims) if library not in found]
         return found
 
+    def assembled(self, order, imports):
+        """The shims of each crate of `order` that has an `asm!`, by its name, or None for a failure. `imports`
+        is the object that names the foreign functions of the program: without one of an `asm!`, there are none."""
+        found = {}
+        if _ASSEMBLY.encode("ascii") not in imports:
+            return found
+        for name in order:
+            shims = self.shims(name)
+            if shims is None:
+                return None
+            if " fn %s" % _ASSEMBLY in shims:
+                found[name] = shims
+        return found
+
+    def assemble(self, name, order, imports):
+        """The objects of what the `asm!`s of the crates of `order` became, or None with a message. rustc compiles
+        them: it knows the registers and the syntax of the text, and it assembles it."""
+        sources = self.assembled(order, imports)
+        if not sources:
+            return sources if sources is None else []
+        rustc = which_on_path("rustc", runnable=True)
+        if rustc is None:
+            print("error: `%s` has an `asm!`, which rustc assembles, and `rustc` is not in PATH: https://rustup.rs "
+                  "installs it" % name, file=sys.stderr)
+            return None
+        objects = []
+        for user in sources:
+            made = self.made(".%s.%s.asm.o" % (name, user))
+            objects.append(made)
+            status, out, err = self.run([str(rustc), "--crate-name", "guizo_assembly", "--crate-type", "rlib",
+                                         "--edition", "2024", "-Copt-level=2", "-Cpanic=abort", "-Ccodegen-units=1",
+                                         "--emit", "obj=%s" % made, str(self.made(user + ".shims.rs"))], self.out)
+            self.show_output(out, err)
+            if status != 0:
+                for file in objects:
+                    file.unlink(missing_ok=True)
+                print("error: rustc could not assemble an `asm!` of `%s`; the lines above are of the function that it "
+                      "became" % user, file=sys.stderr)
+                return None
+        return objects
+
     def with_the_library(self, objects):
         """`objects` and those of the standard library, or None with a message if the package lacks one."""
         objects = objects + ["%s.rts" % self.compiler.library(lib) for lib in self.libraries()]
@@ -6952,10 +6995,14 @@ class Build:
         common = ["--library-crates", ",".join(libs), "--crate-name", name] + self.threads()
         imports = self.made(".%s.imports.o" % name)
         image = self.made(".%s.image" % name)
+        assembled = []
         try:
             ok = self.compile([exe, "imports"] + common + ["--output", str(imports)] + objects)
             if ok:
-                status, out, err = self.run([str(cc), "-o", str(image), str(imports)]
+                assembled = self.assemble(name, order, imports.read_bytes())
+                ok = assembled is not None
+            if ok:
+                status, out, err = self.run([str(cc), "-o", str(image), str(imports)] + [str(it) for it in assembled]
                                             + ["-l" + library for library in named] + ["-lc"], self.out)
                 self.show_output(out, err)
                 ok = status == 0
@@ -6968,7 +7015,7 @@ class Build:
             ok = ok and self.compile([exe, "link", "--unproved"] + common
                                      + ["--image", str(image), "--output", self.path(part)] + objects)
         finally:
-            for file in (imports, image):
+            for file in [imports, image] + (assembled or []):
                 if file.exists():
                     file.unlink()
         if not ok:
@@ -7036,7 +7083,8 @@ class Build:
                 old.unlink()
         self.write_new(folder / object_name, data)
         users, libraries, named = self.with_rust(order), {}, self.c_libraries(order)
-        if named is None:
+        assembled = self.assembled(order, data)
+        if named is None or assembled is None:
             self.fail(crate)
             return False
         root = ["#![no_main]", "#![allow(warnings)]"]
@@ -7053,6 +7101,10 @@ class Build:
                 return False
             self.write_new(folder / (user + ".shims.rs"), shims)
             root.append('#[path = "%s.shims.rs"] mod %s_shims;' % (user, user))
+        for user, shims in assembled.items():
+            if user not in users:
+                self.write_new(folder / (user + ".shims.rs"), shims)
+                root.append('#[path = "%s.shims.rs"] mod %s_shims;' % (user, user))
         root += ["extern crate %s as _;" % library.replace("-", "_") for library in sorted(libraries)]
         root += ['#[link(name = "%s")] unsafe extern "C" {}' % library for library in named]
         root.append('#[link(name = "%s", kind = "static", modifiers = "+verbatim")] unsafe extern "C" {}' % object_name)

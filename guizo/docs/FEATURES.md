@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 153 things that you may look for in a language. 126 work, 21 work in part, and 6 are not there yet.
+This page has 153 things that you may look for in a language. 126 work, 22 work in part, and 5 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -47,8 +47,8 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 - **Files that end in `.rs`**: works<br>**Shown by:** [`//tests/dialect/edition_2018:edition_2018_test`](../../rattle/tests/dialect/edition_2018/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The dialect is close to Rust, and not all of it. Expect to edit what you bring.
 - **Procedural macros**: partly<br>**Shown by:** [`handmade`](../../guizo/crates/from-cargo)<br>**From:** Guizo<br>The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`. So do derives, attributes and macros called by name that a project has in a crate of its own.
 - **`union`, `static mut` and `repr(packed)`**: partly<br>**Shown by:** [main.rt](../../rattle/tests/dialect/unions/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has them, and `unsafe` is asked for to name a `static mut`.
+- **`asm!`**: partly<br>**Shown by:** [main.rs](../../rattle/tests/ffi/inline_assembly/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it for Linux, with `rustc` in `PATH`, and a program that uses it gets no verdict. `sym`, `label`, `noreturn`, `raw`, values in vector registers, `global_asm!` and `naked` are not there. Guizo added it, and reads the operands with code of Danger.
 - **`include_bytes!`**: partly<br>**Shown by:** [literals.rt](../../rattle/tests/dialect/scopes/src/literals.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it.
-- **`asm!`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>There are whole functions in assembly instead, in [C and Rust](#c-and-rust).
 
 ## Types and traits
 

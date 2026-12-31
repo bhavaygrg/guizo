@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: an `asm!` has no contract, and the error says so.
 
 //! A function's clauses and its contract.
 
@@ -42,7 +43,7 @@ use antt::{Module, Term};
 use base::Name;
 use role::{Role, role_of};
 pub(crate) use summarizing::{summarize, summarize_unwritten};
-use types::{FunctionRef, Head, IntTy, OwnerRef, Scalar};
+use types::{FunctionRef, Head, Implementation, IntTy, Item, ItemKind, OwnerRef, Scalar};
 
 /// Whether other crates can reach a function. The compiler may call a private lang item for them.
 pub(crate) fn is_exported(function: FunctionRef<'_>) -> bool {
@@ -53,6 +54,18 @@ pub(crate) fn is_exported(function: FunctionRef<'_>) -> bool {
     };
     let item = function.item();
     item.is_public() || is_method || item.lang().is_some() || is_main(item.get())
+}
+
+/// Whether an `asm!` became this function. The name of its symbol says so.
+#[never_panics]
+fn is_assembly(item: &Item) -> bool {
+    match item.kind() {
+        ItemKind::Function(it) => match it.implementation() {
+            Implementation::C(symbol) => symbol.as_str().starts_with("rattle_asm_"),
+            _ => false,
+        },
+        _ => false,
+    }
 }
 
 pub(crate) fn state_function<'a>(
@@ -70,7 +83,11 @@ pub(crate) fn state_function<'a>(
 
     let is_assumed = written.item.get().is_foreign_function() || written.item.get().is_linked();
     if is_assumed && written.item.path().is_in_block() {
-        return Err(Error::AssumedInBody);
+        return Err(if is_assembly(written.item.get()) {
+            Error::AssemblyInBody
+        } else {
+            Error::AssumedInBody
+        });
     }
     if written.item.get().is_foreign_function() && summary.has_rows {
         return Err(Error::ForeignRows);
