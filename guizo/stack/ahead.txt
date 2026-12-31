@@ -24,6 +24,7 @@ image/src/png.rs: this project, guizo/changes/hash-seeds.md
 json/src/encode.rs: pull request 389, by uo-old-player
 json/src/lib.rs: pull request 389, by uo-old-player
 json/src/tests.rs: pull request 389, by uo-old-player
+lsp/src/check.rs: this project, guizo/changes/hash-seeds.md
 lsp/src/lookup.rs: this project, guizo/changes/hash-seeds.md
 lsp/src/server.rs: this project, guizo/changes/hash-seeds.md
 lsp/src/uses.rs: this project, guizo/changes/hash-seeds.md

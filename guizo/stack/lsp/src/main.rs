@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/main.rs, commit
-// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/main.rt, commit
+// 4f36dbef49b2921158e45ac58736b33c6f5cbd3e, under Apache-2.0.
+// Modified by the Guizo project: this note was added, the file is named `.rs` and does not name its dialect.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0

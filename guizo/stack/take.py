@@ -37,11 +37,16 @@ COMMIT = "bb6e3cf11ffa11708186ffb9928490b528d508d2"
 # The libraries that are from another commit than that. Every file of json that changed since is one that is ahead.
 LATER = {
     "json": "a0582d826dd6f805ca2345c12ac156852eceab3c",
+    "lsp": "4f36dbef49b2921158e45ac58736b33c6f5cbd3e",
 }
 # Files that stay in the origin. They are for JPEG: they follow the code of libjpeg and name no licence of it, so a person
 # has to look first.
 LEFT_OUT = frozenset({"image/src/jpeg.rs",
                       *(f"image/src/jpeg/{it}.rs" for it in ("color", "dct", "decode", "encode", "entropy", "meta", "tests"))})
+# Libraries whose sources are `.rt` files of the dialect of Rust in the origin. Here each is an `.rs` file without
+# the line that names the dialect, since `rustc` builds the same sources.
+DIALECT = frozenset({"lsp"})
+DIALECT_LINE = b"#![dialect(Rust)]\n\n"
 # Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
 OWN = frozenset({"mmap", "normalization", "regex-lite", "restart", "terminal", "ui-window", "watch"})
 # Before a test that needs a panic to be caught, or the words that the test program of `rustc` knows.
@@ -157,14 +162,15 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
              "                .status();\n"
              "        }\n"
              "        // Neither does anything to one that has ended and was waited for.\n"),
-            ("        let passed = status?.is_some_and(|s| s.success());\n"
-             "        Ok(Some(Ended { report: String::from_utf8_lossy(&report).into_owned(), passed, shadow }))\n",
+            ("        let passed = status?.is_some_and(|s| s.success());\n",
              "        let report = String::from_utf8_lossy(&report).into_owned();\n"
              "        let status = status?;\n"
              "        if status.and_then(|s| s.code()).is_some_and(|code| NOT_RUN.contains(&code)) {\n"
              "            return Err(io::Error::other(report));\n"
              "        }\n"
-             "        Ok(Some(Ended { report, passed: status.is_some_and(|s| s.success()), shadow }))\n"),
+             "        let passed = status.is_some_and(|s| s.success());\n"),
+            ("Ok(Some(Ended { report: String::from_utf8_lossy(&report).into_owned(), passed, shadow }))\n",
+             "Ok(Some(Ended { report, passed, shadow }))\n"),
             ("    let report = fs::File::create(shadow.file(\"report\"))?;\n    let child = Command::new(program)\n",
              "    let child = Command::new(\"/bin/sh\")\n        .args([\"-c\", INTO_REPORT, \"check\"])\n"
              "        .arg(shadow.file(\"report\"))\n        .arg(program)\n"),
@@ -232,7 +238,8 @@ EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
           "    editor.change(\"src/lib.rt\", \"b\");\n"
           "    assert!(comes(&|| !started.exists()));\n"
           "}\n\n/// An editor that speaks to a server.\n"),
-         ("            fs::write(path, text).unwrap();\n        }\n        folder\n", "            fs::write(path, *text).unwrap();\n        }\n        folder\n")],
+         ("            fs::write(path, text).unwrap();\n        }\n        folder\n", "            fs::write(path, *text).unwrap();\n        }\n        folder\n"),
+         ('include_str!("source.rt")', 'include_str!("source.rs")')],
     ),
     "crypto/src/lib.rs": (
         "this note was added, and the first comment says that nothing is proved here",
@@ -705,6 +712,11 @@ def commit_of(name: str, commit: str) -> str:
     return LATER.get(name, commit)
 
 
+def here_name(name: str) -> str:
+    """The path under stack/ that a file of the origin has here."""
+    return name.removesuffix(".rt") + ".rs" if name.split("/")[0] in DIALECT and name.endswith(".rt") else name
+
+
 def origin(checkout: Path, commit: str, names: list[str]) -> dict[str, bytes]:
     """The files of those crates, each at the commit that it is from, by their path under stack/."""
     found: dict[str, bytes] = {}
@@ -712,13 +724,20 @@ def origin(checkout: Path, commit: str, names: list[str]) -> dict[str, bytes]:
         folders = [f"stack/{name}/{folder}" for name in names if commit_of(name, commit) == at for folder in folders_of(name)]
         done = subprocess.run(["git", "-C", str(checkout), "archive", at, *folders], capture_output=True, check=True)
         with tarfile.open(fileobj=io.BytesIO(done.stdout)) as archive:
-            found |= {it.name.removeprefix("stack/"): archive.extractfile(it).read() for it in archive if it.isfile()}
+            found |= {here_name(it.name.removeprefix("stack/")): archive.extractfile(it).read() for it in archive if it.isfile()}
     return {name: data for name, data in found.items() if name not in LEFT_OUT}
 
 
 def ours(name: str, data: bytes, commit: str) -> bytes:
     """A file of the origin as it is here."""
     changes, edits = EDITS.get(name, (ONLY_THE_NOTE, []))
+    path = ONE_NOTE.get(name, name)
+    # `shadow.rs` of lsp is an `.rs` file in the origin too, and has no such line.
+    if name.split("/")[0] in DIALECT and DIALECT_LINE in data:
+        data = data.replace(DIALECT_LINE, b"", 1)
+        path = path.removesuffix(".rs") + ".rt"
+        named = "this note was added, the file is named `.rs` and does not name its dialect"
+        changes = named if changes == ONLY_THE_NOTE else changes.replace("this note was added", named, 1)
     for old, new in edits:
         texts = [it.encode("utf-8") for it in ((old,) if isinstance(old, str) else old)]
         for text in texts:
@@ -734,7 +753,7 @@ def ours(name: str, data: bytes, commit: str) -> bytes:
         data = with_comments(data.decode("utf-8")).encode("utf-8")
         changes = f"{changes}, and comments for leak-scan after made-up addresses" if edits else (
             "this note was added, and comments for leak-scan after made-up addresses")
-    note = NOTE.format(path=f"stack/{ONE_NOTE.get(name, name)}", commit=commit, changes=changes)
+    note = NOTE.format(path=f"stack/{path}", commit=commit, changes=changes)
     if name in INNER_NOTE:
         note = note.replace("//", "//!").replace("https://!", "https://")
     return note.encode("utf-8") + data

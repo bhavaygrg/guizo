@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/lib.rs, commit
-// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// From Open Rattle (https://github.com/openrattleorg/rattle), stack/lsp/src/lib.rt, commit
+// 4f36dbef49b2921158e45ac58736b33c6f5cbd3e, under Apache-2.0.
+// Modified by the Guizo project: this note was added, the file is named `.rs` and does not name its dialect.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -15,9 +15,9 @@
 //! gives, such as a `rattle mir` step: `check` runs it in `shadow`, a copy of
 //! the workspace in which each unsaved file has the editor's text, and `report`
 //! reads what it printed. Hover, go to definition and completion come from
-//! `source` and `lookup`, which read the text alone. They go by names and
-//! scopes and never by types, so they can offer more than one answer. `uses`
-//! finds references and renames, and refuses a rename that it is not sure of;
+//! `source` and `lookup`, which go by names and scopes. For a method call,
+//! `rattle analysis` can narrow the first two to one declaration. `uses`
+//! uses the same information for references and refuses uncertain renames;
 //! `symbols` lists what a file declares.
 //!
 //! No text in a workspace chooses what is run: the check command comes from the
