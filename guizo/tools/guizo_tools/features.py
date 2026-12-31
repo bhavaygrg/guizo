@@ -33,7 +33,7 @@ OWN = "guizo/"
 RUNS = {
     "original-tests": "Rattle's own tests, with the compiler that the site offers",
     "antt-suite": "The tests of AnTT, the checker",
-    "antt-arm64": "AnTT built and tested on Linux on ARM64",
+    "antt-arm64": "AnTT built and tested on ARM64, on Linux and on macOS",
     "programs": "The programs of `guizo/programs`, proved and compared with others",
     "toolchain": "The compiler, installed and used as its page says",
     "stack": "The libraries of `guizo/stack`, tested and not proved",
@@ -53,6 +53,8 @@ ARM64_JOBS = (
     "tests (linux, command-2)",
     "tests (linux, rest)",
 )
+# macOS is asked by hand, so a record can be without its jobs. One that has any of them needs them all.
+MACOS_JOBS = tuple(job.replace("linux", "macos") for job in ARM64_JOBS)
 AREA = ("id", "name", "there", "missing")
 NEEDED = ("area", "name", "state")
 TEXTS = ("origin", "run", "test", "file", "shows", "note")
@@ -113,9 +115,13 @@ def runs(root: Path) -> dict[str, Run]:
         jobs = record.get("jobs")
         if not isinstance(jobs, list):
             raise ValueError(f"{name}: missing the jobs of the antt-arm64 run")
-        passed = {job["name"] for job in jobs if isinstance(job, dict) and job.get("name") in ARM64_JOBS
-                  and job.get("conclusion") == "success" and job.get("labels") == ["ubuntu-24.04-arm"]}
-        missing = set(ARM64_JOBS) - passed
+        listed = [job for job in jobs if isinstance(job, dict)]
+        machines = dict.fromkeys(ARM64_JOBS, ["ubuntu-24.04-arm"])
+        if any(job.get("name") in MACOS_JOBS for job in listed):
+            machines |= dict.fromkeys(MACOS_JOBS, ["macos-latest"])
+        passed = {job["name"] for job in listed if job.get("name") in machines
+                  and job.get("conclusion") == "success" and job.get("labels") == machines[job["name"]]}
+        missing = set(machines) - passed
         if missing:
             raise ValueError(f"{name}: missing a passing job: {', '.join(sorted(missing))}")
         found["antt-arm64"] = run(name, record, passed)

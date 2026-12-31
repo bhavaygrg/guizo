@@ -245,6 +245,16 @@ class Runs(Folder):
                 with self.assertRaisesRegex(ValueError, r"missing a passing job: tests \(linux, rest\)"):
                     self.read()
 
+        on_macos = [{**job, "name": job["name"].replace("linux", "macos"), "labels": ["macos-latest"]} for job in jobs]
+        self.kept["antt-arm64-run-6.json"] = {"run": run, "jobs": jobs + on_macos}
+        self.assertEqual(self.read()["antt-arm64"].tests, {job["name"] for job in jobs + on_macos})
+        for incomplete in (on_macos[:-1], [*on_macos[:-1], {**on_macos[-1], "conclusion": "cancelled"}],
+                           [*on_macos[:-1], {**on_macos[-1], "labels": ["ubuntu-24.04-arm"]}]):
+            with self.subTest(macos=incomplete):
+                self.kept["antt-arm64-run-6.json"] = {"run": run, "jobs": jobs + incomplete}
+                with self.assertRaisesRegex(ValueError, r"missing a passing job: tests \(macos, rest\)"):
+                    self.read()
+
         for wrong_run in ({**run, "conclusion": "failure"}, {**run, "workflowName": "antt-suite"}):
             with self.subTest(run=wrong_run):
                 self.kept["antt-arm64-run-6.json"] = {"run": wrong_run, "jobs": jobs}

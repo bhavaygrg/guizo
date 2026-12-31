@@ -85,8 +85,8 @@ missing = "A review of the encryption, an interface on a screen"
 [[area]]
 id = "systems"
 name = "Systems"
-there = "Linux on a processor of the level x86-64-v3. Programs for Linux on ARM64, and in part for Windows, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS"
-missing = "A recorded run on Windows, the compiler itself on any of them, and programs for macOS"
+there = "Linux on a processor of the level x86-64-v3. Programs for Linux on ARM64 and for Windows, from this tree alone. The checker alone also on ARM64, on Linux and on macOS"
+missing = "The compiler itself on any other system, and programs for macOS"
 
 # The language
 
@@ -1834,17 +1834,29 @@ note = "All 665 test programs of the run passed on an ARM64 machine. They are bu
 [[feature]]
 area = "systems"
 name = "AnTT, the checker, on macOS"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "antt-arm64"
+test = "tests (macos, elaborator)"
 file = "guizo/docs/ANTT_ON_A_MAC.md"
-shows = "Not all of the tests have passed there yet."
-note = "On Apple silicon it builds, checks its library and refuses a false statement. The December 25 run had 45 launcher failures and two elaborator failures. The full macOS test matrix still awaits a passing run."
+shows = "All of its tests pass there."
+note = "On macOS 26 with Apple silicon it builds, checks its library, refuses a false statement and passes all five test jobs. A test that bounds a time passed only when it ran again by itself, as the script of the tests does with those that need a calm machine."
+
+[[feature]]
+area = "systems"
+name = "The compiler itself on macOS, Windows or ARM64"
+state = "not yet"
+file = "guizo/docs/GUARANTEES.md"
+shows = "The compiler to download has none but Linux on x86-64."
+note = "It runs on Linux on x86-64 alone, and makes programs for the others from there. None are for macOS."
 
 [[feature]]
 area = "systems"
 name = "Programs for Windows"
-state = "partly"
+state = "works"
 origin = "rattle"
+run = "windows"
+test = "programs/library_bits__bits"
 file = "rattle/compiler/cli/link_windows/src/main.rt"
 shows = "x86_64-windows"
-note = "The program `link_windows` of this tree makes programs for Windows on Linux, and nothing about them is proved. The workflow `windows` runs them there, and there is no record of it yet. The compiler to download does not have it, and the compiler does not run on Windows."
+note = "574 test programs passed on Windows Server 2025. Another 12 end there in another way, and a table says why for each. They are built on Linux on x86-64, by the program `link_windows` of this tree, and nothing about them is proved. The compiler to download does not have it, and does not run on Windows."

@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 172 things that you may look for in a language. 129 work, 37 work in part, and 6 are not there yet.
+This page has 173 things that you may look for in a language. 131 work, 35 work in part, and 7 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,7 +12,7 @@ This page has 172 things that you may look for in a language. 129 work, 37 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 129 that work, 84 came with Rattle, which Anthropic wrote, 14 were made here, and 31 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 131 that work, 85 came with Rattle, which Anthropic wrote, 15 were made here, and 31 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
@@ -20,12 +20,13 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 |---|---|
 | [original-tests](https://github.com/cfigueiroa/guizo/actions/runs/52233933716) | Rattle's own tests, with the compiler that the site offers. [Record](../measurements/original-tests-run-52233933716.json) |
 | [antt-suite](https://github.com/guizo-lang/guizo/actions/runs/52316906531) | The tests of AnTT, the checker. [Record](../measurements/antt-suite-run-52316906531.json) |
-| [antt-arm64](https://github.com/guizo-lang/guizo/actions/runs/52233003638) | AnTT built and tested on Linux on ARM64. [Record](../measurements/antt-arm64-run-52233003638.json) |
+| [antt-arm64](https://github.com/guizo-project/guizo/actions/runs/52988773016) | AnTT built and tested on ARM64, on Linux and on macOS. [Record](../measurements/antt-arm64-run-52988773016.json) |
 | [programs](https://github.com/cfigueiroa/guizo/actions/runs/52268721631) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-52268721631.json) |
 | [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
 | [stack](https://github.com/guizo-project/guizo/actions/runs/53001688365) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-53001688365.json) |
 | [async](https://github.com/guizo-project/guizo/actions/runs/53005111702) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-53005111702.json) |
 | [cargo](https://github.com/guizo-project/guizo/actions/runs/53001688366) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-53001688366.json) |
+| [windows](https://github.com/guizo-project/guizo/actions/runs/53010959776) | Programs of this tree for Windows, built on Linux and run on Windows. [Record](../measurements/windows-run-53010959776.json) |
 | [arm64](https://github.com/guizo-project/guizo/actions/runs/53001688287) | Programs of this tree for Linux on ARM64, built on x86-64 and run on ARM64. [Record](../measurements/arm64-run-53001688287.json) |
 | [crates](https://github.com/guizo-project/guizo/actions/runs/53001688390) | The projects of `guizo/crates/tests`, built with Cargo and with Guizo. [Record](../measurements/crates-run-53001688390.json) |
 
@@ -234,5 +235,6 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Programs for Linux on x86-64**: works<br>**Shown by:** [`run-proved-crate`](../../guizo/toolchain/try.sh)<br>**From:** Guizo<br>The record of the run names the systems that it was tried on.
 - **AnTT, the checker, on Linux on ARM64**: works<br>**Shown by:** [`build (linux)`](../../guizo/ci/antt-smoke.sh)<br>**From:** Guizo<br>The recorded run built Rattle's checker, checked its library, refused a false statement and passed all five test jobs on Linux on ARM64.
 - **Programs for Linux on ARM64**: works<br>**Shown by:** [`dialect_accepted_borrowed_calls__borrowed_calls`](../../rattle/compiler/cli/link_arm64/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>All 665 test programs of the run passed on an ARM64 machine. They are built on Linux on x86-64, by the program `link_arm64` of this tree, and nothing about them is proved. The compiler to download does not have it, and does not run on ARM64.
-- **AnTT, the checker, on macOS**: partly<br>**Shown by:** [ANTT_ON_A_MAC.md](../../guizo/docs/ANTT_ON_A_MAC.md)<br>**From:** Guizo<br>On Apple silicon it builds, checks its library and refuses a false statement. The December 25 run had 45 launcher failures and two elaborator failures. The full macOS test matrix still awaits a passing run.
-- **Programs for Windows**: partly<br>**Shown by:** [main.rt](../../rattle/compiler/cli/link_windows/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The program `link_windows` of this tree makes programs for Windows on Linux, and nothing about them is proved. The workflow `windows` runs them there, and there is no record of it yet. The compiler to download does not have it, and the compiler does not run on Windows.
+- **AnTT, the checker, on macOS**: works<br>**Shown by:** [`tests (macos, elaborator)`](../../guizo/docs/ANTT_ON_A_MAC.md)<br>**From:** Guizo<br>On macOS 26 with Apple silicon it builds, checks its library, refuses a false statement and passes all five test jobs. A test that bounds a time passed only when it ran again by itself, as the script of the tests does with those that need a calm machine.
+- **Programs for Windows**: works<br>**Shown by:** [`programs/library_bits__bits`](../../rattle/compiler/cli/link_windows/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>574 test programs passed on Windows Server 2025. Another 12 end there in another way, and a table says why for each. They are built on Linux on x86-64, by the program `link_windows` of this tree, and nothing about them is proved. The compiler to download does not have it, and does not run on Windows.
+- **The compiler itself on macOS, Windows or ARM64**: not yet<br>**Shown by:** [what says so](../../guizo/docs/GUARANTEES.md)<br>It runs on Linux on x86-64 alone, and makes programs for the others from there. None are for macOS.

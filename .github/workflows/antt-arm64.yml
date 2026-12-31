@@ -5,7 +5,7 @@
 # standard library, refuses a false statement, and runs the tests of the sources. The compiler of
 # Rattle is no part of this: it runs on Linux on x86-64 alone.
 #
-# Linux is asked on each change. macOS is asked by hand, until its tests pass there: the forge often has no machine with it, and
+# Linux is asked on each change. macOS is asked by hand: the forge often has no machine with it, and
 # then ends the jobs that wait for one, which would be a failure that no change caused.
 #
 # The tests are asked for in parts, one on each machine, because they take two hours and a half in one.
