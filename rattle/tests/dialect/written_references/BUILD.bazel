@@ -6,5 +6,7 @@ load("//tests:defs.bzl", "program_test")
 program_test(
     name = "written_references",
     output = "expected.txt",
+    # The interpreter opens no file for writing.
+    interpret = False,
     deps = ["//library/std"],
 )

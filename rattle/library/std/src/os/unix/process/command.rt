@@ -13,24 +13,19 @@ use crate::slice::ToVec;
 
 pub trait CommandExt {
     /// The user that the program runs as. The program also leaves every group but its own, if it may.
-    #[partial]
     fn uid(&mut self, id: u32) -> &mut Command;
 
     /// The group that the program runs as.
-    #[partial]
     fn gid(&mut self, id: u32) -> &mut Command;
 
     /// What the program sees as its own name, in place of the one that `Command::new` got.
-    #[partial]
     fn arg0<S: AsOsStr + Drop>(&mut self, name: S) -> &mut Command;
 
     /// The process group that the program is in. For 0 that is a new one, with the number of the process.
-    #[partial]
     fn process_group(&mut self, group: i32) -> &mut Command;
 
     /// Puts the program in the place of this one, which then runs no more code and drops nothing. So this gives only an
     /// error, and by then some of what the program was to have may have changed here, such as the streams.
-    #[partial]
     #[unconfined]
     fn exec(&mut self) -> io::Error;
 }
