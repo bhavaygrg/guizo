@@ -715,7 +715,7 @@ run = "original-tests"
 test = "//library/arena/tests/vector:vector_test"
 file = "rattle/library/arena/tests/vector/src/main.rt"
 shows = "Vec<u8, A>"
-note = "`Vec` and `Box` take one. `String`, the maps, `VecDeque`, `Rc` and `Arc` do not."
+note = "`Vec` and `Box` take one. The sources give one to `VecDeque` and `BinaryHeap` too, and no recorded run has their tests. `String`, the maps, `Rc` and `Arc` do not."
 
 # Files, time and threads
 
@@ -1559,7 +1559,7 @@ state = "partly"
 origin = "notes"
 file = "guizo/stack/notes/src/lib.rs"
 shows = "an example app with accounts, built from the stack"
-note = "Pages, forms, routes, a database, sign-in and signed sessions, from separate libraries. A function that panics ends the whole program. Tested, not proved, and with no hosted run yet."
+note = "Pages, forms, routes, a database, sign-in and signed sessions, from separate libraries. A function that panics ends its process: the library `restart` starts a new one. Tested, not proved, and with no hosted run yet."
 
 [[feature]]
 area = "programs"
