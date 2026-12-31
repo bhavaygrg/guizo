@@ -22,7 +22,7 @@ use syn::{Attribute, Data, DeriveInput, Expr, Fields, ImplItem, Item, Meta, Path
 use table::{table, Entry, Run};
 
 /// What the compiler expands by itself, unless a file imports the name from elsewhere.
-const BUILT_IN: &str = " Clone Copy Debug Default Eq Hash Ord PartialEq PartialOrd ";
+const BUILT_IN: &str = " Clone Copy Debug Default Eq Hash Ord PartialEq PartialOrd bench test ";
 
 const KEYWORDS: &str = " as async await break const continue dyn else enum extern false fn for gen if impl in let \
     loop match mod move mut pub ref return static struct trait true type unsafe use where while abstract become \
@@ -304,13 +304,18 @@ impl<'a> Finder<'a> {
                 return Some(found);
             }
         }
+        let built_in = BUILT_IN.contains(&format!(" {} ", name));
         for import in self.imports.iter().filter(|i| i.name == "*") {
+            // The `#[test]` below a `use super::*` is that of the compiler, also where `tokio` has one.
+            if built_in && ["crate", "self", "super"].contains(&import.path[0].as_str()) {
+                continue;
+            }
             if let Some(found) = named(name).find(|k| leads(k, &import.path[0])) {
                 return Some(found);
             }
         }
         // A file below another one can have the name from there. Only a derive is sure to be a macro.
-        if kind == "derive" && !BUILT_IN.contains(&format!(" {} ", name)) && named(name).count() == 1 {
+        if kind == "derive" && !built_in && named(name).count() == 1 {
             return named(name).next();
         }
         None

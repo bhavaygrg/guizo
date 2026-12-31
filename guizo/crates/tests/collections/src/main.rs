@@ -17,6 +17,13 @@ fn main() {
     map.shift_remove(&"they");
     println!("{map:?} {:?}", map.get_index(2));
 
+    let mut by_name: IndexMap<String, u32> = [("b".to_string(), 1), ("a".to_string(), 2)].into_iter().collect();
+    let name = String::from("b");
+    println!("{} {:?} {:?}", by_name.contains_key("a"), by_name.get(name.as_str()), by_name.get(&name));
+    println!("{:?} {:?} {by_name:?}", by_name.shift_remove("b"), by_name.get("b"));
+    let by_path: IndexMap<Vec<u8>, char> = [(vec![1, 2], 'x')].into_iter().collect();
+    println!("{:?} {:?}", by_path.get(&[1, 2][..]), by_path.get(&vec![2]));
+
     let text = "a line that repeats itself\n".repeat(400);
     let mut gz = GzEncoder::new(Vec::new(), Compression::default());
     gz.write_all(text.as_bytes()).unwrap();

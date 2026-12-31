@@ -999,7 +999,7 @@ reason = "Corrections contract-patterns, long-tuple-default, deref-move, builtin
 [[divergence]]
 path = "rattle/tests/dialect/README.md"
 kind = "modified"
-reason = "Corrections long-tuple-default, array-pattern-drops, derive-order and reference-paths of guizo/registry/corrections.toml: what the page says of them. Correction constant-values of guizo/registry/corrections.toml: what the page says of it. Correction function-any of guizo/registry/corrections.toml: what holds of such an id. Correction older-editions of guizo/registry/corrections.toml: what the page says of it. Correction passed-over-impls of guizo/registry/corrections.toml: what the page says of it. Pull request 340 of this repository, by JAOUADERRADI: a program says how rustc looks up a method on a tuple of 13 fields, where Rattle answers otherwise. An order between two forms of a path, and `RefMut::filter_map`, both by zimkk, are off its list of what does not compile. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Pull request 438 of this repository, by insalata-fresca: a manual test of the lookup of a method on two uses of a constructor, which the page of the dialects names as a difference from Rust."
+reason = "Corrections long-tuple-default, array-pattern-drops, derive-order and reference-paths of guizo/registry/corrections.toml: what the page says of them. Correction constant-values of guizo/registry/corrections.toml: what the page says of it. Correction function-any of guizo/registry/corrections.toml: what holds of such an id. Correction older-editions of guizo/registry/corrections.toml: what the page says of it. Correction passed-over-impls of guizo/registry/corrections.toml: what the page says of it. Pull request 340 of this repository, by JAOUADERRADI: a program says how rustc looks up a method on a tuple of 13 fields, where Rattle answers otherwise. An order between two forms of a path, and `RefMut::filter_map`, both by zimkk, are off its list of what does not compile. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Pull request 438 of this repository, by insalata-fresca: a manual test of the lookup of a method on two uses of a constructor, which the page of the dialects names as a difference from Rust. What it says of a `&str` for a `?Sized` parameter covers traits of any crate."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/proofs/Invariants.antt"
@@ -1633,7 +1633,7 @@ paths = [
   "rattle/compiler/typeck/src/checker/sizes.rt",
 ]
 kind = "modified"
-reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
+reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds. In `traits/src/sizes.rt`, a `&str` or a slice also stands in for a `?Sized` parameter under a trait of any crate that has an impl for the references to what implements it, or one for all types that asks only for library traits."
 
 [[divergence]]
 path = "rattle/compiler/resolve/src/resolver.rt"
@@ -1653,7 +1653,7 @@ reason = "Correction own-nth of guizo/registry/corrections.toml: a type with its
 [[divergence]]
 path = "rattle/compiler/typeck/tests/cases/sizes.rt"
 kind = "modified"
-reason = "Correction passed-over-impls of guizo/registry/corrections.toml: its tests."
+reason = "Correction passed-over-impls of guizo/registry/corrections.toml: its tests. And those of a `&str` or a slice that stands in for a `?Sized` parameter under a trait of any crate."
 
 [[divergence]]
 path = "antt/docs/primer/src/Snippets.antt"

@@ -90,6 +90,29 @@ impl Table {
     }
 }
 
+/// A trait that text has by the impl for all types.
+trait Shown {
+    fn shown(&self) -> String;
+}
+
+impl<T: ?Sized + ToString> Shown for T {
+    fn shown(&self) -> String {
+        format!("<{}>", self.to_string())
+    }
+}
+
+fn both_shown<T: ?Sized + Shown, U: Shown + ?Sized>(one: &T, other: &U) -> String {
+    one.shown() + &other.shown()
+}
+
+struct Ruler;
+
+impl Ruler {
+    fn long<T: Shown + ?Sized>(&self, value: &T) -> usize {
+        value.shown().len()
+    }
+}
+
 /// More steps than the compiler takes for a constant when nobody asks for more.
 const fn steps() -> [u32; 4096] {
     let mut made = [0u32; 4096];
@@ -120,4 +143,6 @@ fn main() {
     println!("{:?}", known(&["a".to_string(), "b".to_string()], &["b", "c"]));
     println!("{}", Table { rows: vec![1, 2, 3].into() }.bytes());
     println!("{} {}", STEPS[1], STEPS[4095]);
+    println!("{} {}", both_shown("text", &7u8), both_shown(&'c', String::from("abc").as_str()));
+    println!("{} {}", Ruler.long("a"), Ruler.long(&12));
 }

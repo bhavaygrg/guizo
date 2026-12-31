@@ -658,19 +658,27 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
  
  impl PartialEq<&str> for Value {
      fn eq(&self, other: &&str) -> bool {
-@@ -40,11 +36,7 @@
+@@ -40,9 +36,17 @@
      }
  }
  
 -impl PartialEq<Value> for str {
 -    fn eq(&self, other: &Value) -> bool {
 -        eq_str(other, self)
--    }
--}
 +
++
++impl<'a, 'b> PartialEq<&'a str> for &'b Value {
++    fn eq(&self, other: &&'a str) -> bool {
++        eq_str(*self, *other)
++    }
++}
++
++impl<'a, 'b> PartialEq<&'b Value> for &'a str {
++    fn eq(&self, other: &&'b Value) -> bool {
++        eq_str(*other, *self)
+     }
+ }
  
- impl PartialEq<Value> for &str {
-     fn eq(&self, other: &Value) -> bool {
 --- a/src/value/ser.rs
 +++ b/src/value/ser.rs
 @@ -656,7 +656,7 @@

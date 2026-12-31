@@ -18,3 +18,19 @@ fn main() {
     println!("files:");
     files::main();
 }
+
+// A test in a task, and an ordinary one below a `use super::*`, which is not the `test` of `tokio`.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn in_a_task() {
+        assert_eq!(tokio::spawn(async { 2 + 2 }).await.unwrap(), 4);
+    }
+
+    #[test]
+    fn beside_a_task() {
+        assert_eq!(std::mem::size_of_val(&one_thread::main), 0);
+    }
+}

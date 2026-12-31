@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 FROM_CARGO = HERE.parent / "from-cargo"
 CARGO_GUIZO = HERE.parents[1] / "cargo" / "cargo-guizo"
 # The projects with tests of their own, which run too, and how many each one has.
-OWN_TESTS = {"text": 2}
+OWN_TESTS = {"text": 2, "tasks": 2}
 
 
 def run(*command, cwd):

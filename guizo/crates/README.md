@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds 38 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds 40 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -44,6 +44,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`blocks`**](tests/blocks/src/main.rs)<br>`zstd`, through [a stand-in](#a-stand-in-for-a-crate)
 - [**`ureq2`**](tests/ureq2/src/main.rs)<br>`ureq` 2, with a server on this machine
 - [**`ureq3`**](tests/ureq3/src/main.rs)<br>`ureq` 3, with a server on this machine
+- [**`addresses`**](tests/addresses/src/main.rs)<br>`socket2`: options, addresses and two sockets that talk on this machine
 - [**`database`**](tests/database/src/main.rs)<br>`rusqlite`, with nothing in the project marked
 - [**`ciphers`**](tests/ciphers/src/main.rs)<br>`ring`
 - [**`swap`**](tests/swap/src/main.rs)<br>`self-replace`
@@ -60,8 +61,9 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`cells`**](tests/cells/src/main.rs)<br>`filetime` 0.2.29, `once_cell` as a static and a field, and the groups of a match of `regex` with `[]`
 - [**`scratch`**](tests/scratch/src/main.rs)<br>`tempfile`, through a stand-in
 - [**`signals`**](tests/signals/src/main.rs)<br>`ctrlc`, through a stand-in, and `wait-timeout`
-- [**`shapes`**](tests/shapes/src/main.rs)<br>No crate: functions and types of the project that take a `dyn` through a `?Sized` parameter
-- [**`failures`**](tests/failures/src/main.rs)<br>No crate: the error inside an `io::Error`, `CommandExt`, `type_name` of a type parameter, and `env::set_var` in the edition of 2021
+- [**`shapes`**](tests/shapes/src/main.rs)<br>No crate: functions and types of the project that take a `dyn`, text or a slice through a `?Sized` parameter
+- [**`failures`**](tests/failures/src/main.rs)<br>No crate: the error inside an `io::Error`, `CommandExt`, `type_name` of a type parameter, the ends of a pipe given to a program, and what the edition of 2021 says of `env::set_var` and of a returned `impl Trait`
+- [**`folders`**](tests/folders/src/main.rs)<br>No crate: a member that takes a module, text and bytes from outside its folder
 
 ## A crate that stays in Rust
 
@@ -114,7 +116,8 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 - `tokio` has no `task_local!` and no owned guards of its locks, and `select!` takes eight branches. Its network, processes and signals were not tried.
 - `rayon` has no parallel strings, no sorting by a cached key, no `intersperse` and no `par_chunk_by`, and `crossbeam-utils` has no `AtomicCell`.
 - `pin-project-lite` does not refuse a type of yours that has a `Drop` of its own, which Cargo does. Build with Cargo too.
-- A type parameter can't be `str`, a slice or a `dyn`. In the crates of your project, `from-cargo` writes `&dyn Trait` for a `&T` with `T: Trait + ?Sized` when the project has that `dyn` and the function names `T` nowhere else. With a `HashMap` of the library that is no trouble. With `IndexMap<&str, _>`, `map.get("a")` has to be `map.get(&"a")`, which Rust takes too.
+- A type parameter can't be `str`, a slice or a `dyn`. In the crates of your project, `from-cargo` writes `&dyn Trait` for a `&T` with `T: Trait + ?Sized` when the project has that `dyn` and the function names `T` nowhere else. Text and slices do go to a `&T` with `T: ?Sized + Trait`, if the function only borrows it, and if the trait has an `impl<T: ?Sized + Trait> Trait for &T`, as those of `serde` do, or one impl for all types that asks for nothing but traits of the library. An own trait with an `impl Trait for str` is not enough, and neither is a trait with an associated type. `&OsStr` and `&Path` don't go to such a parameter.
+- `IndexMap` finds a key by a `&str` or a slice when the key is a `String`, a `Vec`, or a `Box`, `Rc`, `Arc` or `Cow` of text. A `Borrow` impl of your own is not asked.
 - A patch can leave out what the compiler has no way to say. That of `indexmap` has no slices of a map, for one. A program that uses such a part does not build.
 - The processor's vector instructions have no name here, so `memchr` and the crates above it run their plain code, which is slower.
 - `tar` does not take an `Archive<dyn Read>`. Its `xattr` was not tried.
