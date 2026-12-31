@@ -393,7 +393,7 @@ Without `[permissions]` none of this happens, and `update` fetches nothing more 
 
 It can also be wrong in the other direction. A method of your own that is called `exists`, in a package that also names `std::path` or `std::fs`, counts as `files`. Code for another system counts too. Tests do not, where a package that uses this one does not get them.
 
-It read the 137 packages of this repository, 25.6 MB, in 17 seconds on one machine, and a second build takes the answer from `~/.cargo-guizo/reach`. The idea of permissions for each package, and the first list of paths, are from [cackle](https://github.com/cackle-rs/cackle) by David Lattimore, which asks the linker and sees what the compiler left in.
+It read the 137 packages of this repository, 25.6 MB, in 18 seconds on one machine, and a second build takes the answer from `~/.cargo-guizo/reach`. The idea of permissions for each package, and the first list of paths, are from [cackle](https://github.com/cackle-rs/cackle) by David Lattimore, which asks the linker and sees what the compiler left in.
 
 ### Libraries in Rust
 

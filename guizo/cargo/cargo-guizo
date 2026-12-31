@@ -1511,7 +1511,9 @@ _REACH = {
     "std::os": "everything", "std::os::linux::error": None,
     "std::os::raw": None, "std::os::unix::ffi": None, "std::os::windows::ffi": None,
     "std::arch::asm": "everything", "std::arch::global_asm": "everything", "std::arch::naked_asm": "everything",
-    "libc": "everything",
+    # these macros by their paths, since a `use` can give them another name
+    "std::include": "everything", "std::option_env": "environment", "std::include_str": "files",
+    "std::include_bytes": "files", "libc": "everything",
 }
 _REACH.update({"std::net::" + name: None for name in (
     "IpAddr", "Ipv4Addr", "Ipv6Addr", "SocketAddr", "SocketAddrV4", "SocketAddrV6", "AddrParseError")})
@@ -1584,6 +1586,9 @@ def _code_tokens(text, rust):
     try:
         tokens = _Tokens(text, rust).tokens[:-1]
     except CannotMark:
+        return _crude_tokens(text)
+    # One of these alone is of a character that this reader and the compiler end at different places.
+    if any(word in ("'", "\\") for _kind, word, _at in tokens):
         return _crude_tokens(text)
     aside = _crude_tokens(text[2:].partition("\n")[0], 2) if text.startswith("#!") else []
     for kind, _word, at in tokens:
@@ -1799,13 +1804,13 @@ class _Names:
             self.found.append(("unsafe", start, ""))
         if word == "mod":
             self.modules.add(after)
-        if after == "!" and self.word(at + 2) in _COVER_CLOSER:
-            self.macro(word, at + 3)
         if before == ".":
             if after in ("(", "::"):
                 self.found.append(("method", start, word))
             return at + 1
         names, behind = self.path(at)
+        if self.word(behind) == "!" and self.word(behind + 1) in _COVER_CLOSER:
+            self.macro(names[-1], behind + 2)
         if word in _KEYWORDS:  # `return ::std::fs::read(..)`; in old editions some of them are names too
             if after == "::":
                 self.paths.append((names, start))
@@ -1845,7 +1850,6 @@ class _Read:
             tests = self.only_tests()
             self.files = {file: it for file, it in self.files.items()
                           if not self.is_left_out(file) and not file.startswith(tests)}
-        self.macros = {name for it in self.files.values() for name in it.macros}
         # What names of this package mean, as paths of `std`: of all, and of those that another package can use.
         self.holders, self.shown, self.globs, self.shown_globs = {}, {}, set(), set()
         self.modules = None  # see `modules_of`
@@ -1921,6 +1925,7 @@ class _Reach:
         self.crates = {crate: it for it in self.packages.values() for crate in it.crates}
         while self.learn():
             pass
+        self.macros = {name for it in self.packages.values() for file in it.files.values() for name in file.macros}
         self.has_given_calls = any(kind == "given call" for it in self.packages.values() for file in it.files.values()
                                    for kind, _at, _what in file.found)
         self.known = {}  # not before: until then a name can come to mean more
@@ -2024,7 +2029,7 @@ class _Reach:
                     if not (self.modules_of(package) if what == "metadata" else near).isdisjoint(modules):
                         add(kind, at, what + "()")
             for word, at, macros in file.given:
-                if all(it in _PLAIN_MACROS and it not in package.macros for it in macros):
+                if all(it in _PLAIN_MACROS and it not in self.macros and it not in file.names for it in macros):
                     continue
                 if word in ("env", "option_env") and self.has_given_calls:
                     add("environment", at, "`%s` alone, given to %s!" % (word, macros[-1]))

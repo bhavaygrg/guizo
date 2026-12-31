@@ -203,6 +203,18 @@ class Escapes(unittest.TestCase):
     def test_a_text_that_the_reader_does_not_know(self):
         self.check("files", "use std::fs;\nfn f() { \"open }")
 
+    def test_a_character_that_only_the_compiler_reads(self):
+        self.check("files", r"""macro_rules! m { ($a:tt) => {} } m!('\ab' '"'); use std::fs; m!('"');""")
+
+    def test_a_macro_of_the_compiler_by_its_path_or_another_name(self):
+        self.check("everything", "std::include!(\"more.txt\");", "use std::include as i; i!(\"more.txt\");")
+        self.check("environment", "fn f() { core::option_env!(\"TOKEN\"); }", "use std::env as e; fn f() { e!(\"HOME\"); }")
+
+    def test_a_harmless_name_for_a_macro_from_elsewhere(self):
+        self.assertIn("everything", kinds("use low::println; fn f() { println!(std fs); }",
+                                          low="macro_rules! println { ($a:ident $b:ident) => { $a::$b::read(\"a\") } }"))
+        self.check("everything", "use crate::m as println; fn f() { println!(std fs); }")
+
     def test_a_brace_that_looks_like_a_proof(self):
         self.check("files", "fn f() requires { std::fs::read(\"a\") } {}")
 
