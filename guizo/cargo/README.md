@@ -150,6 +150,25 @@ note: nothing was proved. A test covers its own inputs and no others. `guizo pro
 
 In a file with `#![dialect(Rust)]` an overflow and a bad index do stop the program ([the guide](../../rattle/docs/GUIDE.md)), so a test and the fuzzer see them there. The library below has that line.
 
+### What is where
+
+`guizo map` prints what each file of a project declares, and `guizo show` one thing of it: its file and line, its declaration with the contract, and its doc comment. With `--callers` come the lines that use it. Neither compiles anything.
+
+```text
+$ guizo show change --callers
+src/main.rt:5
+    fn change(price: u64, paid: u64) -> u64
+        requires { price ≤ paid }
+        ensures nothing_is_kept { price + result ≡ paid }
+
+    The change for a price, from what was paid.
+
+    used on 1 line:
+      src/main.rt:14  in main  println!("{}", change(1250, 2000));
+```
+
+`guizo show Meter::add` asks for the one in `Meter`. `guizo map src --names` leaves the declarations out. Both ask the language server of the toolchain, which goes by names and knows no types. It can take two things of one name for one, and it misses a use through the name of another crate. So `--callers` also lists the other lines that have the word, and says that they may mean something else. The two commands are after v0.1.0-alpha.7, and their idea is from [Blood](https://github.com/anomalyco/blood).
+
 ### Warnings
 
 `guizo lint` prints what the compiler finds odd in the crates of the package: a variable, an import or a private item that nothing uses, a `mut` that nothing needs, code that never runs, a name in another style, and some of Clippy's lints. It is `rattle lint`, and [the reference](../../rattle/docs/REFERENCE.md#warnings) lists each one with what it misses. `#[allow(..)]` and `#[deny(..)]` set them in the source. A warning is no failure, unless you add `--deny`: then the command ends with 101. No file is changed.
@@ -322,6 +341,7 @@ A library in C needs no crate in Rust between. Put its name on the block that de
 | `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
 | `new`, `init`, `clean`, `pack` | Same | `package-new`, `init`, `clean`, `pack` |
 | `doctor`, `watch` | Same, and they take a folder without a manifest | `doctor`, `watch` |
+| `show`, `map` | New here. They ask the server of [`lsp`](../stack/lsp/src/lib.rs) | In the tests, with a stand-in for the server, and in [`try.sh`](../toolchain/try.sh) |
 | `lint` | New here. It starts `rattle lint` on each crate of the package | Only in the tests |
 | `fmt`, `doc` | New here. `fmt` is the formatter of Rattle, and `doc` the page writer of [`docs`](../stack/docs/src/lib.rs), both of the toolchain | Only in the tests and in [`try.sh`](../toolchain/try.sh) |
 | `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |

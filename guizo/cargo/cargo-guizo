@@ -30,6 +30,8 @@ the index, by name (`cargo guizo add http`, rfcs/0157-packages.md, step 5).
   cargo guizo run [-- ARGS]    build the program and run it
   cargo guizo check            check the package and make no program
   cargo guizo lint             warn about unused names and the like; --deny makes one a failure
+  cargo guizo show NAME        its declaration, its doc comment, and with --callers its uses
+  cargo guizo map [PATH]       what each file declares
   cargo guizo clean            remove target/
   cargo guizo doctor           say whether a build can start here, and what is missing
   cargo guizo watch            check again after each change (-x "test": another command)
@@ -9083,6 +9085,207 @@ def cmd_doc(args):
     say("Finished", str(out / "index.html"))
 
 
+# --- show and map ----------------------------------------------------------
+#
+# The idea of the two commands is from Blood (https://github.com/anomalyco/blood, commit
+# 63a0c19c18d48c8789183b847d10446208451af2, MIT). What a name means comes from the language server of
+# guizo/stack/lsp, which is asked here as an editor asks it. It goes by names, and not by types.
+
+class LanguageServer:
+    """The server for the folder `root`, spoken to over its input and output: one question, one answer."""
+
+    def __init__(self, root):
+        self.root, self.asked, self.open = root, 0, {}
+        program = _tool("guizo-lsp", "GUIZO_LSP")
+        try:
+            self.server = subprocess.Popen([program], cwd=str(root), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        except OSError as e:
+            die("could not start %s: %s" % (program, e))
+
+    def __enter__(self):
+        document = {"documentSymbol": {"hierarchicalDocumentSymbolSupport": True},
+                    "hover": {"contentFormat": ["plaintext"]}}
+        self.ask("initialize", {"processId": None, "rootUri": self.root.as_uri(),
+                                "capabilities": {"textDocument": document}})
+        self.send("initialized", {})
+        return self
+
+    def __exit__(self, *_):
+        self.server.kill()
+        self.server.communicate()
+
+    def send(self, method, params, **more):
+        body = json.dumps(dict(more, jsonrpc="2.0", method=method, params=params)).encode("utf-8")
+        try:
+            self.server.stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            self.server.stdin.flush()
+        except OSError:
+            die("the language server ended early")
+
+    def ask(self, method, params):
+        self.asked += 1
+        self.send(method, params, id=self.asked)
+        while True:
+            length = 0
+            while (line := self.server.stdout.readline()) not in (b"\r\n", b""):
+                name, _, value = line.partition(b":")
+                length = int(value) if name.lower() == b"content-length" else length
+            if not length:
+                die("the language server ended early")
+            answer = json.loads(self.server.stdout.read(length))
+            if answer.get("id") == self.asked:
+                if "error" in answer:
+                    die("the language server refused: %s" % answer["error"].get("message"))
+                return answer["result"]
+
+    def about(self, method, uri, place, **more):
+        return self.ask("textDocument/" + method, dict(more, textDocument={"uri": uri}, position=place))
+
+    def outline(self, uri):
+        """What the file declares, as a tree, each with the names around it in `path`."""
+        if uri not in self.open:
+            found = self.ask("textDocument/documentSymbol", {"textDocument": {"uri": uri}}) or []
+            todo = [(one, ()) for one in found]
+            while todo:
+                one, around = todo.pop()
+                one["path"] = around + (one["name"],)
+                todo += [(below, one["path"]) for below in one["children"]]
+            self.open[uri] = found
+        return self.open[uri]
+
+    def text(self, uri, place):
+        """The declaration at a place, in one line, and what its doc comment says."""
+        found = self.about("hover", uri, place)
+        code, _, docs = (found["contents"]["value"] if found else "").partition("\n\n")
+        return code, docs
+
+
+_UP_TO_THE_BODY = re.compile(r" (?:\{|(?:%s|requires|ensures|decreases)\b)" % "|".join(_COVER_CLAUSES))
+_AN_IMPL, _A_FUNCTION = 19, (6, 12)  # the numbers of the protocol for kinds of symbols
+
+
+def _asked_root(args):
+    here = find_manifest(args.manifest_path).parent
+    found = locate(here)
+    root = here if found is None else found[0].root
+    if found is None and not (here / MANIFEST).is_file() and package_root(here) is None:
+        die("%s has no %s and no src/main.rt or src/lib.rt" % (here, MANIFEST))
+    return root
+
+
+def _shown_file(root, uri):
+    path = Path(urllib.request.url2pathname(urlsplit(uri).path))
+    return path.relative_to(root).as_posix() if root in path.parents else str(path)
+
+
+def _all_symbols(tree):
+    for one in tree:
+        yield one
+        yield from _all_symbols(one["children"])
+
+
+def _inside(place, area):
+    return (area["start"]["line"], area["start"]["character"]) <= (place["line"], place["character"]) \
+        < (area["end"]["line"], area["end"]["character"])
+
+
+def cmd_show(args):
+    """Print the declaration and the doc comment of each thing with a name, and with --callers who uses it."""
+    _safe_streams()
+    root = _asked_root(args)
+    *around, name = args.name.split("::")
+    with LanguageServer(root) as server:
+        found = []
+        ours = {Path(path).as_uri() for path in watched_files(root)}
+        near = [one for one in server.ask("workspace/symbol", {"query": name}) if one["location"]["uri"] in ours]
+        for uri in dict.fromkeys(one["location"]["uri"] for one in near if one["name"] == name):
+            crate = Path(_shown_file(root, uri)).with_suffix("").parts
+            for one in _all_symbols(server.outline(uri)):
+                # `Meter::add` is in `impl Meter`, and `parse::number` can be in parse.rt
+                names = set(re.findall(r"\w+", " ".join(crate + one["path"][:-1])))
+                if one["name"] == name and one["kind"] != _AN_IMPL and names.issuperset(around):
+                    found.append((uri, one))
+        if not found:
+            others = sorted({one["name"] for one in near if one["name"] != name and " " not in one["name"]},
+                            key=lambda other: (abs(len(other) - len(name)), other))[:5]
+            die("nothing here is named %s%s" % (args.name, ". Near it: " + ", ".join(others) if others else ""))
+        declared = {(uri, one["selectionRange"]["start"]["line"]) for uri, one in found}
+        for number, (uri, one) in enumerate(found):
+            place = one["selectionRange"]["start"]
+            code, docs = server.text(uri, place)
+            print("%s%s:%d%s" % ("\n" if number else "", _shown_file(root, uri), place["line"] + 1,
+                                 " in " + " in ".join(reversed(one["path"][:-1])) if one["path"][1:] else ""))
+            print("\n".join("    " + line if line else "" for line in code.splitlines()))
+            if docs:
+                print("\n" + "\n".join("    " + line if line else "" for line in docs.splitlines()))
+            if args.callers:
+                _print_uses(server, root, uri, one, declared)
+
+
+def _print_uses(server, root, uri, one, declared):
+    """Each line that uses what `one` declares, with the function that it is in. The server can miss a use, such as
+    one through the name of another crate, so the other lines that have the word are printed too, as just that."""
+    name = one["name"]
+    found = server.about("references", uri, one["selectionRange"]["start"], context={"includeDeclaration": False})
+    uses = {(use["uri"], use["range"]["start"]["line"]): use["range"]["start"] for use in found or []}
+    others = {}
+    for path in sorted(watched_files(root)):
+        if path.endswith((".rt", ".rs")):
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+            for number, line in enumerate(text.split("\n")) if name in text else ():
+                word = re.search(r"\b%s\b" % re.escape(name), line.partition("//")[0])
+                if word and not {(Path(path).as_uri(), number)} & (uses.keys() | declared):
+                    others[Path(path).as_uri(), number] = {"line": number, "character": word.start()}
+
+    def show(places, most):
+        for where, start in list(places.items())[:most]:
+            path = Path(urllib.request.url2pathname(urlsplit(where[0]).path))
+            line = path.read_text(encoding="utf-8", errors="replace").split("\n")[start["line"]].strip()
+            near = [it for it in _all_symbols(server.outline(where[0]))
+                    if it["kind"] in _A_FUNCTION and _inside(start, it["range"])]
+            print("      %s:%d  %s  %s" % (_shown_file(root, where[0]), start["line"] + 1,
+                                           "in " + near[-1]["name"] if near else "outside a function", line))
+        if len(places) > most:
+            print("      and %d more" % (len(places) - most))
+    print("\n    used on %d line%s%s" % (len(uses), "" if len(uses) == 1 else "s", ":" if uses else ""))
+    show(uses, len(uses))
+    if others:
+        print("    the word is on %d other line%s, which may mean something else:" % (
+            len(others), "" if len(others) == 1 else "s"))
+        show(others, 20)
+
+
+def cmd_map(args):
+    """Print what each file of the package or workspace declares, with the line and the declaration."""
+    _safe_streams()
+    root = _asked_root(args)
+    folder = named_folder(args.folder) if args.folder else root
+    files = sorted(Path(path) for path in watched_files(root) if path.endswith((".rt", ".rs"))
+                   and (folder in Path(path).parents or folder == Path(path)))
+    if not files:
+        die("there is no .rt or .rs file of the project in %s" % folder)
+    count = 0
+    with LanguageServer(root) as server:
+        for path in files:
+            uri, lines = path.as_uri(), []
+
+            def walk(tree, depth):
+                for one in sorted(tree, key=lambda it: it["selectionRange"]["start"]["line"]):
+                    shown = one["name"]
+                    if one["kind"] != _AN_IMPL and not args.names:
+                        code = " ".join(server.text(uri, one["selectionRange"]["start"])[0].split())
+                        shown = _UP_TO_THE_BODY.split(code)[0].rstrip(";,") or shown
+                    lines.append("%6d  %s%s" % (one["selectionRange"]["start"]["line"] + 1, "  " * depth, shown))
+                    walk(one["children"], depth + 1)
+            walk(server.outline(uri), 0)
+            if lines:
+                print("%s%s" % ("\n" if count else "", path.relative_to(root).as_posix()))
+                print("\n".join(lines))
+                count += len(lines)
+    if not count:
+        die("nothing is declared in %s" % folder)
+
+
 # --- new and init ----------------------------------------------------------
 
 MAIN_RT = """\
@@ -10013,6 +10216,25 @@ def main():
     p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
     p.add_argument("--compiler", metavar="DIR", help="the compiler, as `build` takes it")
     p.set_defaults(fn=cmd_lint, quiet=False, offline=False, archives=None, target_dir=None)
+
+    p = sub.add_parser(
+        "show", help="print the declaration and the doc comment of a name, and who uses it",
+        description="Print each declaration with that name in the package or workspace, with its file and line. It "
+                    "asks the language server of the toolchain, which goes by names and not by types: two things of "
+                    "one name can be taken for one. Compiles nothing.")
+    p.add_argument("name", metavar="NAME", help="a name like price, or Meter::add for one inside another")
+    p.add_argument("--callers", action="store_true", help="also print each use, with its function and its line")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json of the project")
+    p.set_defaults(fn=cmd_show)
+
+    p = sub.add_parser(
+        "map", help="print what each file of the project declares",
+        description="Print the functions, types, traits, fields and modules that each .rt and .rs file of the package "
+                    "or workspace declares, with their lines. Compiles nothing.")
+    p.add_argument("folder", nargs="?", metavar="PATH", help="only the files in this folder, or this file")
+    p.add_argument("--names", action="store_true", help="names alone, without the declarations")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json of the project")
+    p.set_defaults(fn=cmd_map)
 
     p = sub.add_parser(
         "doc", help="write pages from the doc comments, as cargo doc does",

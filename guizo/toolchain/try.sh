@@ -240,6 +240,15 @@ if env -i PATH=/usr/bin:/bin python3 -c 'import sys; sys.exit(sys.version_info <
   grep -qF 'nothing_is_kept' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
     grep -qF 'A program with a promise' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
     fail "guizo doc wrote no page with the comment of the program"
+  # Both ask the language server that is in the archive.
+  for words in 'show change --callers' map; do
+    echo "== ${words%% *}: guizo $words"
+    # shellcheck disable=SC2016 # the script gets the command as $0
+    keep "${words%% *}" /usr/bin:/bin sh -c 'cd laid && exec "$0" "$@"' "$home/bin/guizo" $words ||
+      fail "guizo $words did not end well"
+    grep -qF 'fn change(price: u64, paid: u64) -> u64' "$out/${words%% *}.out" ||
+      fail "guizo $words did not print the function of the program"
+  done
 fi
 
 # The language server, spoken to as an editor does. It needs a Python, which not every system has.

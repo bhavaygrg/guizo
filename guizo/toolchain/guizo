@@ -20,6 +20,8 @@ usage: guizo prove [OPTION]... PROGRAM
        guizo build [OPTION]... PROGRAM
        guizo run [OPTION]... PROGRAM [ARGUMENT]...
        guizo test|bench|coverage|fuzz [FOLDER] [OPTION]...
+       guizo show NAME [--callers]
+       guizo map [PATH] [--names]
        guizo new FOLDER
        guizo lsp [--no-check | -- CHECK...]
        guizo fmt|lint|doc [FOLDER] [OPTION]...
@@ -45,6 +47,10 @@ proofs/.
   lint     warns about unused names, code that never runs and the like, and with --deny ends with 101
            if there is a warning. It needs Python 3.11, as fmt and doc do
   doc      writes pages from the doc comments of the crate into FOLDER/target/doc
+  show     prints the declaration and the doc comment of a name of this project, and with --callers
+           each place that uses it
+  map      prints what each file of this project declares, or those of PATH. These two need Python 3.11,
+           compile nothing and go by names
   new      makes a folder with a small program, a promise and its proof, for you to change
   bazel    puts the compiler in a checkout of Guizo, and the recorded proofs too, which it downloads,
            so that Bazel there neither builds the compiler nor proves the library again
@@ -179,7 +185,7 @@ in_cargo_style() {
   [ -f "$home/bin/cargo-guizo" ] || die "$home/bin/cargo-guizo is missing"
   "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2> /dev/null ||
     die "\`guizo $command\` needs python3, of version 3.11 or later"
-  if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+  if [ $# -gt 0 ] && [ "${1#-}" = "$1" ] && [ "$command" != show ] && [ "$command" != map ]; then
     if [ -d "$1" ]; then
       cd "$1"
       shift
@@ -384,7 +390,7 @@ case $command in
     lsp "$@"
     exit
     ;;
-  test | bench | coverage | fuzz | fmt | lint | doc) in_cargo_style "$command" "$@" ;;
+  test | bench | coverage | fuzz | fmt | lint | doc | show | map) in_cargo_style "$command" "$@" ;;
   version | --version)
     cat "$home/BUILD-INFO"
     exit

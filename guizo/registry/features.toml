@@ -1289,6 +1289,15 @@ note = "Some twenty lints, a few of them Clippy's, and no fixes. The compiler of
 
 [[feature]]
 area = "command"
+name = "A name's declaration, its uses, and a map of the project"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def cmd_show(args):'
+note = "`guizo show` and `guizo map` ask the language server, which goes by names and not by types. A use through the name of another crate is listed apart, as a line that has the word. After v0.1.0-alpha.7, and no public run of them is recorded yet."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"

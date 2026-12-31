@@ -47,6 +47,9 @@ if sys.argv[1] == "doc":
         page.parent.mkdir(parents=True)
         page.write_text("".join(line for line in source.read_text().splitlines(True) if line.startswith("//")))
     sys.exit(0)
+if sys.argv[1] in ("show", "map"):
+    print("nothing" if wrong == "names-nothing" else next(line for line in source.read_text().splitlines() if line.startswith("fn change")))
+    sys.exit(0)
 right = "== 750" in source.read_text()
 passes = {"passes-no-test": False, "passes-each-test": True}.get(wrong, right)
 print(f"test result: {'ok' if passes else 'FAILED'}. {int(passes)} passed; {int(not passes)} failed")
@@ -476,6 +479,7 @@ tried proves-a-command '/starts.rt must end with a refusal'
 tried sees-no-layout 'guizo fmt --check must end with 1'
 tried lays-nothing-out 'guizo fmt did not lay the file out again'
 tried writes-no-page 'guizo doc wrote no page'
+tried names-nothing 'guizo map did not print the function of the program'
 tried serves-nothing 'guizo lsp did not answer as an editor needs'
 tried names-another-line 'guizo lsp did not answer as an editor needs'
 tried shows-nothing 'guizo lsp did not answer as an editor needs'
