@@ -1637,6 +1637,15 @@ note = "With namespaces, and without a DTD, a schema or XPath. Takes and refuses
 
 [[feature]]
 area = "programs"
+name = "A server of tools for AI agents (MCP)"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/mcp/src/server.rs"
+shows = "pub fn serve("
+note = "Tools over standard input and output, in versions 2025-06-18 and 2025-11-25. No resources, prompts or HTTP. A script that plays the agent passes on a machine of the project. No agent has used it, and no public run has it yet. Tested, not proved."
+
+[[feature]]
+area = "programs"
 name = "A small SQL database in one file"
 state = "works"
 origin = "db"

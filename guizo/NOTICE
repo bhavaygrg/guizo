@@ -62,7 +62,7 @@ guizo/stack/cloud-jobs, guizo/stack/cbindgen and guizo/stack/serverless
   Open Rattle contributors. The text of the license is in guizo/stack/LICENSE, and guizo/stack/README.md names who
   wrote each library. The tests of crypto have vectors of Wycheproof (https://github.com/C2SP/wycheproof), and those of
   x509 have cases of x509-limbo (https://github.com/C2SP/x509-limbo), both under Apache-2.0: each file says which and
-  what was changed. Open Rattle is a modified version of Rattle. It is not affiliated with or endorsed by
+  what was changed. guizo/stack/mcp/src/rpc.rs has four functions of lsp. Open Rattle is a modified version of Rattle. It is not affiliated with or endorsed by
   Anthropic PBC.
 
 guizo/stack/normalization
