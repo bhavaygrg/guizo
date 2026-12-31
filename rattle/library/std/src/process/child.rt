@@ -139,6 +139,24 @@ impl From<ChildStderr> for Stdio {
     }
 }
 
+/// The other program reads from this end of a pipe.
+impl From<PipeReader> for Stdio {
+    #[partial]
+    #[unconfined]
+    fn from(end: PipeReader) -> Stdio {
+        Stdio::from(File::from(OwnedFd::from(end)))
+    }
+}
+
+/// The other program writes to this end of a pipe.
+impl From<PipeWriter> for Stdio {
+    #[partial]
+    #[unconfined]
+    fn from(end: PipeWriter) -> Stdio {
+        Stdio::from(File::from(OwnedFd::from(end)))
+    }
+}
+
 /// A program that was started. Dropping it neither waits for the program nor ends it.
 #[derive(Drop)]
 pub struct Child {
