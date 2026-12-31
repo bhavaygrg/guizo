@@ -254,7 +254,7 @@ cd ride
 try doctor 0 cargo-guizo doctor == 'ready to build'
 # It looks at the files until Ctrl+C, which `timeout` sends here.
 try watch 124 timeout --signal INT 20 cargo-guizo watch --exec build == 'for changes'
-try clean-keep 0 cargo-guizo clean --keep 1K == 'and kept'
+try clean-keep 0 guizo clean --keep 1K == 'and kept'
 try clean 0 cargo-guizo clean
 mkdir "$work/begun" && cd "$work/begun"
 try init 0 cargo-guizo init == 'Created'
@@ -262,8 +262,8 @@ try run-begun 0 cargo-guizo run
 cd "$work/ride"
 try add-path 0 cargo-guizo add --path ../fare == 'added fare 0.1.0'
 try tree 0 cargo-guizo tree == 'fare v0.1.0'
-try tree-unsafe 0 cargo-guizo tree --unsafe == '[no unsafe]'
-try tree-why 0 cargo-guizo tree --why fare == 'ride'
+try tree-unsafe 0 guizo tree --unsafe == '[no unsafe]'
+try tree-why 0 guizo tree --why fare == 'ride'
 try metadata 0 cargo-guizo metadata --pretty == '"format_version": 1'
 try add-archive 0 cargo-guizo add "file://$work/fare/fare-0.1.0.zip" == "$sha"
 try lock 0 cargo-guizo lock

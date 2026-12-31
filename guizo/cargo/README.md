@@ -303,14 +303,14 @@ ride v0.1.0 (/work/ride)
 `--why` turns the tree over: it shows who needs a package, up to the program. `--unsafe` says how often the code of each package has the word `unsafe`, and where. Comments and texts do not count. A package without the word can still be wrong, and `guizo prove` is what checks its contracts.
 
 ```text
-$ cargo-guizo tree --unsafe
+$ guizo tree --unsafe
 ride v0.1.0 (/work/ride)
 ├── low v0.1.0 (/work/low) [2 unsafe]
 └── mid v0.1.0 (/work/mid) [no unsafe]
     └── low v0.1.0 (/work/low) [2 unsafe]
 
 low: src/lib.rt:1, src/lib.rt:3
-$ cargo-guizo tree --why low
+$ guizo tree --why low
 low v0.1.0
 ├── ride
 └── mid v0.1.0 (needs 0.1.0)
@@ -326,7 +326,7 @@ allow = ["low"]
 
 From then on `add` and `update` refuse any other package that has it, and change nothing. For a package of an index they fetch the archive first. `tree --unsafe` ends with status 101 if one is there already.
 
-`cargo-guizo clean --keep 2G` removes what was written longest ago in `target`, until the rest has that size. The next build makes again what it misses.
+`guizo clean --keep 2G` removes what was written longest ago in `target`, until the rest has that size. The next build makes again what it misses.
 
 ### Libraries in Rust
 
