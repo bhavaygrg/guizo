@@ -19,16 +19,21 @@ import tempfile
 PAR_TESTS = "tools/par-tests/par_tests.py"
 RESULT = re.compile(r"(?m)^test result: \S+ (\d+) passed; (\d+) failed; (\d+) ignored;")
 
+SUMMARY = re.compile(r"(?m)^   \d+ test programs, \d+ at a time:")
+
 
 def facts(log):
     """What a log says. A program's own count is its last one, since a test can print that of a program that it started."""
     programs = passed = failed = ignored = alone = 0
     # What comes before the first program has no count.
-    for part in re.split(r"(?m)^ +(?=Running |Doc-tests )", log)[1:]:
+    parts = re.split(r"(?m)^ +(?=Running |Doc-tests )", log)[1:]
+    for number, part in enumerate(parts, 1):
         counts = RESULT.findall(part)
         if not counts:
-            # It ended before it could count.
-            programs, failed = programs + 1, failed + 1
+            # A program with a `main` of its own, or one that ended before it could count. PAR_TESTS says which failed, and a
+            # log that stops inside a program has none of its last lines.
+            stopped = number == len(parts) and not SUMMARY.search(part)
+            programs, failed = programs + 1, failed + (stopped or "error: test failed, to rerun" in part)
             continue
         right, wrong, left = (int(it) for it in counts[-1])
         if ", again (" in part.split("\n", 1)[0]:

@@ -35,7 +35,16 @@ class Facts(unittest.TestCase):
         self.assertEqual(self.of(WRONG + again), (1, 7, 1, 1, 1))
 
     def test_a_program_that_ends_before_its_count_failed(self):
-        self.assertEqual(self.of("     Running tests/c.rs (/w/c-1)\nsignal: 6\n" + RIGHT), (2, 10, 1, 2, 0))
+        died = "     Running tests/c.rs (/w/c-1)\nsignal: 6\nerror: test failed, to rerun pass `-p c --test c`\n"
+        self.assertEqual(self.of(died + RIGHT), (2, 10, 1, 2, 0))
+
+    def test_a_program_with_a_main_of_its_own_has_no_count_and_did_not_fail(self):
+        own = "     Running tests/d.rs (/w/d-1)\nd: ok\n"
+        self.assertEqual(self.of(own + RIGHT), (2, 10, 0, 2, 0))
+        self.assertEqual(self.of(RIGHT + own + "\n   2 test programs, 1 at a time: 3 s by the clock\n"), (2, 10, 0, 2, 0))
+
+    def test_a_log_that_stops_inside_a_program_has_a_failure(self):
+        self.assertEqual(self.of(RIGHT + "     Running tests/d.rs (/w/d-1)\nd: "), (2, 10, 1, 2, 0))
 
     def test_the_tests_of_the_documentation_count(self):
         log = "   Doc-tests antt_elab\n\nrunning 1 test\ntest result: ok. 1 passed; 0 failed; 0 ignored; " + TAIL
