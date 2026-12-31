@@ -24,7 +24,7 @@ gh attestation verify guizo-x86_64-linux.tar.zst --owner cfigueiroa --signer-wor
 GUIZO_ARCHIVE=$PWD/guizo-x86_64-linux.tar.zst sh install.sh
 ```
 
-The second command checks a statement that the forge signed: which workflow made the archive, in which run and from which commit. The versions up to v0.1.0-alpha.7 were signed under the project's first address. For a later one, write `guizo-lang` in place of `cfigueiroa`, both times. The third is the same script as above, with the archive that you have.
+The second command checks a statement that the forge signed: which workflow made the archive, in which run and from which commit. The versions up to v0.1.0-alpha.7 were signed under the project's first address. For a later one, write `guizo-project` in place of `cfigueiroa`, both times. The third is the same script as above, with the archive that you have.
 
 That command asks the forge for the statement. To check it without an account, or if the forge finds none, take the copy of v0.1.0-alpha.7 in [attestations](attestations/v0.1.0-alpha.7.jsonl), and add `--bundle v0.1.0-alpha.7.jsonl`. A later version has its own as `attestations.jsonl`, beside the archive. The signature is checked in the same way, so it does not matter who gave you the file.
 
@@ -177,7 +177,7 @@ A program without a contract, such as `hello.rt`, can have a verdict too. It the
 gh attestation verify guizo-x86_64-linux.tar.zst --owner cfigueiroa --signer-workflow cfigueiroa/guizo/.github/workflows/toolchain.yml
 ```
 
-For a version after v0.1.0-alpha.7, write `guizo-lang` in place of `cfigueiroa`, both times.
+For a version after v0.1.0-alpha.7, write `guizo-project` in place of `cfigueiroa`, both times.
 
 It signs `SBOM.cdx.json` for the archive too. With `--predicate-type https://cyclonedx.org/bom` the same command checks that one.
 

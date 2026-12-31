@@ -240,7 +240,9 @@ if env -i PATH=/usr/bin:/bin python3 -c 'import sys; sys.exit(sys.version_info <
     fail "guizo fmt --check must end with 1 on a file that is not laid out"
   fi
   guizo fmt fmt "$work/page/laid" || fail "guizo fmt did not end well"
-  cmp -s "$home/new/src/main.rt" "$work/page/laid/src/main.rt" || fail "guizo fmt did not lay the file out again"
+  # Not every system has `cmp`.
+  [ "$(sha256sum < "$home/new/src/main.rt")" = "$(sha256sum < "$work/page/laid/src/main.rt")" ] ||
+    fail "guizo fmt did not lay the file out again"
   guizo doc doc "$work/page/laid" || fail "guizo doc did not end well"
   grep -qF 'nothing_is_kept' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
     grep -qF 'A program with a promise' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
