@@ -103,13 +103,13 @@ A row counts as working only when a test in this repository uses it and passed i
 - [**Types and traits**](../guizo/docs/FEATURES.md#types-and-traits): 10 of 11 rows<br>**Works:** Generics, trait objects, `impl Trait`, destructors, and values that must be used up<br>**Not there:** A check, while it builds, of types that grow without end
 - [**Async**](../guizo/docs/FEATURES.md#async): 8 of 9 rows<br>**Works:** `async fn`, `.await`, a runtime with timers and sockets, `select!`<br>**Not there:** `async` closures that lend what they hold
 - [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 21 of 23 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for the rest of it
-- [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 14 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
-- [**Networking**](../guizo/docs/FEATURES.md#networking): 6 of 10 rows<br>**Works:** Addresses, TCP, UDP, and HTTP/1.1 over sockets<br>**Not there:** A client of HTTP/2 or of QUIC, a review of the TLS
-- [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 5 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
+- [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 15 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
+- [**Networking**](../guizo/docs/FEATURES.md#networking): 8 of 10 rows<br>**Works:** Addresses, TCP, UDP, HTTP/1.1, HTTP/2 and WebSocket<br>**Not there:** A client of QUIC, a review of the TLS
+- [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 6 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
 - [**Proofs**](../guizo/docs/FEATURES.md#proofs): 6 of 8 rows<br>**Works:** What a function returns, what a program reads and writes, and that it ends<br>**Not there:** A proof for every safe program, and time
 - [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 10 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Most crates from crates.io
 - [**Tools**](../guizo/docs/FEATURES.md#tools): 8 of 10 rows<br>**Works:** Errors that point at the line, a formatter, an interpreter<br>**Not there:** Line numbers in a debugger
-- [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 15 of 22 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server, a small database, regular expressions, SHA-256<br>**Not there:** A review of the encryption, an interface on a screen
+- [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 20 of 22 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server and a client, apps with accounts, PostgreSQL, Redis, a small database, regular expressions, SHA-256<br>**Not there:** A review of the encryption, an interface on a screen
 - [**Systems**](../guizo/docs/FEATURES.md#systems): 2 of 5 rows<br>**Works:** Linux on a processor of the level x86-64-v3. Programs for Windows and for Linux on ARM64 in part, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** A recorded run on Windows and on ARM64, the compiler itself on any of them, and programs for macOS
 
 ## Why not plain Rattle?
