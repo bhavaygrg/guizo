@@ -420,14 +420,16 @@ fn can_stand_in(items: &Items, reference: Head) -> bool {
     is_lang(items, reference, LangItem::RefStr) || is_lang(items, reference, LangItem::RefSlice)
 }
 
-/// Whether each bound that names the parameter is one of a library trait that treats a stand-in alike.
+/// Whether each bound that names the parameter is one of a library trait that treats a stand-in alike, or asks another
+/// type for a trait that takes the parameter: no such trait has an impl for `str`, which is no argument of it.
 fn asks_library(items: &Items, item: &Item, index: u32) -> bool
     requires { IsIn items.now item.now }
 {
     for parameter in item.generics().parameters() {
         if let Parameter::Witness(bound) = parameter
             && mentions(item.table(), *bound, index)
-            && !matches!(trait_in(item.table().head_at(*bound)), Some(id) if treats_alike(items, id))
+            && !matches!(trait_in(item.table().head_at(*bound)), Some(id) if treats_alike(items, id)
+                || trait_on(item.table(), *bound, index).is_none() && !has_associated_type(items, id))
         {
             return false;
         }

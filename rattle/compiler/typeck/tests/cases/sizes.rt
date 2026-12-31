@@ -110,6 +110,25 @@ fn shown_of<T: ?Sized + Shown>(value: &T) -> usize { value.shown() }
 
 fn a_stand_in_under_a_blanket(text: &str) -> usize { shown_of(text) }
 
+// No impl can have `str` as the argument of such a trait, so it can't tell the two apart.
+trait Lends<Q: ?Sized> { fn is(&self, query: &Q) -> bool; }
+
+impl<T: PartialEq> Lends<T> for T { fn is(&self, query: &T) -> bool { self == query } }
+
+impl Lends<&str> for alloc::boxed::Box<str> { fn is(&self, query: &&str) -> bool { **self == **query } }
+
+trait Finds<K: ?Sized> { fn finds(&self, key: &K) -> bool; }
+
+impl<Q: ?Sized, K: ?Sized + Lends<Q>> Finds<K> for Q { fn finds(&self, key: &K) -> bool { key.is(self) } }
+
+struct Keys<K>(K);
+
+impl<K> Keys<K> { fn has<Q: ?Sized + Finds<K>>(&self, query: &Q) -> bool { query.finds(&self.0) } }
+
+fn a_stand_in_as_an_argument(keys: &Keys<alloc::boxed::Box<str>>, text: &str) -> bool { keys.has(text) }
+
+fn no_need_of_a_stand_in(keys: &Keys<u8>) -> bool { keys.has(&1) }
+
 trait Named { fn named(&self) -> u8; }
 
 impl<T: ?Sized + Name> Named for T { fn named(&self) -> u8 { self.name() } }
