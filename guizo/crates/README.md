@@ -25,7 +25,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
-- [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex`, `fastrand` and `shlex`, and two tests of its own
+- [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex`, `fastrand`, `shlex` and `once_cell`, and two tests of its own
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
 - [**`handmade`**](tests/handmade/src/main.rs)<br>Two crates of macros that the project has of its own, with derives, attributes and macros called by name. One uses `syn` and `quote`, and one uses nothing

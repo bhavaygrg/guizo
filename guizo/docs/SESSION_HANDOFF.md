@@ -6,6 +6,7 @@ Last update: 2026-12-27. Dates and times are UTC.
 
 ## Where things stand
 
+- The patch for `once_cell` 1.21.4 makes [the issue program](https://github.com/guizo-project/guizo/issues/10) build. It and the `text` fixture agreed with Cargo on x86-64 Linux with Guizo v0.1.0-alpha.7. The [crate comparison](../crates/README.md#what-was-tried) covers static `Lazy` initialization and both kinds of cell.
 - The fork exists and is identical to its base except for the fork's own paths and the changes that [DIVERGENCES.md](DIVERGENCES.md) declares: a section of `AGENTS.md`, and the corrections of defects of the base with their tests.
 - The foundation is merged: pull request 1 went into `main` on 2026-12-20. Its merge commit was `2638a3b61` and is `4c361a7ff` since the history of `main` was rewritten that day ([VERIFICATION.md](VERIFICATION.md#the-rewrite-of-2026-12-20)). `main`, `upstream-main` and the tags `rattle-base-*` are protected by rules on the forge.
 - The checker was built from source in continuous integration seven times: four times by `antt-build` and three times by `antt-recheck`, twice on Linux on ARM64.
@@ -27,6 +28,7 @@ Last update: 2026-12-27. Dates and times are UTC.
 ## In flight
 
 - **AnTT on macOS**<br>**State:** [The test notes](TESTING.md#antt-on-arm64) group the 47 failures of run 51831211882. The missing `timeout` and the path fixture have fixes. The timing result needs confirmation.<br>**Next action:** Rerun the rest and elaborator shards on macOS. Run the timing test by itself and obtain the first completed command-2 and correction jobs.
+
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Item. -->
 
 - **An uninterrupted second build**<br>**State:** Not done. The one attempt, [run 50706143396](https://github.com/cfigueiroa/guizo/actions/runs/50706143396), needed more than its 320 minutes: stages 0 and 1 took 17,350 seconds on its machine. The script now records memory and swap for each stage, reserves 1.5 times the measured seconds before each of stages 2 to 5, and can give up after a slow stage 0 (`stage0_limit_seconds`) and start again (`retry_runs`).<br>**Next action:** Start `bootstrap-probe` at the tag `guizo-before-corrections`, the last commit of `main` with the sources of the first build, because a run on `main` now builds other sources and its checksum cannot be compared. Give it `clean`, `budget_minutes` 320, `stage0_limit_seconds` 850 and `retry_runs` 6. The limit of 850 is a HYPOTHESIS: stage 0 took 793 seconds on the machine that finished and 918 on the one that did not, and 805 and 799 on two machines that built only part of the stages. Read each run once, when it has ended, and record it whatever it gives.
