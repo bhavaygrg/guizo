@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::watcher::{IN_Q_OVERFLOW, translate};
@@ -168,4 +168,71 @@ fn only_a_folder_can_be_added() {
     assert!(watcher.add(&dir.join("a")).is_err());
     assert!(watcher.add(&dir.join("missing")).is_err());
     fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Each name that was told as made or moved in, with its path under `top`.
+fn arrived(events: &[Event], top: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for event in events {
+        if let Event::Changed { folder, name, change, .. } = event {
+            if *change == Change::Made || *change == Change::MovedIn {
+                found.push(folder.join(name).strip_prefix(top).unwrap().to_path_buf());
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn a_tree_tells_of_the_folders_that_were_there_and_of_new_ones() {
+    let dir = folder();
+    fs::create_dir_all(dir.join("old/deep")).unwrap();
+    let mut watcher = Watcher::nonblocking().unwrap();
+    watcher.add_tree(&dir).unwrap();
+    fs::write(dir.join("old/deep/a"), "text").unwrap();
+    assert!(arrived(&drain(&mut watcher), &dir).contains(&PathBuf::from("old/deep/a")));
+    // What is in a folder before the watcher reads of it is told too.
+    fs::create_dir_all(dir.join("new/inner")).unwrap();
+    fs::write(dir.join("new/inner/early"), "text").unwrap();
+    assert!(arrived(&drain(&mut watcher), &dir).contains(&PathBuf::from("new/inner/early")));
+    fs::write(dir.join("new/inner/late"), "text").unwrap();
+    assert!(arrived(&drain(&mut watcher), &dir).contains(&PathBuf::from("new/inner/late")));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_folder_that_moves_in_a_tree_is_named_by_its_new_path() {
+    let dir = folder();
+    let other = folder();
+    fs::create_dir_all(dir.join("a/deep")).unwrap();
+    let mut watcher = Watcher::nonblocking().unwrap();
+    watcher.add_tree(&dir).unwrap();
+    fs::rename(dir.join("a"), dir.join("b")).unwrap();
+    drain(&mut watcher);
+    fs::write(dir.join("b/deep/x"), "text").unwrap();
+    assert!(arrived(&drain(&mut watcher), &dir).contains(&PathBuf::from("b/deep/x")));
+    // What leaves the tree is not heard of again.
+    fs::rename(dir.join("b"), other.join("gone")).unwrap();
+    drain(&mut watcher);
+    fs::write(other.join("gone/deep/y"), "text").unwrap();
+    assert_eq!(drain(&mut watcher), Vec::new());
+    fs::remove_dir_all(&dir).unwrap();
+    fs::remove_dir_all(&other).unwrap();
+}
+
+#[test]
+fn a_removed_tree_says_nothing_and_a_link_is_not_followed() {
+    let dir = folder();
+    let other = folder();
+    fs::create_dir_all(dir.join("a/deep")).unwrap();
+    std::os::unix::fs::symlink(&other, dir.join("link")).unwrap();
+    let mut watcher = Watcher::nonblocking().unwrap();
+    watcher.add_tree(&dir).unwrap();
+    fs::write(other.join("x"), "text").unwrap();
+    assert_eq!(drain(&mut watcher), Vec::new());
+    watcher.remove(&dir).unwrap();
+    fs::write(dir.join("a/deep/y"), "text").unwrap();
+    assert_eq!(drain(&mut watcher), Vec::new());
+    fs::remove_dir_all(&dir).unwrap();
+    fs::remove_dir_all(&other).unwrap();
 }

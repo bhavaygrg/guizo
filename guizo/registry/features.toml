@@ -886,7 +886,7 @@ run = "stack"
 test = "watch::tests::a_new_file_is_made_and_written"
 file = "guizo/stack/watch/src/watcher.rs"
 shows = "pub fn add(&mut self, folder: &Path)"
-note = "A library to build with, over `inotify` of Linux. It watches folders one by one, not trees. Tested, not proved."
+note = "A library to build with, over `inotify` of Linux. It watches folders one by one, or whole trees with `add_tree`. No recorded run has the tests of trees yet. Tested, not proved."
 
 # Networking
 

@@ -4,7 +4,7 @@
 //! The watcher: its descriptor, its folders, and what a record means.
 
 use std::ffi::OsString;
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, Read};
 #[allow(unused_imports)] // Rustc needs it for `from_vec`, which the library of Guizo has on the type.
 use std::os::unix::ffi::OsStringExt;
@@ -25,6 +25,7 @@ const IN_UNMOUNT: u32 = 0x2000;
 pub(crate) const IN_Q_OVERFLOW: u32 = 0x4000;
 const IN_IGNORED: u32 = 0x8000;
 const IN_ONLYDIR: u32 = 0x0100_0000;
+const IN_DONT_FOLLOW: u32 = 0x0200_0000;
 const IN_ISDIR: u32 = 0x4000_0000;
 
 // The flags of `inotify_init1`: those of `O_NONBLOCK` and `O_CLOEXEC`.
@@ -132,6 +133,8 @@ pub struct Watcher {
     // The descriptor of `inotify`. A `File` reads it and closes it.
     file: File,
     folders: Vec<(i32, PathBuf)>,
+    // The folders that were added with all that is under them.
+    trees: Vec<PathBuf>,
 }
 
 impl Watcher {
@@ -150,12 +153,134 @@ impl Watcher {
         let descriptor = sys::init(flags)?;
         // SAFETY: the descriptor was just made, is open, and nothing else owns it.
         let file = unsafe { File::from_raw_fd(descriptor) };
-        Ok(Watcher { file, folders: Vec::new() })
+        Ok(Watcher { file, folders: Vec::new(), trees: Vec::new() })
     }
 
     /// Watches the folder. The events name it by this path. A folder that is watched already, under
     /// this path or another, takes this one. A path that is not a folder is an error.
     pub fn add(&mut self, folder: &Path) -> io::Result<()> {
+        self.add_with(folder, WATCHED)
+    }
+
+    /// Watches the folder and every folder under it, also those that are made or moved in later. A link
+    /// to a folder under it is not followed. What is in a new folder before it is watched is told as
+    /// [`Change::Made`], so a name can be told as made twice. A folder that moves within the tree leaves
+    /// and comes back. Linux has a limit of watches: `/proc/sys/fs/inotify/max_user_watches`.
+    pub fn add_tree(&mut self, folder: &Path) -> io::Result<()> {
+        self.add(folder)?;
+        self.trees.push(folder.to_path_buf());
+        let mut already = Vec::new();
+        self.walk(folder, &mut already)
+    }
+
+    // Watches the folders under `top`, and puts in `found` an event for each name that is there.
+    fn walk(&mut self, top: &Path, found: &mut Vec<Event>) -> io::Result<()> {
+        let mut left = vec![top.to_path_buf()];
+        while let Some(folder) = left.pop() {
+            let entries = match fs::read_dir(&folder) {
+                Ok(entries) => entries,
+                // It was deleted or moved since it was seen. Its own events say so.
+                Err(error) if vanished(&error) => continue,
+                Err(error) => return Err(error),
+            };
+            for entry in entries {
+                let entry = entry?;
+                let is_folder = match entry.file_type() {
+                    Ok(kind) => kind.is_dir(),
+                    Err(error) if vanished(&error) => continue,
+                    Err(error) => return Err(error),
+                };
+                let path = entry.path();
+                if is_folder {
+                    match self.add_with(&path, WATCHED | IN_DONT_FOLLOW) {
+                        Ok(()) => left.push(path),
+                        Err(error) if vanished(&error) => {}
+                        Err(error) => return Err(error),
+                    }
+                }
+                found.push(Event::Changed {
+                    folder: folder.clone(),
+                    name: entry.file_name(),
+                    change: Change::Made,
+                    is_folder,
+                    cookie: 0,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn in_a_tree(&self, path: &Path) -> bool {
+        let mut index = 0;
+        while index < self.trees.len() {
+            if path.starts_with(&self.trees[index]) {
+                return true;
+            }
+            index += 1;
+        }
+        false
+    }
+
+    // Takes away the watches of `top` and of the folders under it.
+    fn forget(&mut self, top: &Path) -> io::Result<()> {
+        let mut answer = Ok(());
+        let mut index = 0;
+        while index < self.folders.len() {
+            if self.folders[index].1.starts_with(top) {
+                let (watch, _) = self.folders.remove(index);
+                let removed = sys::remove(self.file.as_raw_fd(), watch);
+                if answer.is_ok() {
+                    answer = removed;
+                }
+            } else {
+                index += 1;
+            }
+        }
+        answer
+    }
+
+    // Keeps the watches of the trees in step with an event, and gives the event and what it brings.
+    fn follow(&mut self, event: Event, events: &mut Vec<Event>) {
+        let mut under = Vec::new();
+        match &event {
+            Event::Changed { folder, name, change, is_folder: true, .. } => {
+                let path = folder.join(name);
+                if self.in_a_tree(&path) {
+                    if *change == Change::MovedOut {
+                        // Linux keeps the watches of a folder that moved, and of those under it. A
+                        // watch that is gone by now is as good.
+                        let _ = self.forget(&path);
+                    } else if *change == Change::Made || *change == Change::MovedIn {
+                        let watched = match self.add_with(&path, WATCHED | IN_DONT_FOLLOW) {
+                            Ok(()) => self.walk(&path, &mut under),
+                            Err(error) => Err(error),
+                        };
+                        if let Err(error) = watched {
+                            if !vanished(&error) {
+                                under.push(Event::Lost);
+                            }
+                        }
+                    }
+                }
+            }
+            // Folders may have been made and nobody heard of them.
+            Event::Lost => {
+                let mut index = 0;
+                while index < self.trees.len() {
+                    let top = self.trees[index].clone();
+                    let _ = self.walk(&top, &mut Vec::new());
+                    index += 1;
+                }
+            }
+            _ => {}
+        }
+        events.push(event);
+        for event in under {
+            events.push(event);
+        }
+    }
+
+    fn add_with(&mut self, folder: &Path, mask: u32) -> io::Result<()> {
         let mut path = folder.as_os_str().as_encoded_bytes().to_vec();
         let mut at = 0;
         while at < path.len() {
@@ -165,7 +290,7 @@ impl Watcher {
             at += 1;
         }
         path.push(0);
-        let watch = sys::add(self.file.as_raw_fd(), &path, WATCHED)?;
+        let watch = sys::add(self.file.as_raw_fd(), &path, mask)?;
         let mut index = 0;
         while index < self.folders.len() && self.folders[index].0 != watch {
             index += 1;
@@ -177,9 +302,17 @@ impl Watcher {
         Ok(())
     }
 
-    /// Stops watching the folder that was added under this path. It says nothing for one that is not
-    /// watched.
+    /// Stops watching the folder that was added under this path, and all under it when it was added
+    /// with [`add_tree`](Watcher::add_tree). It says nothing for one that is not watched.
     pub fn remove(&mut self, folder: &Path) -> io::Result<()> {
+        let mut index = 0;
+        while index < self.trees.len() {
+            if self.trees[index].as_os_str() == folder.as_os_str() {
+                self.trees.remove(index);
+                return self.forget(folder);
+            }
+            index += 1;
+        }
         let mut index = 0;
         while index < self.folders.len() && self.folders[index].1.as_os_str() != folder.as_os_str() {
             index += 1;
@@ -211,14 +344,28 @@ impl Watcher {
             Ok(found) => found,
             Err(_) => return Err(io::Error::new(io::ErrorKind::InvalidData, "a record cut short")),
         };
-        let mut moved = Vec::new();
-        translate(&found, &mut self.folders, &mut events, &mut moved);
-        for &watch in &moved {
-            // Linux keeps the watch of a folder that moved. It may be gone by now, which is as good.
-            let _ = sys::remove(self.file.as_raw_fd(), watch);
+        let mut at = 0;
+        while at < found.len() {
+            // One record at a time: what it brings has to be watched before the next one is read.
+            let mut said = Vec::new();
+            let mut moved = Vec::new();
+            translate(&found[at..at + 1], &mut self.folders, &mut said, &mut moved);
+            for &watch in &moved {
+                // Linux keeps the watch of a folder that moved. It may be gone by now, which is as good.
+                let _ = sys::remove(self.file.as_raw_fd(), watch);
+            }
+            for event in said {
+                self.follow(event, &mut events);
+            }
+            at += 1;
         }
         Ok(events)
     }
+}
+
+fn vanished(error: &io::Error) -> bool {
+    let kind = error.kind();
+    kind == io::ErrorKind::NotFound || kind == io::ErrorKind::NotADirectory
 }
 
 impl AsRawFd for Watcher {
