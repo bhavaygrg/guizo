@@ -192,11 +192,31 @@ def with_includes(text, out):
     written = r'include!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"OUT_DIR"\s*\)\s*,\s*"/?([^"]+)"\s*,?\s*\)\s*,?\s*\)(\s*;)?'
 
     def put(match):
-        inside = (out / match[1]).read_text(encoding="utf-8")
         value = text[:match.start()].rstrip()[-1:] in ("=", "(", ",", "&", "[")
+        if not (out / match[1]).is_file():  # A `cfg` that is off asks for it.
+            return match[0] if value else "const _: () = ();"
+        inside = (out / match[1]).read_text(encoding="utf-8")
         return "(%s)%s" % (inside, match[2] or "") if value else inside
 
     return re.sub(written, put, text)
+
+
+def with_files_of_its_own(text, file, folder, inner=()):
+    """The text with the files of the crate that an `include!("x.rs")` between its items names."""
+    def put(match):
+        named = (file.parent / match[3]).resolve()
+        if named in inner or not named.is_file() or not named.is_relative_to(folder.resolve()):
+            return match[0]
+        inside = with_files_of_its_own(named.read_text(encoding="utf-8"), named, folder, (*inner, named))
+        if not match[1]:
+            return match[2] + inside
+        # An attribute is for all that the file has, so it goes on a macro that writes the file.
+        if "$" in inside:
+            return match[0]
+        name = "included_" + re.sub(r"\W", "_", match[3])
+        return "macro_rules! %s { () => {\n%s\n} }\n%s%s%s!{}" % (name, inside, match[1], match[2], name)
+
+    return re.sub(r'(?m)((?:^[ \t]*#\[[^\n]*\][ \t]*\n)*)^([ \t]*)include!\s*[({]\s*"([^"]+)"\s*,?\s*[)}]\s*;?', put, text)
 
 
 # The functions of `libc` that take any number of arguments and that its patch gives a fixed number: how many have a type
@@ -663,6 +683,8 @@ def put_stand_in(to, name, folder, package, features, lock, links, names):
                    "deps": [behind, *sorted(names[one] for _, one in links), "alloc", "std"]}, behind: entry}
 
 
+# A macro under one of these is there for the tests of its own crate.
+NEVER_BUILT = "test|doctest|miri|coverage|coverage_nightly|docsrs"
 FRAGMENTS = {"ident": r"(?:r#)?\w+", "literal": r'(?:"(?:[^"\\]|\\.)*"|\w+)', "meta": r"[^\]]*",
              "path": r"(?:r#)?\w+(?:\s*::\s*(?:r#)?\w+)*"}
 
@@ -743,7 +765,8 @@ def macros_in(package):
     for match in re.finditer(r"#\s*\[\s*proc_macro(_derive|_attribute)?\b\s*(\()?", text):
         said = text[match.end():end_of(text, match.end())] if match[2] else ""
         function = re.search(r"\bpub\s+fn\s+(\$?\w+)", text[match.end():])
-        if not function:
+        begun = max(text.rfind(sign, 0, match.start()) for sign in "};{") + 1
+        if not function or re.search(r"#\s*\[\s*cfg\s*\(\s*(?:%s)\s*\)" % NEVER_BUILT, text[begun:match.end() + function.start()]):
             continue
         kind = {"_derive": "derive", "_attribute": "attribute", None: "function"}[match[1]]
         helpers = re.search(r"\battributes\s*\((.*)\)", said, re.S)
@@ -770,12 +793,16 @@ def without_marks(text):
     return "".join(out) + text[last:]
 
 
-def write_stub(folder, macros):
+# These write text for the pages of a crate, and nothing of the program. They need not run.
+FOR_PAGES = {"document-features"}
+
+
+def write_stub(folder, macros, for_pages=False):
     """What stands for a crate of macros in the program: its names, so that a `use` of them still holds."""
     lines = ["// Written by from-cargo. The macros of this crate ran before the compiler."]
     for _, name, _, _ in macros:
-        lines += ["#[macro_export]", "macro_rules! %s {" % name,
-                  "    ($($t:tt)*) => { compile_error!(\"from-cargo did not write out `%s`\"); };" % name, "}"]
+        gives = '""' if for_pages else "compile_error!(\"from-cargo did not write out `%s`\");" % name
+        lines += ["#[macro_export]", "macro_rules! %s {" % name, "    ($($t:tt)*) => { %s };" % gives, "}"]
     (folder / "src").mkdir(parents=True)
     (folder / "src" / "lib.rs").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="")
 
@@ -924,6 +951,23 @@ def with_unsafe_changes(text):
     return "".join(out) + text[last:]
 
 
+# The keywords of Rust and those of Guizo.
+KEYWORDS = set("""
+Self _ abstract as async await become box break const continue crate do dyn else ensures enum extern
+false final fn for gen ghost if impl in let loop macro match mod move mut override priv pub ref
+requires return self static struct super trait true try type typeof unsafe unsized use virtual where
+while yield
+""".split())
+
+
+def with_plain_names(text):
+    """The text with `r#name` as `name`, which is the same. The compiler takes the first one for a keyword alone."""
+    if "r#" not in text:
+        return text
+    text, kept = hidden(text)
+    return shown(re.sub(r"\br#(\w+)", lambda one: one[0] if one[1] in KEYWORDS else one[1], text), kept)
+
+
 def with_static_boxes(text):
     """The text where a closure's parameter `Box<dyn Trait>` is `Box<dyn Trait + 'static>`. The compiler takes the first
     one for a box that may borrow, and then refuses to give it to a thread."""
@@ -948,7 +992,8 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
     with_texts(folder, Path(target["src_path"]).parent, package)
     for file in (folder / "src").rglob("*.rs"):
         text = file.read_text(encoding="utf-8")
-        changed = of_an_edition(text, target["edition"])
+        changed = with_files_of_its_own(text, file, folder) if "include!" in text else text
+        changed = with_plain_names(of_an_edition(changed, target["edition"]))
         if args.behind_dyn and not package["source"]:
             changed, kept = hidden(changed)
             changed = with_sizes_of_slices(without_slice_names(changed))
@@ -1063,21 +1108,22 @@ def main():
     args.structs = structs_behind_dyn(texts, args.behind_dyn)
     args.to = empty_folder(args.to)
     program = None
-    if macros:
-        program = macro_program(args, packages, whole, macros, said)
+    running = {i for i in macros if packages[i]["name"] not in FOR_PAGES}
+    if running:
+        program = macro_program(args, packages, whole, running, said)
     # {package: {crate of macros: the names in its source that lead there}}
     reach = {}
     for one in order:
         reach[one] = defaultdict(set)
         for extern, other in links[one]:
-            for macro in {other} if other in macros else reach[other]:
+            for macro in {other} if other in running else reach[other]:
                 reach[one][macro].add(extern)
 
     crates, patched, written, lock = {}, set(), 0, Path(meta["workspace_root"]) / "Cargo.lock"
     for one in order:
         package = packages[one]
         if one in macros:
-            write_stub(args.to / "crates" / names[one], listed[one])
+            write_stub(args.to / "crates" / names[one], listed[one], one not in running)
             crates[names[one]] = {"path": "crates/" + names[one], "edition": "2021", "tests": False, "deps": []}
             continue
         if one in outside:

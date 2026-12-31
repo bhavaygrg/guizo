@@ -35,6 +35,21 @@ fn block_on<F: Future>(f: F) -> F::Output {
     loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }
 }
 
+#[rustversion::since(1.80)]
+fn since() -> &'static str { "a compiler of today" }
+#[rustversion::before(1.80)]
+fn since() -> &'static str { "an old compiler" }
+
+mod sizes {
+    pastey::paste! {
+        pub fn [<get_ width>]() -> u32 { 40 }
+        pub fn [<get_ height>]() -> u32 { 2 }
+    }
+}
+
+#[cfg(target_pointer_width = "64")]
+include!("large.rs");
+
 fn main() {
     for d in Direction::iter() { println!("{} {:?} {}", d, d, d.as_ref()); }
     println!("{} {:?} {:?}", Direction::COUNT, Direction::from_str("s"), Direction::from_str("up"));
@@ -43,4 +58,5 @@ fn main() {
     println!("{:?} {:?}", b, bytemuck::pod_read_unaligned::<Header>(b) == h);
     let s: Box<dyn Store> = Box::new(Fixed(21));
     println!("{:?} {}", block_on(s.load("a")), block_on(s.twice("a")) + block_on(s.twice("b")));
+    println!("{} {} {}", since(), sizes::get_width() + sizes::get_height(), r#sum(r#LARGE, 1));
 }

@@ -27,7 +27,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 - [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex`, `fastrand`, `shlex` and `once_cell`, and two tests of its own
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
-- [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
+- [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros, `rustversion`, `pastey`
 - [**`handmade`**](tests/handmade/src/main.rs)<br>Two crates of macros that the project has of its own, with derives, attributes and macros called by name. One uses `syn` and `quote`, and one uses nothing
 - [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap`, `flate2`, `slab` and `fixedbitset`
 - [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
@@ -122,7 +122,8 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 - `anyhow` keeps the memory of each error until the program ends.
 - `type_name::<T>()` of a function's own `T` needs `T: Any`. In the crates of your project `from-cargo` adds that bound, and nothing adds it to a generic function that calls the first one. The text can differ from Rust's, as it can between two versions of Rust.
 - A closure's parameter `Box<dyn Trait>` can't borrow. In the crates of your project `from-cargo` writes `Box<dyn Trait + 'static>` for it, since the compiler would refuse to give the box to a thread.
-- A crate of macros that defines them through a `macro_rules!` of its own, as `zerocopy-derive` does, is not recognized.
+- A procedural macro that stands in the text of a `macro_rules!`, as `paste!` often does, is not run: the compiler refuses the call.
+- `zerocopy-derive` is read, and does not build yet.
 - Only Linux on x86-64.
 
 ## Whose code this is

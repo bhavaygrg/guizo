@@ -49,10 +49,41 @@ class Macros(unittest.TestCase):
         self.assertEqual(macros(rules + "make!(ops::add, Add, add_derive, add);\nmake!(\n    r#as::r#mut,\n    AsMut,\n    as_mut,\n    one,\n    two,\n);\nmake!(eq, Eq, eq_derive);"),
                          [("derive", "Add", ["add"], "add_derive"), ("derive", "AsMut", ["one", "two"], "as_mut"), ("derive", "Eq", [], "eq_derive")])
 
+    def test_a_macro_for_the_tests_of_its_crate_is_left_out(self):
+        self.assertEqual(macros("#[cfg(coverage_nightly)]\n#[coverage(off)]\n#[proc_macro]\n#[doc(hidden)]\npub fn no(i: T) -> T {}\n"
+                                "#[proc_macro]\n#[cfg(doctest)]\npub fn nor(i: T) -> T {}\n#[proc_macro]\npub fn one(i: T) -> T {}"),
+                         [("function", "one", [], "one")])
+
     def test_what_cannot_be_read_is_said(self):
         with self.assertRaises(SystemExit) as said:
             macros("macro_rules! make { ($a:ident) => { #[proc_macro_derive($a)] pub fn go(i: T) -> T {} } }\nmake!(one two);")
         self.assertIn("make!(one two)", str(said.exception))
+
+
+class Names(unittest.TestCase):
+    def test_a_raw_name_stays_raw_only_for_a_keyword(self):
+        self.assertEqual(from_cargo.with_plain_names('let r#name = r#type; f(r#"r#name"#, r"r#a"); // r#name\nlet r#ghost = br#"x"#;'),
+                         'let name = r#type; f(r#"r#name"#, r"r#a"); // r#name\nlet r#ghost = br#"x"#;')
+
+
+class Files(unittest.TestCase):
+    def test_a_file_of_the_crate_is_put_where_it_is_included(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder) / "src"
+            (src / "deep").mkdir(parents=True)
+            (src / "made.rs").write_text('const A: u8 = 1;\ninclude!("deep/more.rs");\n', encoding="utf-8")
+            (src / "deep/one.rs").write_text("const C: u8 = 3;", encoding="utf-8")
+            (src / "deep/more.rs").write_text('include!("../made.rs");\nconst B: u8 = 2;\n', encoding="utf-8")
+            text = '#[cfg(not(x))]\ninclude!("deep/one.rs");\ninclude!("made.rs");\ninclude!("gone.rs");\nlet a = include!("made.rs");\n'
+            self.assertEqual(from_cargo.with_files_of_its_own(text, src / "lib.rs", Path(folder)),
+                             "macro_rules! included_deep_one_rs { () => {\nconst C: u8 = 3;\n} }\n#[cfg(not(x))]\nincluded_deep_one_rs!{}\n"
+                             'const A: u8 = 1;\ninclude!("../made.rs");\nconst B: u8 = 2;\n\n\n'
+                             'include!("gone.rs");\nlet a = include!("made.rs");\n')
+
+    def test_a_file_of_the_build_script_that_was_not_written_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            text = '#[cfg(x)]\ninclude!(concat!(env!("OUT_DIR"), "/made.rs"));\nfn a() {}\n'
+            self.assertEqual(from_cargo.with_includes(text, Path(folder)), "#[cfg(x)]\nconst _: () = ();\nfn a() {}\n")
 
 
 if __name__ == "__main__":
