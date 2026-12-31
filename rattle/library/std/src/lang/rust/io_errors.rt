@@ -11,6 +11,7 @@
 
 mod unproved;
 
+use core::mem::ManuallyDrop;
 use crate::boxed::Box;
 use crate::error;
 use crate::io::{Error, ErrorKind, Kept};
@@ -37,7 +38,7 @@ impl Error {
 fn inside(error: &Error) -> Option<&(dyn error::Error + Drop + Send + Sync + 'static)> {
     let custom = error.custom()?;
     match custom.kept() {
-        Some(kept) => Some(&*kept.error),
+        Some(kept) => Some(&**kept.error),
         // One that the library made, whose own type nobody can name.
         None => Some(custom),
     }
@@ -46,5 +47,5 @@ fn inside(error: &Error) -> Option<&(dyn error::Error + Drop + Send + Sync + 'st
 #[partial]
 fn made_from(kind: ErrorKind, error: Box<dyn error::Error + Drop + Send + Sync>) -> Error {
     let texts = Error::new(kind, &error);
-    texts.keeping(Box::leak(Box::new(Kept { error })))
+    texts.keeping(Box::leak(Box::new(Kept { error: ManuallyDrop::new(error) })))
 }

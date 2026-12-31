@@ -3,6 +3,7 @@
 
 use core::alloc::AllocError;
 use core::marker::Model;
+use core::mem::ManuallyDrop;
 use core::str;
 use crate::boxed::Box;
 use crate::error;
@@ -58,11 +59,17 @@ pub(crate) struct Custom<'a> {
     kept: Option<&'a Kept>,
 }
 
+/// A drop of this leaves the error, since nothing says that a drop of a `dyn` neither panics nor does anything else.
 #[derive(Drop)]
-#[partial]
-#[never_panics]
 pub(crate) struct Kept {
-    pub(crate) error: Box<dyn error::Error + Drop + Send + Sync>,
+    pub(crate) error: ManuallyDrop<Box<dyn error::Error + Drop + Send + Sync>>,
+}
+
+/// The value of a `dyn` depends on what a call's lifetimes end with, and that of an `Error` is not to, so that other
+/// types may hide one.
+impl Model for Kept {
+    ghost Value = { ⊤ };
+    ghost Kept = { λ _. tt };
 }
 
 /// Both texts of a message of about 60 bytes fit.

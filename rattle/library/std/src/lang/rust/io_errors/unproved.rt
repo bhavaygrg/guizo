@@ -4,6 +4,7 @@
 //! Taking the error out of an `io::Error`. Nothing tells a proof that an `io::Error` is the only one that has it.
 
 use core::any::NotGeneric;
+use core::mem::ManuallyDrop;
 use crate::boxed::Box;
 use crate::error;
 use crate::error::unproved::{Downcast, DowncastRef};
@@ -47,5 +48,5 @@ fn taken_from(error: Error) -> Option<Box<dyn error::Error + Drop + Send + Sync>
     // SAFETY: `made_from` leaked this box and gave its address to one `io::Error`, which is gone with this call.
     let kept: Box<Kept> = unsafe { Box::from_raw((kept as *const Kept).cast_mut()) };
     let Kept { error } = *kept;
-    Some(error)
+    Some(ManuallyDrop::into_inner(error))
 }
