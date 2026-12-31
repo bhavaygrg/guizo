@@ -4,6 +4,7 @@
 normalization:normalization:
 model:model:
 world:world:
+allocations:allocations:
 watch:watch:
 terminal:terminal:
 regex-lite:regex_lite:

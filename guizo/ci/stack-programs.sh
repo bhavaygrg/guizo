@@ -152,6 +152,18 @@ for kind in guizo rust; do
   diff "$work/notes.wanted" "$out/notes.$kind.out" >&2 || fail "notes, $kind: a client got something else"
 done
 
+# The one that counts what a function allocates: the two compilers count the same, and the page of `allocations` shows it.
+"$stack/build.sh" "$stack/examples/longest_word.rs" "$work/words.guizo" allocations
+rustc --edition 2024 --crate-type rlib --crate-name allocations "$stack/allocations/src/lib.rs" -o "$work/liballocations.rlib"
+rustc --edition 2024 --extern "allocations=$work/liballocations.rlib" "$stack/examples/longest_word.rs" -o "$work/words.rust"
+for kind in guizo rust; do
+  "$work/words.$kind" > "$out/words.$kind.out" || fail "longest_word, $kind: it failed"
+  [ "$(wc -l < "$out/words.$kind.out")" = 2 ] || fail "longest_word, $kind: it does not say two lines"
+  while IFS= read -r line; do
+    grep -qxF -- "$line" "$stack/allocations/README.md" || fail "longest_word, $kind: the page does not have: $line"
+  done < "$out/words.$kind.out"
+done
+
 # The page whose app runs in the program: the view that comes first, and what a click on "One more" changes.
 "$stack/build.sh" "$stack/examples/live_counter.rs" "$work/live.guizo" http server ui ui-live ui-state
 rustc --edition 2024 -L "$work" "${externs[@]}" "$stack/examples/live_counter.rs" -o "$work/live.rust"

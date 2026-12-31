@@ -1421,6 +1421,15 @@ file = "guizo/stack/world/src/failures.rs"
 shows = "pub fn every_failure"
 note = "The program has to use the traits of `world` in place of `std::fs`. There are no links, no permissions and no sockets in memory. Its tests pass on a machine of the project, and no public run has them yet."
 
+[[feature]]
+area = "tools"
+name = "Finding code that allocates more than agreed"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/allocations/src/lib.rs"
+shows = "pub fn at_most"
+note = "The program names the allocator that counts, and only the thread that asks is counted. With Guizo a `#[test]` can't do that, since the program that runs the tests has the default allocator: a small program has to ask. Its tests pass on a machine of the project, and no public run has them yet."
+
 # Libraries for programs
 
 [[feature]]
