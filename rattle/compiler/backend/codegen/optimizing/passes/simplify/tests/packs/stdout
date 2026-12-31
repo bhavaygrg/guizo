@@ -3,3 +3,6 @@ ok: in place
 ok: a store through another register
 ok: an address from a stored word
 ok: a word that is also read alone
+ok: two words of a loop, read after it
+ok: a word of a loop, read twice after it
+ok: two words of a loop, read in it
