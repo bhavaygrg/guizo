@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/docs/src/run.rs, commit
-// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// 4f36dbef49b2921158e45ac58736b33c6f5cbd3e, under Apache-2.0.
+// Modified by the Guizo project: this note was added, and a crate whose root is `lib.rs` or `main.rs` is read too, as before.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -50,32 +50,31 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 /// The file of module `name` declared in `parent` (a file under `src`):
-/// `NAME.rs` or `NAME/mod.rs` in the parent's own folder, which for
-/// `lib.rs`, `main.rs` and `mod.rs` is the folder they are in, and for
-/// `a.rs` is `a/`. Exactly one of the two must be there.
+/// `NAME.rt`, `NAME.rs` or `NAME/mod.rs` in the parent's own folder, which for
+/// `lib.rt`, `main.rt` and `mod.rs` is the folder they are in, and for
+/// `a.rt` is `a/`. Exactly one of the three must be there, as for the compiler.
 pub fn module_file(parent: &Path, name: &str) -> Result<PathBuf, String> {
     let folder = match parent.file_name().and_then(|n| n.to_str()) {
-        Some("lib.rs" | "main.rs" | "mod.rs") => parent.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        Some("lib.rt" | "main.rt" | "lib.rs" | "main.rs" | "mod.rs") => parent.parent().unwrap_or(Path::new(".")).to_path_buf(),
         _ => parent.with_extension(""),
     };
-    let flat = folder.join(format!("{name}.rs"));
-    let nested = folder.join(name).join("mod.rs");
-    match (flat.is_file(), nested.is_file()) {
-        (true, false) => Ok(flat),
-        (false, true) => Ok(nested),
-        (true, true) => Err(format!("module {name}: both {} and {} are there", flat.display(), nested.display())),
-        (false, false) => Err(format!("module {name}: neither {} nor {} is there", flat.display(), nested.display())),
+    let places = [folder.join(format!("{name}.rt")), folder.join(format!("{name}.rs")), folder.join(name).join("mod.rs")];
+    let mut there = places.iter().filter(|path| path.is_file());
+    match (there.next(), there.next()) {
+        (Some(file), None) => Ok(file.clone()),
+        (Some(one), Some(other)) => Err(format!("module {name}: both {} and {} are there", one.display(), other.display())),
+        (None, _) => Err(format!("module {name}: {} is not there, nor a .rs file", places[0].display())),
     }
 }
 
-/// Reads the crate in `dir` (`src/lib.rs`, else `src/main.rs`) and every
+/// Reads the crate in `dir` (`src/lib.rt`, else `src/main.rt`) and every
 /// public module it reaches, each as its path and what it says.
 pub fn read_crate(dir: &Path) -> Result<Vec<(Vec<String>, Module)>, String> {
     let src = dir.join("src");
-    let root = [src.join("lib.rs"), src.join("main.rs")]
+    let root = [src.join("lib.rt"), src.join("main.rt"), src.join("lib.rs"), src.join("main.rs")]
         .into_iter()
         .find(|p| p.is_file())
-        .ok_or_else(|| format!("{}: no src/lib.rs or src/main.rs", dir.display()))?;
+        .ok_or_else(|| format!("{}: no src/lib.rt or src/main.rt", dir.display()))?;
     let mut out = Vec::new();
     let mut todo = vec![(Vec::new(), root)];
     while let Some((path, file)) = todo.pop() {
@@ -104,10 +103,24 @@ pub fn generate(dir: &Path, out: &Path) -> Result<Vec<String>, String> {
     let krate = crate_name(dir)?;
     let src = dir.join("src").canonicalize().map_err(|e| format!("{}: {e}", dir.join("src").display()))?;
     let out_full = std::path::absolute(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    // `canonicalize` gives a `\\?\C:\...` path on Windows, which `absolute` never does, so `out`
-    // is also compared with `src` in the form that `absolute` gives.
     let src_absolute = std::path::absolute(dir.join("src")).map_err(|e| format!("{}: {e}", dir.join("src").display()))?;
-    if out_full.starts_with(&src) || out_full.starts_with(&src_absolute) {
+    // Resolve symlinks on the deepest existing ancestor of `out` so symlinked output paths cannot escape into `src`.
+    let mut probe = out_full.as_path();
+    let mut tail = Vec::new();
+    let out_resolved = loop {
+        if let Ok(canon) = probe.canonicalize() {
+            let mut joined = canon;
+            for part in tail.into_iter().rev() {
+                joined.push(part);
+            }
+            break joined;
+        }
+        let Some(name) = probe.file_name() else { break out_full.clone() };
+        let Some(parent) = probe.parent() else { break out_full.clone() };
+        tail.push(name.to_os_string());
+        probe = parent;
+    };
+    if out_full.starts_with(&src) || out_full.starts_with(&src_absolute) || out_resolved.starts_with(&src) {
         return Err(format!("{}: the pages may not go inside the crate's src", out.display()));
     }
     let modules = read_crate(dir)?;

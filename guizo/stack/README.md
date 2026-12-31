@@ -114,7 +114,7 @@ Each crate is built from one source with two compilers, the published one of thi
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
 - **[`lsp`](lsp/src/lib.rs)**<br>**What it does:** A language server for programs, and an extension for VS Code: [see below](#a-language-server-for-programs)<br>**Tests that pass with Guizo:** 80 · **With `rustc`:** 80<br>**Who wrote it:** noler-projects, Qsai Wolf, ggerasimenkov
-- **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests that pass with Guizo:** 9 · **With `rustc`:** 9<br>**Who wrote it:** noler-projects, Alec Fritsch
+- **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does. `guizo doc` starts it, in an archive packed after v0.1.0-alpha.7<br>**Tests that pass with Guizo:** 20 · **With `rustc`:** 20<br>**Who wrote it:** noler-projects, Alec Fritsch
 - **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests that pass with Guizo:** 17 · **With `rustc`:** 17<br>**Who wrote it:** noler-projects, Qsai Wolf, Simon Driescher
 - **[`cbindgen`](cbindgen/src/lib.rs)**<br>**What it does:** Writes a C header for the functions that a crate exports, and names those that it leaves out<br>**Tests that pass with Guizo:** 18 · **With `rustc`:** 18<br>**Who wrote it:** noler-projects, Qsai Wolf
 - **[`no-panic`](no-panic/src/lib.rs)**<br>**What it does:** Finds the places in a source file that can panic<br>**Tests that pass with Guizo:** 15 · **With `rustc`:** 15<br>**Who wrote it:** AlxcBTW, Qsai Wolf, noler-projects

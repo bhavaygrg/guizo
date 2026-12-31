@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// From Open Rattle (https://github.com/openrattleorg/rattle), stack/docs/src/lib.rs, commit
-// bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// From Open Rattle (https://github.com/openrattleorg/rattle), stack/docs/src/lib.rt, commit
+// 4f36dbef49b2921158e45ac58736b33c6f5cbd3e, under Apache-2.0.
+// Modified by the Guizo project: this note was added, the file is named `.rs` and does not name its dialect.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -10,7 +10,7 @@
 //! `docs`: API pages made from a crate's doc comments. Issue #246.
 //!
 //! `docs CRATE [OUT]` reads the crate in the folder CRATE, starting at
-//! `src/lib.rs` (or `src/main.rs`) and following each `pub mod NAME;` to
+//! `src/lib.rt` (or `src/main.rt`) and following each `pub mod NAME;` to
 //! its file, and writes one HTML page per module to OUT: `index.html` for
 //! the crate, `CRATE.a.b.html` for module `a::b`, with a search box.
 //!
@@ -20,13 +20,15 @@
 //! building or checking the code; it reads the text only, so it runs on a
 //! crate that does not compile.
 //!
-//! The properties it keeps, tested in `tests.rs`:
+//! The properties it keeps, tested in `tests.rt`:
 //! - a file's `//!` text is its module's doc, and each public item (fn,
 //!   struct, enum, trait, const, static, type, mod) at its top, or `pub fn`
 //!   of an inherent `impl` there, is listed with its `///` text (through
 //!   attributes, blank lines and plain comments) and its declaration up to the body or the
 //!   value, a long one with all its lines; `pub(crate)` and private items,
 //!   and anything inside a function, are not;
+//! - a `pub use` is shown where it is passed on, with a link to where it is
+//!   written when that is known; `as` and a circle are handled;
 //! - braces in comments (nested block comments too), strings, raw strings
 //!   and char literals never change what counts as the top of the file;
 //! - every word from the source is escaped on the page, so a doc comment
@@ -34,17 +36,17 @@
 //!   fenced code, `code` spans and links;
 //! - a link goes to an item of the crate that its path names from where the
 //!   comment is, or to an `http` or `https` address, and any other bracket
-//!   stays text;
+//!   stays text; enum variants and public named struct fields have their
+//!   own anchors under their type;
 //! - the search list has every module and item that has a place on a page,
 //!   with its address, and the search script adds text only;
 //! - each public module gets its own page, linked from its parent's, and a
 //!   private one none;
-//! - a `pub mod` whose file is missing (or that has both `NAME.rs` and
+//! - a `pub mod` whose file is missing (or that has both `NAME.rt` and
 //!   `NAME/mod.rs`) stops the run before any page is written, and the
 //!   pages never go inside the crate's `src`.
 //!
-//! Not read: `#[path]` on a module, `/** */` doc comments, `pub use`, and
-//! struct fields and enum variants on their own.
+//! Not read: `#[path]` on a module, or `/** */` doc comments.
 
 pub mod links;
 pub mod page;

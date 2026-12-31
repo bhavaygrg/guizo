@@ -36,6 +36,7 @@ SOURCES = (".rs", ".rt")
 COMMIT = "bb6e3cf11ffa11708186ffb9928490b528d508d2"
 # The libraries that are from another commit than that. Every file of json that changed since is one that is ahead.
 LATER = {
+    "docs": "4f36dbef49b2921158e45ac58736b33c6f5cbd3e",
     "json": "a0582d826dd6f805ca2345c12ac156852eceab3c",
     "lsp": "4f36dbef49b2921158e45ac58736b33c6f5cbd3e",
 }
@@ -45,7 +46,7 @@ LEFT_OUT = frozenset({"image/src/jpeg.rs",
                       *(f"image/src/jpeg/{it}.rs" for it in ("color", "dct", "decode", "encode", "entropy", "meta", "tests"))})
 # Libraries whose sources are `.rt` files of the dialect of Rust in the origin. Here each is an `.rs` file without
 # the line that names the dialect, since `rustc` builds the same sources.
-DIALECT = frozenset({"lsp"})
+DIALECT = frozenset({"docs", "lsp"})
 DIALECT_LINE = b"#![dialect(Rust)]\n\n"
 # Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
 OWN = frozenset({"mmap", "normalization", "regex-lite", "restart", "terminal", "ui-window", "watch"})
@@ -56,6 +57,14 @@ ONLY_RUSTC = '#[cfg(panic = "unwind")]\n'
 # In place of a new text: what stands there, with the pictures as PNG.
 AS_PNG = "\0as png"
 EDITS: dict[str, tuple[str, list[tuple[str | tuple[str, str], str]]]] = {
+    "docs/src/run.rs": (
+        "this note was added, and a crate whose root is `lib.rs` or `main.rs` is read too, as before",
+        [
+            ('Some("lib.rt" | "main.rt" | "mod.rs")', 'Some("lib.rt" | "main.rt" | "lib.rs" | "main.rs" | "mod.rs")'),
+            ('let root = [src.join("lib.rt"), src.join("main.rt")]',
+             'let root = [src.join("lib.rt"), src.join("main.rt"), src.join("lib.rs"), src.join("main.rs")]'),
+        ],
+    ),
     "toml/src/tests.rs": (
         "this note was added, and a comment after each address of the example, for leak-scan",
         [
