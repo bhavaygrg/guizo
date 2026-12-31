@@ -158,6 +158,8 @@ Was it made with AI, who reviews, how do you check this without trusting us? [Qu
 
 **Who wrote the corrections?** Other people did, first, but for a few. Guizo tests their work, brings it together, and [names each one](https://guizo-lang.org/faults/).
 
+**Who runs it?** [Caio Figueiroa](https://github.com/shipsfromrio), a lawyer and engineer in Rio de Janeiro. Caio started the fork, and decides what goes in.
+
 **I know Rust. Where do I start?** [The guide](../rattle/docs/GUIDE.md), then [the primer](../antt/docs/primer.md) on proofs. For an AI agent there are [skills](../skills).
 
 **What is it for?** Aegis, a privacy network that people at risk may rely on one day. Tests are not enough for that. [Charter](../guizo/docs/PROJECT_CHARTER.md) and [roadmap](../guizo/docs/ROADMAP.md)
