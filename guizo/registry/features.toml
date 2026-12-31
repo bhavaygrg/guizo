@@ -1327,6 +1327,15 @@ note = "`guizo tree --unsafe` counts the word `unsafe` in the code of each packa
 
 [[feature]]
 area = "command"
+name = "Permissions for each package"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def refuse_reach('
+note = "`guizo tree --can` says which packages name files, the network, other programs, C and more, and `[permissions]` in `.rattle/config.toml` makes `add`, `update` and `build` refuse the rest. It reads names, so a function that a package is given gets past it, and Bazel does not ask it."
+
+[[feature]]
+area = "command"
 name = "Why a package is here, and a limit for `target`"
 state = "partly"
 origin = "cargo_guizo"

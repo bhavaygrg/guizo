@@ -54,7 +54,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo show NAME` | After v0.1.0-alpha.7. Prints the declaration and the doc comment of a name of the project that you are in. With `--callers`, also each line that uses it |
 | `guizo map [PATH]` | After v0.1.0-alpha.7. Prints what each file of the project declares, or the files of PATH |
 | `guizo lint [FOLDER]` | After v0.1.0-alpha.7. Warns about unused names, code that never runs and the like. With `--deny`, a warning ends it with status 101 |
-| `guizo tree` | After v0.1.0-alpha.7. Prints the packages that this one uses. With `--unsafe`, how often each has unsafe code, and with `--why PACKAGE`, which of them need it |
+| `guizo tree` | After v0.1.0-alpha.7. Prints the packages that this one uses. With `--can`, what the code of each reaches, such as files or the network, with `--unsafe`, how often each has unsafe code, and with `--why PACKAGE`, which of them need it |
 | `guizo clean` | After v0.1.0-alpha.7. Removes `target`, or with `--keep 2G` only its oldest files, until the rest has that size |
 | `guizo fmt [FOLDER]` | After v0.1.0-alpha.7. Lays out the `.rt` files of a crate with the formatter of Rattle. With `--check`, only names those that would change |
 | `guizo doc [FOLDER]` | After v0.1.0-alpha.7. Writes a page for each public module from its doc comments into `target/doc`. It compiles nothing |

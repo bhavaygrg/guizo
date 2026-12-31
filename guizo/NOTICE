@@ -45,6 +45,9 @@ guizo/cargo
   The command cargo rattle of Open Rattle (https://github.com/openrattleorg/rattle) and its tests, under
   Apache-2.0, Copyright 2026 Zdgsd and Copyright 2026 Open Rattle contributors. Modified: each file says what
   changed, and guizo/cargo/README.md names the authors. The text of the license is in guizo/cargo/LICENSE.
+  The first paths of the table _REACH in guizo/cargo/cargo-guizo are from cackle
+  (https://github.com/cackle-rs/cackle), at commit f9f09eeb1f016aaf50adb8e7503efeef3d28595d, under MIT or Apache-2.0,
+  Copyright 2023 Google LLC and 2023 The Cackle authors. David Lattimore wrote it.
 
 guizo/stack/no-panic, guizo/stack/foreign, guizo/stack/ui, guizo/stack/ui-state, guizo/stack/datetime,
 guizo/stack/ui-primitives, guizo/stack/ui-charts, guizo/stack/ui-terminal, guizo/stack/http, guizo/stack/http2,

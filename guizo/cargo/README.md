@@ -328,6 +328,73 @@ From then on `add` and `update` refuse any other package that has it, and change
 
 `guizo clean --keep 2G` removes what was written longest ago in `target`, until the rest has that size. The next build makes again what it misses.
 
+### What a package can reach
+
+`guizo tree --can` reads the code of each package and says what it names of the world outside: files, the network, other programs and so on. It builds nothing for that. Here `rates` reads a price from a file, and `fare` only counts:
+
+```text
+$ guizo tree --can
+ride v0.1.0 (/work/ride)
+├── fare v0.1.0 (/work/fare) [nothing found]
+└── rates v0.1.0 (/work/rates) [files]
+
+rates
+  files at src/lib.rt:5 (std::fs::read_to_string)
+```
+
+A project says what each package may do in `.rattle/config.toml`. A package that is not there may do nothing of this list:
+
+```toml
+[permissions]
+rates = ["files"]
+```
+
+From then on `add`, `update`, `build`, `run`, `check` and `test` refuse a package that reaches more. They say where, and which line would allow it. This is the answer after somebody put a connection into `fare`:
+
+```text
+$ cargo-guizo build
+cargo guizo: refused (permissions): this is more than `[permissions]` of /work/ride/.rattle/config.toml gives:
+  fare 0.1.0
+    network at src/lib.rt:3 (std::net::TcpStream), src/lib.rt:6 (std::net::TcpStream::connect)
+Read that code. If you allow it, put this line below [permissions], in the place of what stands there for the same package:
+  fare = ["network"]
+Nothing was built
+```
+
+`update` also says what a new version reaches and the old one did not, even if you allow it:
+
+```text
+cargo guizo: updating rates 0.1.0 -> 0.1.1
+cargo guizo: note: rates 0.1.1 reaches more than 0.1.0 did:
+  network at src/lib.rt:7 (std::net::TcpStream::connect)
+```
+
+Without `[permissions]` none of this happens, and `update` fetches nothing more than before. The code of your own project is never asked.
+
+| Word | What the code names |
+|---|---|
+| `files` | `std::fs`, the file parts of `std::os`, and methods such as `exists` of a path |
+| `network` | `std::net`, and the sockets of Unix. An address alone, such as `IpAddr`, is nothing |
+| `programs` | `std::process`, but for the end of the own program |
+| `environment` | `std::env` and `env!`, so variables, arguments and the current folder |
+| `clock`, `random` | `Instant` and `SystemTime`. `RandomState`, and the random numbers of the system |
+| `unsafe` | The word `unsafe`. `unsafe.allow` gives it too |
+| `build` | A [library in Rust](#libraries-in-rust), whose build scripts run on your computer |
+| `everything` | Code in C (`extern`), `asm!`, `std::os::linux`, which has the calls of the system, a file of code that is not read, or crates of Cargo that are not here. Only this word allows it, and it allows all the others |
+
+**This is a reading of the code. It is no proof, and no box around the program.** It goes by names, with each `use`, each new name and each name that another package hands on followed. It helps you to see a change that you did not expect. Against somebody who hides on purpose, know what gets past it:
+
+- **What it is given.** A package that takes a function, a closure or an open file from you, or from another package, can use it. So it is with a value behind a trait.
+- **What it calls.** If `rates` may read files, a package that uses `rates` can read them through it, and only `rates` is named.
+- **`unsafe`.** Such code can do all the rest without a name for it. Read `unsafe` as nearly `everything`.
+- **A broken contract.** `build` checks no proof. A function that is called against its contract can then damage memory, with no `unsafe` in sight. [`guizo prove`](../toolchain/README.md) is what checks contracts.
+- **What is not in the list.** Output, standard input, signals, threads, and how much memory or time a package takes.
+- **Other ways to build.** Bazel, and the compiler when you call it yourself, do not read `[permissions]`.
+
+It can also be wrong in the other direction. A method of your own that is called `exists`, in a package that also names `std::path` or `std::fs`, counts as `files`. Code for another system counts too. Tests do not, where a package that uses this one does not get them.
+
+It read the 137 packages of this repository, 25.6 MB, in 17 seconds on one machine, and a second build takes the answer from `~/.cargo-guizo/reach`. The idea of permissions for each package, and the first list of paths, are from [cackle](https://github.com/cackle-rs/cackle) by David Lattimore, which asks the linker and sees what the compiler left in.
+
 ### Libraries in Rust
 
 A crate can call a library that `rustc` builds, with all of crates.io below it. The library is a folder of Cargo inside the package, and the manifest names it:
@@ -390,8 +457,8 @@ A crate with an [`asm!`](../../rattle/compiler/backend/abi/ffi/README.md#inline-
 | `show`, `map` | New here. They ask the server of [`lsp`](../stack/lsp/src/lib.rs) | In the tests, with a stand-in for the server, and in [`try.sh`](../toolchain/try.sh) |
 | `lint` | New here. It starts `rattle lint` on each crate of the package | Only in the tests |
 | `fmt`, `doc` | New here. `fmt` is the formatter of Rattle, and `doc` the page writer of [`docs`](../stack/docs/src/lib.rs), both of the toolchain | Only in the tests and in [`try.sh`](../toolchain/try.sh) |
-| `add`, `remove` | Same for a folder, a git repository and an address, but for `unsafe.allow`, which is new here. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
-| `lock`, `vendor`, `tree`, `metadata` | Same. `tree --unsafe` and `tree --why` are new here | The cases with their names, `tree-unsafe` and `tree-why` |
+| `add`, `remove` | Same for a folder, a git repository and an address, but for `unsafe.allow` and `[permissions]`, which are new here. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
+| `lock`, `vendor`, `tree`, `metadata` | Same. `tree --unsafe`, `tree --can` and `tree --why` are new here | The cases with their names, `tree-unsafe` and `tree-why`. `tree --can` only in the tests |
 | `update`, `search`, `publish`, `yank` | They need an index that you name | `no-index`, and the tests |
 | `toolchain` | Changed. It can link another installation of Guizo | `toolchain-link`, `toolchain-which`, `run-with-toolchain` |
 | `install` | Same. It is for a folder with Bazel | Only in the tests |

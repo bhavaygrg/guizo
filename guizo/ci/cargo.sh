@@ -263,6 +263,7 @@ cd "$work/ride"
 try add-path 0 cargo-guizo add --path ../fare == 'added fare 0.1.0'
 try tree 0 cargo-guizo tree == 'fare v0.1.0'
 try tree-unsafe 0 guizo tree --unsafe == '[no unsafe]'
+try tree-can 0 guizo tree --can == '[nothing found]'
 try tree-why 0 guizo tree --why fare == 'ride'
 try metadata 0 cargo-guizo metadata --pretty == '"format_version": 1'
 try add-archive 0 cargo-guizo add "file://$work/fare/fare-0.1.0.zip" == "$sha"

@@ -75,7 +75,7 @@ In [the run of 31 December 2026](../measurements/against-blood-run-53029336810.j
 - **Machines.** Its compiler runs on [macOS, Linux on x86-64 and ARM64, and Windows as an experiment](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L54). Guizo's runs on Linux on x86-64 alone. From there it makes programs for Linux on ARM64, where [all 665 of a public run passed](../measurements/arm64-run-53001688287.json), and for Windows, where [574 passed and 12 are known to differ](../measurements/windows-run-53010959776.json). Nothing about those programs is proved.
 - **Checks after a small change.** It reports [about 0.2 seconds in 3.6 million lines](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L25). We have no measurement at that size.
 - **Safe by default.** Its checks are always on. In Guizo the strong promise takes `guizo prove`: the language of Rattle, built without a proof, can corrupt memory.
-- **Packages that you download.** They [reach no file, no network and no native code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L29) unless you say so. Guizo stops only at `unsafe` code: a project can refuse a package that has any.
+- **Packages that you download.** They [reach no file, no network and no native code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L29) unless you say so. In Guizo a project has to ask for that, with [`[permissions]`](../cargo/README.md#what-a-package-can-reach). It then goes by the names in the code, and that page says what gets past it.
 - **Libraries.** Its repository has 94 packages, made to fit together. Ours has fewer, and most of them are tested and not proved.
 - **Native interfaces.** It draws windows on the GPU, and we do not.
 - **Encryption for real use.** It wraps [AWS-LC](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L229), a library that people audited. Guizo's own is an experiment.
@@ -88,7 +88,7 @@ We read Blood to learn from it, and this list is work and not a verdict. These c
 - **[Tests in every order that the tasks can take](../stack/runtime/README.md)**, since Blood tries one order for each seed.
 - **[`model`](../stack/model/README.md), [`world`](../stack/world/README.md), [`allocations`](../stack/allocations/README.md) and [`breaks`](../stack/breaks/README.md)**, four libraries for tests. `world` makes each call to the system fail in its turn.
 - **[`number`](../stack/number/README.md), [`retry`](../stack/retry/README.md), [`zip`](../stack/zip/README.md), [`xml`](../stack/xml/README.md) and [`mcp`](../stack/mcp/README.md)**, with a limit on what a stranger sends.
-- **[In the command](../cargo/README.md)**: `lint`, `show`, `map`, `guide`, `profile`, `test --failed` and `--slowest`, `tree --unsafe` and `--why`, and `clean --keep`. A project can refuse a package with `unsafe` code that it did not allow.
+- **[In the command](../cargo/README.md)**: `lint`, `show`, `map`, `guide`, `profile`, `test --failed` and `--slowest`, `tree --unsafe`, `--can` and `--why`, and `clean --keep`. A project can refuse a package with `unsafe` code, or one that reaches files or the network, if it did not allow that.
 - **[Files for Neovim, Helix, Sublime Text and Zed](../stack/lsp/editor)**. We have not opened those four editors with them yet.
 
 The commands are in this repository, and in the download from v0.1.0-alpha.8 on.
