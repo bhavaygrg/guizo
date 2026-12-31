@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 173 things that you may look for in a language. 131 work, 37 work in part, and 5 are not there yet.
+This page has 174 things that you may look for in a language. 131 work, 38 work in part, and 5 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -177,6 +177,7 @@ Most of this is not our work. Of the 131 that work, 85 came with Rattle, which A
 - **A manual inside the command**: partly<br>**Shown by:** [guizo](../../guizo/toolchain/guizo)<br>**From:** Guizo<br>`guizo guide` prints twelve pages of this repository, a part of one, or where a word stands. The self-test of the toolchain asks for each. No archive with the pages was packed yet.
 - **Which functions take the time**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo profile` runs the program with `perf`. It was tried with a script in the place of `perf`, and with a real one that was not allowed to measure.
 - **A look at the unsafe code of packages**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo tree --unsafe` counts the word `unsafe` in the code of each package, and a list in `.rattle/config.toml` makes `add` and `update` refuse the others. It goes by the word, so it does not see an axiom.
+- **Permissions for each package**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo tree --can` says which packages name files, the network, other programs, C and more, and `[permissions]` in `.rattle/config.toml` makes `add`, `update` and `build` refuse the rest. It reads names, so a function that a package is given gets past it, and Bazel does not ask it.
 - **Why a package is here, and a limit for `target`**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo tree --why` shows who needs a package. `guizo clean --keep` removes the oldest files until the rest fits. No build does that by itself.
 - **Files for Neovim, Helix, Sublime Text and Zed**: partly<br>**Shown by:** [guizo.lua](../../guizo/stack/lsp/editor/nvim/lsp/guizo.lua)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>They start `guizo lsp`, and take the colors of Rust that each editor has. The tests read the files, and Vim colored a program with them. None of the four was opened with them.
 - **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. `fmt` and `doc` are in an archive packed after v0.1.0-alpha.7, and `doc` writes the pages of one crate, not of those below it. No public run of them is recorded yet. The command is `cargo-guizo`.

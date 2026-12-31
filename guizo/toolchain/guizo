@@ -26,7 +26,7 @@ usage: guizo prove [OPTION]... PROGRAM
        guizo new FOLDER
        guizo lsp [--no-check | -- CHECK...]
        guizo fmt|lint|doc [FOLDER] [OPTION]...
-       guizo tree [--unsafe | --why PACKAGE]
+       guizo tree [--can | --unsafe | --why PACKAGE]
        guizo clean [--keep SIZE]
        guizo bazel CHECKOUT
        guizo version
@@ -58,8 +58,9 @@ proofs/.
   guide    prints the manual, which came with the compiler: with no words the list of its pages, with a
            PAGE that page or the parts of it whose heading has the WORDS, and with other words where
            they stand in all of it
-  tree     prints the packages that this one uses, with --unsafe how often each has unsafe code, and
-           with --why which of them need PACKAGE. This and clean need Python 3.11 and Rattle.json
+  tree     prints the packages that this one uses, with --can what the code of each reaches, such as
+           files or the network, with --unsafe how often each has unsafe code, and with --why which
+           of them need PACKAGE. This and clean need Python 3.11 and Rattle.json
   clean    removes FOLDER/target, or with --keep only its oldest files, until the rest has the SIZE
   new      makes a folder with a small program, a promise and its proof, for you to change
   bazel    puts the compiler in a checkout of Guizo, and the recorded proofs too, which it downloads,
