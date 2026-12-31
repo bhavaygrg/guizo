@@ -38,7 +38,7 @@ server:server:http,http2,runtime
 https:https:http,http3,crypto,tls,server,ws
 restart:restart:http,server
 metrics:metrics:http,server,no_panic
-client:client:http,ws,server,tls,x509,crypto
+client:client:http,http2,ws,server,tls,x509,crypto
 middleware:middleware:http,server,compress,no_panic
 object-store:object_store:http,crypto,tls,x509,server,https,client
 log:log:http,json,server,datetime

@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/request.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and a way to read the fields and to move a request to another place.
 
 //! Writing a request: request line, fields and body, as bytes.
 //!
@@ -87,6 +87,24 @@ impl Request {
 
     pub fn url(&self) -> &Url {
         &self.url
+    }
+
+    /// The fields that the caller gave, in order.
+    pub fn fields(&self) -> &[(String, String)] {
+        &self.headers
+    }
+
+    /// This request with another method and place, for a redirect. Without the body the fields that say what it is go
+    /// too, and `same` says whether the place may see what the first one was trusted with.
+    pub(crate) fn moved(&self, method: &str, url: Url, body: bool, same: bool) -> Request {
+        let kept = |name: &str| {
+            let is = |names: &[&str]| names.iter().any(|n| name.eq_ignore_ascii_case(n));
+            (same || !is(&["authorization", "cookie", "proxy-authorization"]))
+                && (body || !is(&["content-type", "content-encoding", "content-language", "content-location"]))
+        };
+        let headers = self.headers.iter().filter(|(name, _)| kept(name)).cloned().collect();
+        let body = if body { self.body.clone() } else { Vec::new() };
+        Request { method: method.to_string(), url, headers, body, expect_continue: self.expect_continue }
     }
 
     /// The body as given, for `lib.rs` to write after the head.

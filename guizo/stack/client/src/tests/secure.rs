@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/tests/secure.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and it asks a secure server for HTTP/1.1 by name.
 
 //! `https://` and `wss://` where no process is needed: what is refused before a connection is made, and what
 //! ends at the deadline. The live tests against `openssl s_server` are in `tls.rs`.
@@ -47,7 +47,7 @@ fn the_tls_client_is_set_up_for_the_host_of_the_url_and_for_http_1_1_only() {
         ("https://[2001:db8::1]:8443/", ServerName::Ip("2001:db8::1".parse().unwrap())),
     ];
     for (url, name) in cases {
-        let config = crate::secure_config(&crate::url::Url::parse(url).unwrap(), &options).unwrap();
+        let config = crate::secure_config(&crate::url::Url::parse(url).unwrap(), &options, crate::Http::One).unwrap();
         assert_eq!(config.server_name, name, "{url}");
         // This client speaks HTTP/1.1 only: a server must not be offered `h2` and then be spoken to in 1.1.
         assert_eq!(config.alpn, vec![b"http/1.1".to_vec()], "{url}");

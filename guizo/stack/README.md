@@ -31,7 +31,7 @@ Each crate is built from one source with two compilers, the published one of thi
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
 - **[`http`](http/src/lib.rs)**<br>**What it does:** HTTP/1.1: reads requests, writes responses, and finds the function for a path. It opens no socket<br>**Tests that pass with Guizo:** 66 · **With `rustc`:** 66<br>**Who wrote it:** Alec Fritsch, noler-projects, PrivacyOnion, AlxcBTW, David Niessen, Schnuffel356, Sergey Romanov, ZeroTrustZein, ajvikram
-- **[`http2`](http2/src/lib.rs)**<br>**What it does:** HTTP/2: header compression, frames, streams, and the server's side of a connection. It opens no socket<br>**Tests that pass with Guizo:** 47 · **With `rustc`:** 47<br>**Who wrote it:** noler-projects, Farouk Umar, virp-mta, AlxcBTW
+- **[`http2`](http2/src/lib.rs)**<br>**What it does:** HTTP/2: header compression, frames, streams, and both sides of a connection. It opens no socket<br>**Tests that pass with Guizo:** 47 · **With `rustc`:** 47<br>**Who wrote it:** noler-projects, Farouk Umar, virp-mta, AlxcBTW
 - **[`http3`](http3/src/lib.rs)**<br>**What it does:** QUIC and HTTP/3 for the side of a server: packets, lost ones sent again, streams, limits, and compressed headers. It opens no socket: `https` does. **Read [this](#cryptography) first**<br>**Tests that pass with Guizo:** 300 · **With `rustc`:** 300<br>**Who wrote it:** noler-projects, PrivacyOnion, ABOY-lm, Farouk Umar
 - **[`server`](server/src/lib.rs)**<br>**What it does:** A web server for HTTP/1.1 and HTTP/2: limits on what a request may take, answers sent in pieces, a clean stop, and a mode for many connections on a few threads, which speaks HTTP/1.1 alone. `https` puts it behind TLS. **A function that panics ends the whole program**: see below<br>**Tests that pass with Guizo:** 163 · **With `rustc`:** 181<br>**Who wrote it:** noler-projects, AlxcBTW, Alec Fritsch, Farouk Umar, Simon Driescher, ABOY-lm, David Niessen, PrivacyOnion
 - **[`mmap`](mmap/src/lib.rs)**<br>**What it does:** Maps a file or new memory into the program, to read and to write, with `mmap` of the C library. For Linux on 64 bits. `guizo/ci/stack.sh` links a program that uses it with the C library<br>**Tests that pass with Guizo:** 6 · **With `rustc`:** 6<br>**Who wrote it:** Dan Burkert, Yevhenii Reizner and the contributors of [memmap2](https://github.com/RazrFalcon/memmap2-rs)
@@ -191,7 +191,9 @@ guizo/stack/build.sh guizo/stack/examples/get_page.rs get_page client tls
 
 It takes the roots of the system from `/etc/ssl/certs/ca-certificates.crt`, or those of the file that you name after the address. A server whose certificate leads to none of them, or is for another name, gets no request. A test asks a server that it starts, with the right root, with another root, and by another name. On 2026-12-29 the example also got the pages of example.com and of guizo-lang.org (MEASURED).
 
-Without `Options::tls`, an address with `https://` is refused, and nothing is sent. What goes to `http://` anybody on the way can read and change. A redirect is not followed: the caller gets the answer and decides.
+Without `Options::tls`, an address with `https://` is refused, and nothing is sent. What goes to `http://` anybody on the way can read and change. `send` follows no redirect: the caller gets the answer and decides. `redirect::follow` follows them, up to a number that you give, and asks you before each step.
+
+`Options.http` chooses the version: HTTP/1.1, HTTP/2, or what the server picks in the TLS handshake. `h2::Session` keeps one HTTP/2 connection for more than one request. Tests speak with a server of Node.js in another process, in both versions, plain and over TLS 1.3.
 
 `send` holds the whole answer, with one time limit for all of it and a limit for the size of the head and of the body. `open` is for an answer of any length: its time limit covers the exchange up to the head, then each read waits at most that long, and a body sent in chunks, or until the server closes, has no limit of size.
 
@@ -201,7 +203,7 @@ Its tests start a `server`, so a program built with `client` is built with `serv
 
 With `Config::tls` the certificate of the server is always checked, against the roots that you give and the name of the host, before a password is sent. A server that has no TLS is then an error, and never a plain connection. Without it the connection is plain: keep that to one machine or to a private network.
 
-The tests of `postgres` play the server themselves. On 2026-12-29 a program built with Guizo also spoke with PostgreSQL 18.7 over TLS 1.3, with the password bound to the certificate, and was refused with another root, by another name and with a wrong password (MEASURED). The suite of `orm` passed against that server too, without TLS. It asks a real one only when `ORM_POSTGRES` names it, and the hosted runs have none.
+The tests of `postgres` play the server themselves. On 2026-12-29 a program built with Guizo also spoke with PostgreSQL 18.7 over TLS 1.3, with the password bound to the certificate, and was refused with another root, by another name and with a wrong password (MEASURED). The suite of `orm` passed against that server too, without TLS. It asks a real one only when `ORM_POSTGRES` names it. The workflow `stack` starts PostgreSQL 18.7 and names it, for `orm` and for `migrate`.
 
 ## A language server for programs
 

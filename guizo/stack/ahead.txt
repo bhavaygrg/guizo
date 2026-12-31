@@ -2,9 +2,24 @@
 # them, and does not compare them with the origin. `take.py --ahead` adds a line.
 # FILE: the pull requests, or the note in guizo/changes
 app/src/msi.rs: this project, guizo/changes/hash-seeds.md
+client/src/h2.rs: this project, guizo/changes/http-client-two.md
+client/src/lib.rs: this project, guizo/changes/http-client-two.md
+client/src/pool.rs: this project, guizo/changes/http-client-two.md
 client/src/public_suffix.rs: this project, guizo/changes/hash-seeds.md
+client/src/redirect.rs: this project, guizo/changes/http-client-two.md
+client/src/request.rs: this project, guizo/changes/http-client-two.md
+client/src/tests.rs: this project, guizo/changes/http-client-two.md
+client/src/tests/h2.rs: this project, guizo/changes/http-client-two.md
+client/src/tests/node.js: this project, guizo/changes/http-client-two.md
+client/src/tests/node.rs: this project, guizo/changes/http-client-two.md
+client/src/tests/redirect.rs: this project, guizo/changes/http-client-two.md
+client/src/tests/secure.rs: this project, guizo/changes/http-client-two.md
+client/src/websocket.rs: this project, guizo/changes/http-client-two.md
 db/src/engine.rs: this project, guizo/changes/hash-seeds.md
 db/src/join.rs: this project, guizo/changes/hash-seeds.md
+http2/src/client.rs: this project, guizo/changes/http-client-two.md
+http2/src/client_tests.rs: this project, guizo/changes/http-client-two.md
+http2/src/lib.rs: this project, guizo/changes/http-client-two.md
 image/src/png.rs: this project, guizo/changes/hash-seeds.md
 json/src/encode.rs: pull request 389, by uo-old-player
 json/src/lib.rs: pull request 389, by uo-old-player
@@ -14,9 +29,11 @@ lsp/src/server.rs: this project, guizo/changes/hash-seeds.md
 lsp/src/uses.rs: this project, guizo/changes/hash-seeds.md
 lsp/src/workspace.rs: this project, guizo/changes/hash-seeds.md
 middleware/src/limit.rs: this project, guizo/changes/hash-seeds.md
+migrate/src/tests.rs: this project, guizo/changes/a-real-postgres.md
 notes/src/guard.rs: this project, guizo/changes/hash-seeds.md
 notes/src/store.rs: this project, guizo/changes/notes-ids.md
 notes/src/tests.rs: this project, guizo/changes/notes-ids.md
+orm/src/tests/suite.rs: this project, guizo/changes/a-real-postgres.md
 postgres/src/migrate.rs: this project, guizo/changes/migration-record.md
 postgres/src/migrate_tests.rs: this project, guizo/changes/migration-record.md
 rpc/src/format.rs: this project, guizo/changes/hash-seeds.md

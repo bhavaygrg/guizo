@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/orm/src/tests/suite.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and the two tests that catch a panic or start themselves again left to `rustc`.
+// Modified by the Guizo project: this note was added, and the two tests that catch a panic or start themselves again left to `rustc`, and CI has to name a server.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -265,10 +265,14 @@ fn the_embedded_database_passes_the_suite() {
 }
 
 /// A connection to the scratch database that `ORM_POSTGRES` names as `host:port:user:password:database`, if it is set.
-/// Each test drops its own schema, so that two can run at once.
+/// Each test drops its own schema, so that two can run at once. CI has such a server, so there it has to be named.
 fn server(schema: &str) -> Option<postgres::Connection> {
     use postgres::{Config, Connection, Options};
-    let spec = std::env::var("ORM_POSTGRES").ok()?;
+    let Ok(spec) = std::env::var("ORM_POSTGRES") else {
+        assert!(std::env::var_os("CI").is_none(), "CI must run these tests with a server, and ORM_POSTGRES names none");
+        println!("skipped: ORM_POSTGRES names no server");
+        return None;
+    };
     let parts: Vec<&str> = spec.split(':').collect();
     let [host, port, user, password, database] = parts[..] else { panic!("ORM_POSTGRES is host:port:user:password:database") };
     let config = Config::new(host, port.parse().unwrap(), user).password(password).database(database);

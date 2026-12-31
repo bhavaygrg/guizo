@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/migrate/src/tests.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and CI has to name a server.
 
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
@@ -471,11 +471,15 @@ fn a_postgres_step_begins_read_committed_then_takes_the_lock() {
 
 /// Runs against a real server when `MIGRATE_POSTGRES` is `host:port:user:password:database`
 /// (a scratch database: it drops `schema_migrations`, `users` and `orders`); otherwise it
-/// does nothing, so the suite needs no server.
+/// does nothing. CI has such a server, so there it has to be named.
 #[test]
 fn postgres_does_what_db_does_and_one_session_at_a_time() {
     use postgres::{Config, Connection, Options};
-    let Ok(spec) = std::env::var("MIGRATE_POSTGRES") else { return };
+    let Ok(spec) = std::env::var("MIGRATE_POSTGRES") else {
+        assert!(std::env::var_os("CI").is_none(), "CI must run this test with a server, and MIGRATE_POSTGRES names none");
+        println!("skipped: MIGRATE_POSTGRES names no server");
+        return;
+    };
     let parts: Vec<&str> = spec.split(':').collect();
     let [host, port, user, password, database] = parts[..] else { panic!("MIGRATE_POSTGRES is host:port:user:password:database") };
     let config = Config::new(host, port.parse().unwrap(), user).password(password).database(database);

@@ -34,6 +34,15 @@ jobs:
   test:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
+    # A real server for the tests of `orm` and `migrate`. It lives as long as the job, and nobody else reaches it.
+    services:
+      postgres:
+        image: postgres:18.7@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+        env:
+          POSTGRES_PASSWORD: guizo
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,7 +72,11 @@ jobs:
       - name: The libraries and their tests
         env:
           TOOLCHAIN: ${{ steps.toolchain.outputs.home }}
-        run: guizo/ci/stack.sh "$TOOLCHAIN" guizo/stack guizo/stack/crates.txt out
+          ORM_POSTGRES: 127.0.0.1:5432:postgres:guizo:postgres
+          MIGRATE_POSTGRES: 127.0.0.1:5432:postgres:guizo:postgres
+        run: |
+          node --version
+          guizo/ci/stack.sh "$TOOLCHAIN" guizo/stack guizo/stack/crates.txt out
       - name: A program in Rust calls a library made with Guizo
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
         env:

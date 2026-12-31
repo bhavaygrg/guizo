@@ -2,9 +2,9 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/lib.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and HTTP/2 (`h2`) and redirects (`redirect`).
 
-//! `client`: an HTTP/1.1 client for the Rattle back end. See issue #280.
+//! `client`: an HTTP client for the Rattle back end, over HTTP/1.1 and HTTP/2. See issue #280.
 //!
 //! Owns: `send`, which connects, writes one request and reads the answer,
 //! and `open`, which gives the head and leaves the body to be read as it
@@ -28,9 +28,12 @@
 //! `tls::stream` for what the stream keeps (an end of the connection without
 //! `close_notify` is an error, so a cut-off answer is never taken for a whole
 //! one). `send` and `open` use one request for each connection, always with
-//! `Connection: close`; the pool leaves the connection open. Redirects are not followed:
+//! `Connection: close`; the pool leaves the connection open. `Options.http` says whether `send` may use
+//! HTTP/2, and `h2::Session` keeps such a connection for many requests. The pool, `open` and `websocket` use
+//! HTTP/1.1 only. `send` follows no redirect:
 //! where a 3xx answer leads is for the caller to judge, and a client that
 //! follows blindly can be sent to a place the caller never named.
+//! `redirect::follow` asks the caller about each place.
 //!
 //! `send` sends a request that opts into `Expect: 100-continue` (RFC 9110
 //! section 10.1.1, `Request::expect_continue`) in two parts: the head first,
@@ -69,9 +72,11 @@
 //! them; contracts come when a file is renamed to `.rt`.
 
 pub mod cookie;
+pub mod h2;
 pub mod pool;
 pub mod public_suffix;
 mod punycode;
+pub mod redirect;
 pub mod request;
 pub mod response;
 pub mod url;
@@ -99,7 +104,20 @@ pub const MAX_INTERIM: usize = 8;
 /// (RFC 9110 section 10.1.1). Never past the overall `Options.timeout`.
 pub const CONTINUE_WAIT: Duration = Duration::from_millis(500);
 
-/// The limits of one exchange.
+/// Which HTTP `send` speaks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Http {
+    /// HTTP/1.1.
+    #[default]
+    One,
+    /// HTTP/2 where the server picks it during the TLS handshake, and HTTP/1.1 elsewhere, also for every
+    /// `http://` URL.
+    Either,
+    /// HTTP/2 and nothing else. For `http://` the client starts with it at once, so the server has to expect it.
+    Two,
+}
+
+/// The limits of one exchange, and how it goes.
 #[derive(Clone, Debug)]
 pub struct Options {
     /// For the whole exchange: connecting, writing and reading.
@@ -115,11 +133,13 @@ pub struct Options {
     /// them, and be for the host of the URL. `None` (the default): those URLs are refused with `BadUrl`. There
     /// is no way to ask for no check. An `http://` URL ignores this.
     pub tls: Option<Arc<Roots>>,
+    /// For `send` alone. The default is HTTP/1.1.
+    pub http: Http,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { timeout: Duration::from_secs(30), max_head: 16 * 1024, max_headers: 100, max_body: 10 * 1024 * 1024, tls: None }
+        Options { timeout: Duration::from_secs(30), max_head: 16 * 1024, max_headers: 100, max_body: 10 * 1024 * 1024, tls: None, http: Http::One }
     }
 }
 
@@ -173,7 +193,17 @@ impl Error {
 /// Sends `request` and reads the final answer.
 pub fn send(request: &Request, options: &Options) -> Result<Response, Error> {
     let deadline = Instant::now().checked_add(options.timeout).ok_or(Error::BadRequest("the timeout is too long"))?;
-    let mut conn = dial(request.url(), options, deadline)?;
+    let url = request.url();
+    let mut conn = dial(url, options, deadline, options.http)?;
+    if conn.is_h2() || (options.http == Http::Two && !url.secure) {
+        let mut session = h2::Session::over(conn, url, options)?;
+        let answer = session.exchange(request, options, deadline);
+        session.close();
+        return answer;
+    }
+    if options.http == Http::Two {
+        return Err(Error::Malformed("the server does not speak HTTP/2"));
+    }
     // A server may answer, with 413 say, and close before it has read the
     // whole body. The writing fails then, but the answer is there to read.
     // (a secure connection says goodbye with a `close_notify` when it is dropped here)
@@ -249,6 +279,14 @@ enum Conn {
 }
 
 impl Conn {
+    /// Whether the server chose HTTP/2 during the TLS handshake.
+    fn is_h2(&self) -> bool {
+        match self {
+            Conn::Plain(_) => false,
+            Conn::Tls(stream) => stream.alpn().is_some_and(|name| name == b"h2"),
+        }
+    }
+
     /// The time by which the next reads and writes have to be done.
     fn set_deadline(&mut self, deadline: Instant) {
         match self {
@@ -284,26 +322,30 @@ impl Write for Conn {
 
 /// Connects to the host of `url` by `deadline` and, for `https`, runs the TLS handshake in the time that is
 /// left. Nothing is sent before the certificate has been checked.
-fn dial(url: &Url, options: &Options, deadline: Instant) -> Result<Conn, Error> {
+fn dial(url: &Url, options: &Options, deadline: Instant, http: Http) -> Result<Conn, Error> {
     if !url.secure {
         return Ok(Conn::Plain(Within { stream: connect(url, deadline)?, deadline }));
     }
     // Before any traffic: a secure URL without roots is refused outright, so no connection is made that
     // could not be checked.
-    let secure = secure_config(url, options)?;
+    let secure = secure_config(url, options, http)?;
     let stream = connect(url, deadline)?;
     TlsStream::connect(stream, secure, Some(deadline)).map(Conn::Tls).map_err(connect_failure)
 }
 
 /// What the TLS client of a secure `url` needs: the name to check and the roots to trust. No check can be left
 /// out: a `None` of `options.tls` is an error.
-fn secure_config(url: &Url, options: &Options) -> Result<Arc<ClientConfig>, Error> {
+fn secure_config(url: &Url, options: &Options, http: Http) -> Result<Arc<ClientConfig>, Error> {
     let roots = options.tls.clone().ok_or(Error::BadUrl("an https:// or wss:// URL needs Options.tls, the roots to trust"))?;
     // The host of the URL is the name that the certificate has to be for, as written there.
     let name = ServerName::parse(&url.host).map_err(|_| Error::BadUrl("the host is not a name that a certificate can be for"))?;
     let mut config = ClientConfig::new(name, Box::new(RootVerifier::new(roots)));
-    // This client speaks HTTP/1.1 and nothing else: a server that offers both says so.
-    config.alpn = vec![b"http/1.1".to_vec()];
+    // The server picks one of these, or refuses all.
+    config.alpn = match http {
+        Http::One => vec![b"http/1.1".to_vec()],
+        Http::Either => vec![b"h2".to_vec(), b"http/1.1".to_vec()],
+        Http::Two => vec![b"h2".to_vec()],
+    };
     Ok(Arc::new(config))
 }
 
@@ -410,7 +452,7 @@ impl Body {
 /// has no limit here, since it is not held: count what you read.
 pub fn open(request: &Request, options: &Options) -> Result<Opened, Error> {
     let deadline = Instant::now().checked_add(options.timeout).ok_or(Error::BadRequest("the timeout is too long"))?;
-    let mut conn = dial(request.url(), options, deadline)?;
+    let mut conn = dial(request.url(), options, deadline, Http::One)?;
     // A server may answer, with 413 say, and close before it has read the
     // whole body. The writing fails then, but the answer is there to read.
     let written = conn.write_all(&request.to_bytes()).map_err(|e| conn.explain(e));

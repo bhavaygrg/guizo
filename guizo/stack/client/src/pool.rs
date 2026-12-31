@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/pool.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and the test that catches a panic left to `rustc`.
+// Modified by the Guizo project: this note was added, a secure connection asks for HTTP/1.1 by name, and the test that catches a panic left to `rustc`.
 
 //! A pool of idle HTTP/1.1 connections.
 //!
@@ -42,7 +42,7 @@
 
 use crate::request::Request;
 use crate::response::Framing;
-use crate::{converse, dial, secure_config, Answered, Conn, Error, Explain, Link, Options, Response, Roots};
+use crate::{converse, dial, secure_config, Answered, Conn, Error, Explain, Http, Link, Options, Response, Roots};
 use std::io::{self, Read, Write};
 use std::net::{Ipv6Addr, TcpStream};
 use std::sync::Arc;
@@ -100,7 +100,7 @@ impl Key {
     pub(crate) fn of(request: &Request, options: &Options) -> Result<Key, Error> {
         let url = request.url();
         let roots = if url.secure {
-            secure_config(url, options)?;
+            secure_config(url, options, Http::One)?;
             options.tls.clone()
         } else {
             None
@@ -199,7 +199,7 @@ impl<C: Clock> Pool<C> {
         let key = Key::of(request, options)?;
         let (conn, reused) = match self.take(&key, now) {
             Some(conn) => (conn, true),
-            None => (dial(request.url(), options, deadline)?, false),
+            None => (dial(request.url(), options, deadline, Http::One)?, false),
         };
         match exchange(request, options, conn, deadline) {
             Exchange::Done { response, reusable, conn } => {
@@ -213,7 +213,7 @@ impl<C: Clock> Pool<C> {
                     // RFC 9112 section 9.3: a connection the server closed
                     // while idle is retried once, on a fresh connection,
                     // and only for an idempotent method (RFC 9110 9.2.2).
-                    let conn = dial(request.url(), options, deadline)?;
+                    let conn = dial(request.url(), options, deadline, Http::One)?;
                     match exchange(request, options, conn, deadline) {
                         Exchange::Done { response, reusable, conn } => {
                             if reusable {

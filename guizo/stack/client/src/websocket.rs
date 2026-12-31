@@ -2,7 +2,7 @@
 //
 // From Open Rattle (https://github.com/openrattleorg/rattle), stack/client/src/websocket.rs, commit
 // bb6e3cf11ffa11708186ffb9928490b528d508d2, under Apache-2.0.
-// Modified by the Guizo project: this note was added, and nothing else changed.
+// Modified by the Guizo project: this note was added, and it asks a secure server for HTTP/1.1 by name.
 
 //! Opening a WebSocket to a server: the handshake over a connection of
 //! this client, then a `ws::blocking::Socket` for the messages.
@@ -33,7 +33,7 @@
 use http::response::Wire;
 use crate::response::{parse_head, Parsed};
 use crate::url::Url;
-use crate::{connect as dial_tcp, connect_failure, failure, read_more, secure_config, Error, Explain, Options, Within};
+use crate::{connect as dial_tcp, connect_failure, failure, read_more, secure_config, Error, Explain, Http, Options, Within};
 use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
 use std::io::{Read, Write};
@@ -114,7 +114,7 @@ pub fn connect_secure_with(
     if !url.secure {
         return Err(Error::BadUrl("connect_secure takes a wss:// or https:// URL; a ws:// one is for connect"));
     }
-    let config = secure_config(&url, options)?;
+    let config = secure_config(&url, options, Http::One)?;
     let deadline = Instant::now().checked_add(options.timeout).ok_or(Error::BadRequest("the timeout is too long"))?;
     let mut next = random();
     let (opening, request) = opening(&url, protocols, headers, &mut next)?;
