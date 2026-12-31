@@ -8,6 +8,7 @@
 //! I.371). That time is counted in parts of a nanosecond, one for each unit of `count`, so three calls a second are
 //! three, and no rounding adds up.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::time::{Duration, Instant};
@@ -101,7 +102,8 @@ pub struct Limiters<K> {
     limit: Limit,
     start: Instant,
     most: usize,
-    full: HashMap<K, u128>,
+    /// With a seed drawn at random: strangers may choose the keys.
+    full: HashMap<K, u128, RandomState>,
     /// Before this time no key can be forgotten.
     look_again: u128,
 }
@@ -109,7 +111,7 @@ pub struct Limiters<K> {
 impl<K: Hash + Eq> Limiters<K> {
     /// Remembers `most` keys at most, so that strangers with many names can't fill the memory.
     pub fn new(limit: Limit, most: usize, now: Instant) -> Limiters<K> {
-        Limiters { limit, start: now, most, full: HashMap::new(), look_again: 0 }
+        Limiters { limit, start: now, most, full: HashMap::with_hasher(RandomState::new()), look_again: 0 }
     }
 
     /// Takes `calls` calls for `key` if they may come now, and otherwise takes nothing.

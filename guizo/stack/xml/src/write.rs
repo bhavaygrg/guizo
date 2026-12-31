@@ -3,6 +3,7 @@
 
 //! Writing a document.
 
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -15,13 +16,13 @@ use crate::DEEPEST;
 /// space, a character such as `\0`, or two attributes of one name.
 pub fn write(root: &Element) -> Result<String, String> {
     let mut out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_string();
-    element(root, &mut out, &mut Spaces::new(), 0)?;
+    element(root, &mut out, &mut Spaces::with_hasher(RandomState::new()), 0)?;
     out.push('\n');
     Ok(out)
 }
 
 /// What each prefix means where the writer is, the last one last, and how deep the element is that declares it.
-type Spaces = HashMap<String, Vec<(Option<Arc<str>>, usize)>>;
+type Spaces = HashMap<String, Vec<(Option<Arc<str>>, usize)>, RandomState>;
 
 fn element(it: &Element, out: &mut String, spaces: &mut Spaces, depth: usize) -> Result<(), String> {
     if depth >= DEEPEST {
@@ -31,7 +32,7 @@ fn element(it: &Element, out: &mut String, spaces: &mut Spaces, depth: usize) ->
     out.push('<');
     put_name(&it.name, out)?;
     declare(&it.name, out, spaces, &mut declared, depth)?;
-    let mut names = HashSet::new();
+    let mut names = HashSet::with_hasher(RandomState::new());
     for attribute in &it.attributes {
         let name = &attribute.name;
         if name.space.is_some() && name.prefix.is_empty() {

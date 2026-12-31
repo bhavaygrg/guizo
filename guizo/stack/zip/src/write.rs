@@ -3,6 +3,7 @@
 
 //! Writing an archive.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashSet;
 
 use crate::{names, Error, Time};
@@ -17,7 +18,7 @@ const MADE_BY: u16 = 3 << 8 | VERSION;
 pub struct Writer {
     out: Vec<u8>,
     list: Vec<u8>,
-    names: HashSet<String>,
+    names: HashSet<String, RandomState>,
     date: u16,
     time: u16,
 }
@@ -31,7 +32,7 @@ impl Default for Writer {
 impl Writer {
     pub fn new() -> Writer {
         // The first of January of 1980.
-        Writer { out: Vec::new(), list: Vec::new(), names: HashSet::new(), date: 0x21, time: 0 }
+        Writer { out: Vec::new(), list: Vec::new(), names: HashSet::with_hasher(RandomState::new()), date: 0x21, time: 0 }
     }
 
     /// The time of the entries that are added after this. Odd seconds become even ones.

@@ -3,6 +3,7 @@
 
 //! Reading an archive.
 
+use std::collections::hash_map::RandomState;
 use std::collections::HashSet;
 
 use crate::{names, Error, Limits, Time};
@@ -95,7 +96,7 @@ impl<'a> Archive<'a> {
             return Err(Error::TooLarge);
         }
         let mut entries = Vec::new();
-        let mut names = HashSet::new();
+        let mut names = HashSet::with_hasher(RandomState::new());
         let mut spans = Vec::new();
         let mut left = limits.total;
         let mut at = list;

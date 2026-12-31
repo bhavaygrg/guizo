@@ -4,6 +4,7 @@
 //! Reading a document.
 
 use std::borrow::Cow;
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -36,9 +37,9 @@ pub struct Reader<'a> {
     /// The elements that did not end, each with its name as written and the prefixes that it declares.
     open: Vec<(&'a str, Vec<&'a str>)>,
     /// What each prefix means here, the last one first. The empty prefix is that of names without one.
-    spaces: HashMap<&'a str, Vec<Option<Space>>>,
+    spaces: HashMap<&'a str, Vec<Option<Space>>, RandomState>,
     /// Each address that was declared.
-    known: HashMap<Arc<str>, u32>,
+    known: HashMap<Arc<str>, u32, RandomState>,
     has_root: bool,
     /// The last start was `<a/>`, so its end comes next.
     ends: bool,
@@ -148,8 +149,10 @@ impl<'a> Reader<'a> {
     /// Starts to read. The first line may be wrong already.
     pub fn new(text: &'a str, limits: Limits) -> Result<Reader<'a>, Error> {
         let limits = Limits { depth: limits.depth.min(DEEPEST), ..limits };
-        let known = HashMap::from([(Arc::from(XML_SPACE), 0)]);
-        let spaces = HashMap::from([("xml", vec![Some((0, Arc::from(XML_SPACE)))])]);
+        let mut known = HashMap::with_hasher(RandomState::new());
+        known.insert(Arc::from(XML_SPACE), 0);
+        let mut spaces = HashMap::with_hasher(RandomState::new());
+        spaces.insert("xml", vec![Some((0, Arc::from(XML_SPACE)))]);
         let mut reader = Reader { text, at: 0, limits, parts: 0, open: Vec::new(), spaces, known, has_root: false, ends: false };
         reader.eat("\u{feff}");
         let (size, _) = declaration(reader.rest()).map_err(|rule| reader.wrong(rule))?;
@@ -380,7 +383,7 @@ impl<'a> Reader<'a> {
         }
         self.count()?;
         let (whole, prefix, local) = self.name()?;
-        let mut names = HashSet::new();
+        let mut names = HashSet::with_hasher(RandomState::new());
         let mut found: Vec<(&'a str, &'a str, String, usize)> = Vec::new();
         let mut declared = Vec::new();
         loop {
@@ -436,7 +439,7 @@ impl<'a> Reader<'a> {
         let name = self.resolve(prefix, local, false)?.1;
         let mut attributes = Vec::with_capacity(found.len());
         // Two prefixes can stand for one address, so two attributes that look different can be one.
-        let mut pairs = HashSet::new();
+        let mut pairs = HashSet::with_hasher(RandomState::new());
         for (prefix, local, value, at) in found {
             self.at = at;
             let (number, name) = self.resolve(prefix, local, true)?;
