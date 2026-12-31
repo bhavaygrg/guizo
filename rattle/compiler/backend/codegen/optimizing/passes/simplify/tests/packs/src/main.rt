@@ -1,11 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: the cases of words that a loop writes.
+// Modified by the Guizo project: the cases of words that a loop writes, and of slow lines that wait
+// for the turn before.
 
 //! Operations on neighboring doubles, in Mid written by hand, and the near misses that stay apart.
 
 use ids::Class;
-use machine::{Float, Size, Width};
+use machine::{Float, FloatUn, Size, Width};
 use mid::{Addr, Base, BinOp, Cond, FloatOp, Func, Index, Inst, LaneOp, Reg, Term, Test};
 use mid_func::operand::{imm, reg};
 use mid_func::{build, lanes};
@@ -182,6 +183,71 @@ fn sums(f: &mut Func, reader: Reader) {
     build::end(f, after, Term::Return { values });
 }
 
+const SQRT: FloatOp = FloatOp::Of { op: FloatUn::Sqrt };
+
+/// Gives each of so many words a new value in each turn, through so many roots and a division for
+/// each, where a root waits for the one before. The third parameter says how many turns.
+fn roots(f: &mut Func, words: usize, in_row: u32) {
+    build::clear(f);
+    for _ in 0..3 {
+        let param = build::fresh(f, Class::Int);
+        build::push_result(f, param);
+    }
+    f.params = support::run::from(0, 3);
+    let (entry, turn, after) = (build::label(f), build::label(f), build::label(f));
+    build::start(f, entry);
+    let mut all = [FROM; 8];
+    for k in 0..words {
+        all[k] = load(f, Class::Float, at(FROM, 16 * k as i32));
+    }
+    let (left, step) = (build::fresh(f, Class::Int), load(f, Class::Float, at(FROM, 256)));
+    build::push(f, Inst::Move { dst: left, src: reg(Reg { id: 2 }) });
+    build::end(f, entry, Term::Jump { to: turn });
+    build::start(f, turn);
+    for k in 0..words {
+        let mut x = float(f, FloatOp::Add, all[k], step);
+        for _ in 0..in_row {
+            x = float(f, SQRT, x, x);
+        }
+        let (op, f64) = (FloatOp::Div, Float::F64);
+        build::push(f, Inst::FloatBin { op, f: f64, dst: all[k], lhs: step, rhs: x });
+    }
+    let (op, s) = (BinOp::Sub, Size::S64);
+    build::push(f, Inst::Bin { op, s, dst: left, lhs: reg(left), rhs: imm(1) });
+    let (cond, w) = (Cond::Ne, Width::W64);
+    let test = Test::Int { cond, w, lhs: reg(left), rhs: imm(0) };
+    build::end(f, turn, Term::Branch { test, yes: turn, no: after });
+    build::start(f, after);
+    for k in 0..words {
+        store(f, TO, 2 * k as i32, all[k]);
+    }
+    let values = support::run::from(f.noperands, f.noperands);
+    build::end(f, after, Term::Return { values });
+}
+
+/// How many divisions and roots of one double are left.
+fn slow_lines(f: &Func) -> u32 {
+    let mut count = 0;
+    for row in 0..f.ninsts {
+        count += matches!(
+            f.insts[row],
+            Inst::FloatBin { op: FloatOp::Div | FloatOp::Of { op: FloatUn::Sqrt }, .. }
+        ) as u32;
+    }
+    count
+}
+
+fn case_of_roots(t: &mut Tables, name: &str, words: usize, in_row: u32, apart: u32) {
+    roots(t.function, words, in_row);
+    let is_kept = matches!(run(t), Outcome::Ok);
+    let left = slow_lines(t.function);
+    let holds = is_kept && left == apart;
+    println!("{}: {}", if holds { "ok" } else { "FAILED" }, name);
+    if !holds {
+        println!("  {left} divisions and roots alone");
+    }
+}
+
 /// Whether the block goes back to itself.
 fn turns(f: &Func, b: usize) -> bool {
     match f.blocks[b].term {
@@ -247,7 +313,7 @@ fn run(t: &mut Tables) -> Outcome {
         unroll_growth: 0,
     };
     let mut machine = lanes::NONE;
-    for op in [FloatOp::Add, FloatOp::Mul] {
+    for op in [FloatOp::Add, FloatOp::Mul, FloatOp::Div, SQRT] {
         lanes::add(&mut machine, LaneOp::Float { op }, Width::W64);
     }
     simplify(
@@ -272,5 +338,10 @@ fn main() {
         case_of_loop(t, "two words of a loop, read after it", Reader::After, 2, false);
         case_of_loop(t, "a word of a loop, read twice after it", Reader::AfterTwice, 1, false);
         case_of_loop(t, "two words of a loop, read in it", Reader::Inside, 6, true);
+        case_of_roots(t, "four roots of a loop that wait only for the turn before", 4, 1, 0);
+        case_of_roots(t, "six of them, in fours and twos", 6, 1, 0);
+        case_of_roots(t, "three roots, which leave time to start each alone", 3, 1, 6);
+        case_of_roots(t, "one word through four roots in a row", 1, 4, 5);
+        case_of_roots(t, "two words through two roots each in a row", 2, 2, 6);
     }
 }
