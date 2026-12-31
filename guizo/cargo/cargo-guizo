@@ -9275,7 +9275,7 @@ def _all_symbols(tree):
         yield from _all_symbols(one["children"])
 
 
-def _inside(place, area):
+def _is_within(place, area):
     return (area["start"]["line"], area["start"]["character"]) <= (place["line"], place["character"]) \
         < (area["end"]["line"], area["end"]["character"])
 
@@ -9333,7 +9333,7 @@ def _print_uses(server, root, uri, one, declared):
             path = Path(urllib.request.url2pathname(urlsplit(where[0]).path))
             line = path.read_text(encoding="utf-8", errors="replace").split("\n")[start["line"]].strip()
             near = [it for it in _all_symbols(server.outline(where[0]))
-                    if it["kind"] in _A_FUNCTION and _inside(start, it["range"])]
+                    if it["kind"] in _A_FUNCTION and _is_within(start, it["range"])]
             print("      %s:%d  %s  %s" % (_shown_file(root, where[0]), start["line"] + 1,
                                            "in " + near[-1]["name"] if near else "outside a function", line))
         if len(places) > most:

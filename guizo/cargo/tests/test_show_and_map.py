@@ -12,6 +12,7 @@ Run: python3 -m unittest discover -s tests -v
 """
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -164,6 +165,13 @@ class ShowAndMap(Base):
         code, out, err = self.run_in(self.folder, "map")
         self.assertEqual((code, out), (1, ""))
         self.assertIn("the language server ended early", err)
+
+
+class OneFile(unittest.TestCase):
+    def test_no_name_is_defined_twice(self):
+        # The command is one file: a second function of the same name takes the place of the first, everywhere.
+        names = re.findall(r"(?m)^(?:def|class) (\w+)", SCRIPT.read_text(encoding="utf-8"))
+        self.assertEqual(sorted({name for name in names if names.count(name) > 1}), [])
 
 
 @unittest.skipUnless(REAL, "set GUIZO_LSP to the server of guizo/stack/lsp to run it")
