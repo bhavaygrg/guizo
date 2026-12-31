@@ -256,10 +256,248 @@ def of_an_edition(text, edition):
     text = re.sub(r"(?<=\bError::)last_os_error\(\)", "from_raw_os_error({ unsafe extern \"C\" { fn __errno_location() -> *mut "
                   "i32; } unsafe { *__errno_location() } })", text)
     text = re.sub(r"(?m)^\s*#!\[crate_(?:name|type)\s*=[^\]\n]*\]", "", text)
+    # The compiler does not find the type of `Self` for the method of a trait that is given as a function.
+    text = re.sub(r"\((?:AsRef::(as_ref)|Borrow::(borrow))\)", lambda m: "(|it| it.%s())" % (m[1] or m[2]), text)
     if edition < "2024":
         text = re.sub(r'(?<!unsafe )(?<!unsafe\t)\bextern(\s+"[A-Za-z-]+")?(\s*\{)',
                       lambda m: "unsafe extern%s%s" % (m[1] or ' "C"', m[2]), text)
     return text
+
+
+LITERAL = re.compile(r"""//[^\n]*|/\*.*?\*/|\b(?:b|c)?r(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\(?:x..|u\{[^}]*\}|.)|[^\\'\n])'""", re.S)
+
+
+def hidden(text):
+    """The text with a mark in the place of each comment, string and character, and these. A mark has no bracket."""
+    kept = []
+
+    def hide(match):
+        kept.append(match[0])
+        return "\0%d\0" % (len(kept) - 1)
+
+    return LITERAL.sub(hide, text), kept
+
+
+def shown(text, kept):
+    return re.sub("\0(\\d+)\0", lambda m: kept[int(m[1])], text)
+
+
+def split_at(text, sign):
+    """The parts of a text between a sign that is in no bracket."""
+    parts, depth, begun = [], 0, 0
+    for at, letter in enumerate(text):
+        depth += {"(": 1, "[": 1, "{": 1, "<": 1, ")": -1, "]": -1, "}": -1}.get(letter, 0)
+        if letter == ">" and text[at - 1:at] not in ("-", "="):
+            depth -= 1
+        if letter == sign and not depth:
+            parts.append(text[begun:at])
+            begun = at + 1
+    return [p for p in parts + [text[begun:]] if p.strip()]
+
+
+def closing(text, start, pair):
+    """The place after the bracket that closes the one before start."""
+    depth, at = 1, start
+    while at < len(text) and depth:
+        if text[at] == pair[0]:
+            depth += 1
+        elif text[at] == pair[1] and text[at - 1] not in "-=":
+            depth -= 1
+        at += 1
+    return at
+
+
+def unsized_bound(bounds, traits):
+    """The one trait of `T + ?Sized`, if the project has `dyn T` somewhere, or None."""
+    parts = [b.strip() for b in split_at(bounds, "+")]
+    if "?Sized" not in parts:
+        return None
+    parts = [b for b in parts if b != "?Sized"]
+    return parts[0] if len(parts) == 1 and re.sub(r"<.*", "", parts[0], flags=re.S).split("::")[-1] in traits else None
+
+
+def behind_reference(name):
+    return r"&\s*('\w+)\s+(mut\s+)?%s(?!\w|::)" % name
+
+
+def structs_behind_dyn(texts, traits):
+    """{struct: (the place of its parameter `C: Trait + ?Sized` among the types, how many types it has, the trait)}, for
+    the ones that hold only an `&'a C`. The bound can be in the struct or in its `impl`s."""
+    found = {}
+    bounds = defaultdict(set)
+    for text in texts:
+        for match in re.finditer(r"\bimpl\s*<", text):
+            opened = closing(text, match.end(), "<>")
+            head = text[opened:text.index("{", opened)] if "{" in text[opened:] else ""
+            for one in split_at(text[match.end():opened - 1], ","):
+                name, _, said = one.partition(":")
+                trait = unsized_bound(said, traits)
+                for of in re.findall(r"(\w+)\s*<[^{}]*\b%s\b[^{}]*>" % name.strip(), head) if trait else []:
+                    bounds[of].add(trait)
+    for text in texts:
+        if "?Sized" not in text:
+            continue
+        for match in re.finditer(r"\bstruct\s+(\w+)\s*<", text):
+            opened = closing(text, match.end(), "<>")
+            start = re.compile(r"[{(;]").search(text, opened)
+            types = [g for g in split_at(text[match.end():opened - 1], ",") if not g.strip().startswith("'")]
+            fields = text[start.end():closing(text, start.end(), {"{": "{}", "(": "()"}.get(start[0], "{}"))]
+            for place, one in enumerate(types):
+                name, _, said = one.partition(":")
+                name = name.strip()
+                if "?Sized" not in said and not re.search(r"\b%s\s*:[^,{]*\?Sized" % name, text[opened:start.start()]):
+                    continue
+                trait = unsized_bound(said, traits) or (min(bounds[match[1]]) if len(bounds[match[1]]) == 1 else None)
+                behind = re.findall(behind_reference(name), fields)
+                if trait and behind and len(behind) == len(re.findall(r"\b%s\b" % name, fields)):
+                    public = re.search(r"\bpub(?:\([^)]*\))?\s*$", text[:match.start()])
+                    found[match[1], None if public else text] = place, len(types), trait
+    made = [name for text in texts for name in re.findall(r"\bstruct\s+(\w+)", text)]
+    # The name of a public one has to say which one it is. Another one is of its file only.
+    return {key: said for key, said in found.items() if key[1] or made.count(key[0]) == 1}
+
+
+def with_dyn_structs(text, structs):
+    """The text where each of these structs has `&'a dyn Trait` in the place of `&'a C`, and lost its `C`."""
+    structs = {name: said for (name, file), said in structs.items() if file in (None, text) and name in text}
+    if not structs:
+        return text
+
+    def fixed(name, trait, part):
+        return re.sub(behind_reference(name), lambda m: "&%s %s(dyn %s + %s)" % (m[1], m[2] or "", trait, m[1]), part)
+
+    out, last = [], 0
+    for match in re.finditer(r"\b(?:struct\s+(\w+)|impl)\s*<", text):
+        opened = closing(text, match.end(), "<>")
+        start = re.compile(r"[{;]").search(text, opened)
+        if match.start() < last or not start or (match[1] and match[1] not in structs):
+            continue
+        done = closing(text, start.end(), "{}") if start[0] == "{" else start.end()
+        given, rest, gone = split_at(text[match.end():opened - 1], ","), text[opened:done], False
+        if match[1]:
+            place, count, trait = structs[match[1]]
+            types = [g for g in given if not g.strip().startswith("'")]
+            gone = types[place] if len(types) == count else False
+        else:
+            for name, (place, count, trait) in structs.items():
+                for said in re.finditer(r"\b%s\s*<" % name, text[opened:start.start()]):
+                    at = opened + said.end()
+                    types = [g.strip() for g in split_at(text[at:closing(text, at, "<>") - 1], ",")
+                             if not g.strip().startswith("'")]
+                    mine = [g for g in given if len(types) == count and g.partition(":")[0].strip() == types[place]]
+                    if mine:
+                        gone, own = mine[0], trait
+            trait = own if gone else None
+        if not gone:
+            continue
+        given.remove(gone)
+        rest = fixed(gone.partition(":")[0].strip(), trait, rest)
+        head = text[last:match.end() - 1].rstrip() + ("<%s>" % ",".join(given) if given else "")
+        out += [head, rest]
+        last = done
+    text = "".join(out) + text[last:]
+    out, last = [], 0
+    for match in re.finditer(r"(?<!struct )\b(%s)\s*(?:::)?<" % "|".join(structs), text):
+        if match.start() < last:
+            continue
+        ended = closing(text, match.end(), "<>")
+        place, count, _ = structs[match[1]]
+        given = split_at(text[match.end():ended - 1], ",")
+        types = [g for g in given if not g.strip().startswith("'")]
+        if len(types) != count:
+            continue
+        given.remove(types[place])
+        out += [text[last:match.end() - 1].removesuffix("::" if not given else "\0"),
+                "<%s>" % ",".join(given) if given else ""]
+        last = ended
+    return "".join(out) + text[last:]
+
+
+def without_slice_names(text):
+    """The text with the slice itself where a file has a name of its own for one, as in `type Names = [String];`, which
+    the compiler takes for a `dyn` and not for a slice."""
+    named = r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?type\s+(\w+)\s*=\s*(\[[^;\]]*\]|str)\s*;"
+    for name, slice_ in re.findall(named, text):
+        text = re.sub(r"(?<![\w:])(?<!type )%s\b(?!\s*::)" % name, lambda _: slice_, text)
+    return re.sub(named, "", text)
+
+
+def with_sizes_of_slices(text):
+    """The text where `size_of_val(&*self.x)` is a product, if the file says once what `x` is and it is a `Box<[T]>` or
+    the like. The compiler takes no slice for the `T` of `size_of_val`."""
+    def put(match):
+        fields = re.findall(r"\b%s\s*:\s*([^\n]+?),?[ \t]*(?:\0\d+\0)?\n" % match[1], text)
+        kinds = {f for f in fields if re.fullmatch(r"(?:Box|Rc|Arc)<\[[^;]*\]>", f)}
+        if len(kinds) != 1:
+            return match[0]
+        return "(self.%s.len() * ::core::mem::size_of::<%s>())" % (match[1], kinds.pop().partition("[")[2][:-2])
+
+    return re.sub(r"\b(?:\w+::)*size_of_val\(\s*&\*\s*self\.(\w+)\s*\)", put, text)
+
+
+def with_dyn(text, traits):
+    """The text where a function that takes `&C`, with `C: Trait + ?Sized`, takes `&dyn Trait`. The compiler has no type
+    parameter without a size, so nobody could give the first one a `&dyn Trait`. The second one takes that, and a
+    reference to a type with a size too. Only for a trait that the project has behind `dyn`, and for a `C` that the
+    function names nowhere else."""
+    if "?Sized" not in text:
+        return text
+    text = re.sub(r"(&\s*(?:'\w+\s+)?(?:mut\s+)?)\(\s*impl\s+([^()]*?)\s*\)", lambda m: m[1] + "dyn " + unsized_bound(
+        m[2], traits) if unsized_bound(m[2], traits) else m[0], text)
+    out, last = [], 0
+    for match in re.finditer(r"\bfn\s+\w+\s*<", text):
+        if match.start() < last:
+            continue
+        opened = closing(text, match.end(), "<>")
+        between = re.match(r"\s*\(", text[opened:])
+        if not between:
+            continue
+        begun = opened + between.end()
+        ended = closing(text, begun, "()")
+        body = re.compile(r"[{;]").search(text, ended)
+        if not body:
+            continue
+        tail, done = text[ended:body.start()], closing(text, body.end(), "{}") if body[0] == "{" else body.end()
+        inside = text[body.end():done]
+        given, taken = split_at(text[match.end():opened - 1], ","), text[begun:ended - 1]
+        result, _, where = tail.partition("where")
+        wheres = split_at(where, ",")
+        for one in list(given):
+            name, _, bounds = one.partition(":")
+            name = name.strip()
+            if not re.fullmatch(r"\w+", name):
+                continue
+            mine = [w for w in wheres if w.partition(":")[0].strip() == name]
+            trait = unsized_bound(" + ".join(filter(str.strip, [bounds] + [w.partition(":")[2] for w in mine])), traits)
+            word = r"\b%s\b" % name
+            rest = [g for g in given if g is not one] + [w for w in wheres if w not in mine] + [result, inside]
+            behind = r"&\s*('\w+\s+)?(mut\s+)?%s(?!\w|::)" % name
+            if not trait or any(re.search(word, r) for r in rest) or \
+                    len(re.findall(word, taken)) != len(re.findall(behind, taken)):
+                continue
+            taken = re.sub(behind, lambda m: "&%s%s%s" % (m[1] or "", m[2] or "", "(dyn %s + %s)" % (trait, m[1].strip())
+                                                          if m[1] else "dyn " + trait), taken)
+            given.remove(one)
+            wheres = [w for w in wheres if w not in mine]
+        if len(given) != len(split_at(text[match.end():opened - 1], ",")):
+            head = text[last:match.end() - 1] + ("<%s>" % ",".join(given) if given else "")
+            out.append("%s(%s)%s%s" % (head, taken, result, "where" + ",".join(wheres) + " " if wheres else ""))
+            last = body.start()
+    return "".join(out) + text[last:]
+
+
+def texts_of(packages):
+    return [file.read_text(encoding="utf-8") for package in packages
+            for file in Path(package["manifest_path"]).parent.rglob("*.rs")]
+
+
+def traits_behind_dyn(texts):
+    """The names of the traits that these texts have and put behind a `dyn`."""
+    made, used = set(), set()
+    for text in texts:
+        made |= set(re.findall(r"\btrait\s+(\w+)", text))
+        used |= set(re.findall(r"\bdyn\s+(?:\w+::)*(\w+)", text))
+    return made & used
 
 
 def with_texts(folder, before, package):
@@ -561,6 +799,10 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
     for file in (folder / "src").rglob("*.rs"):
         text = file.read_text(encoding="utf-8")
         changed = of_an_edition(text, target["edition"])
+        if args.behind_dyn and not package["source"]:
+            changed, kept = hidden(changed)
+            changed = with_sizes_of_slices(without_slice_names(changed))
+            changed = shown(with_dyn(with_dyn_structs(changed, args.structs), args.behind_dyn), kept)
         if changed != text:
             file.write_text(changed, encoding="utf-8", newline="")
     cfgs, features = said.get("cfgs", []), list(features)
@@ -658,6 +900,10 @@ def main():
     names = crate_names(packages, order)
     listed = {one: macros_in(packages[one]) for one in macros}
 
+    texts = texts_of([packages[i] for i in order if not packages[i]["source"]])
+    texts = [with_sizes_of_slices(without_slice_names(hidden(of_an_edition(text, "2024"))[0])) for text in texts]
+    args.behind_dyn = traits_behind_dyn(texts)
+    args.structs = structs_behind_dyn(texts, args.behind_dyn)
     args.to = empty_folder(args.to)
     program = None
     if macros:
