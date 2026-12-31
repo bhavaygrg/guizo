@@ -446,6 +446,7 @@ def add_from_index(args):
     entry = _record_entry(record, name)
     requires = _record_requires(record, name)
     refuse_unsafe_entry(name, entry)
+    refuse_reach_entry(name, entry)
     write_program_entry(name, entry)
     print("cargo guizo: added %s %s, from the index" % (name, entry["version"]))
     print("  sha256: %s" % entry["sha256"])
@@ -522,6 +523,7 @@ def add_folder(given):
         return
     behind = _others_in_workspace(here, folder, name, new, old is not None)
     refuse_unsafe(name, version, lambda: folder_sources(folder))
+    refuse_reach(name, version, lambda: folder_code(folder))
     program["packages"][name] = new
     write_own(prog, prog.parent, json.dumps(program, indent=2) + "\n")
     print("cargo guizo: added %s %s (%s)" % (name, version, path))
@@ -595,6 +597,7 @@ def cmd_add(args):
         die("the manifest inside names %s %s, and %s" % (q(name), q(version), problem))
 
     refuse_unsafe(name, version, lambda: archive_sources(data))
+    refuse_reach(name, version, lambda: archive_code(data))
     write_program_entry(name, {"version": version, "url": url, "sha256": digest})
     print("cargo guizo: added %s %s" % (name, version))
     print("  sha256: %s" % digest)
@@ -1477,6 +1480,764 @@ def unsafe_report(graph, folder):
     return marks, lines, allowed
 
 
+# --- what the code of a package reaches ---------------------------------------------
+#
+# The idea of permissions for each package, and the paths of `_REACH` for files, the network, programs and the
+# environment, are from cackle (cargo-acl) by David Lattimore, https://github.com/cackle-rs/cackle, commit
+# f9f09eeb1f016aaf50adb8e7503efeef3d28595d, src/config/built_in.rs, MIT OR Apache-2.0. The other paths were added
+# for the library of Rattle. Capslock, https://github.com/google/capslock, commit
+# ceef72d076d06c41e6b74c54a608c7187a25ec46, BSD-3-Clause, was read for its kinds, and nothing of it is here.
+#
+# cackle looks at what the linker gets. This looks at the names in the source, before anything of the package is
+# built, so it is a reading and no proof: guizo/cargo/README.md says what gets past it.
+
+REACHES = ("files", "network", "programs", "environment", "clock", "random", "unsafe", "build", "everything")
+# What a path of `std` reaches: the longest one here that it starts with counts. None: nothing.
+_REACH = {
+    "std::fs": "files", "std::path::absolute": "files",
+    "std::os::fd": "files", "std::os::unix::io": "files", "std::os::unix::fs": "files",
+    "std::os::unix::prelude": "files", "std::os::linux::fs": "files",
+    "std::os::windows::fs": "files", "std::os::windows::io": "files",
+    "std::net": "network", "std::os::unix::net": "network", "std::os::linux::net": "network",
+    "std::process": "programs", "std::os::unix::process": "programs", "std::os::linux::process": "programs",
+    "std::os::windows::process": "programs",
+    "std::process::abort": None, "std::process::exit": None, "std::process::id": None,
+    "std::process::ExitCode": None, "std::process::Termination": None,
+    "std::env": "environment", "std::env::consts": None,
+    "std::time::Instant": "clock", "std::time::SystemTime": "clock", "std::os::linux::clock_gettime": "clock",
+    "std::random": "random", "std::hash::RandomState": "random",
+    "std::collections::hash_map::RandomState": "random", "std::os::linux::getrandom": "random",
+    # `std::os::linux` has a safe function for nearly every system call
+    "std::os": "everything", "std::os::linux::error": None,
+    "std::os::raw": None, "std::os::unix::ffi": None, "std::os::windows::ffi": None,
+    "std::arch::asm": "everything", "std::arch::global_asm": "everything", "std::arch::naked_asm": "everything",
+    "libc": "everything",
+}
+_REACH.update({"std::net::" + name: None for name in (
+    "IpAddr", "Ipv4Addr", "Ipv6Addr", "SocketAddr", "SocketAddrV4", "SocketAddrV6", "AddrParseError")})
+_REACH.update({"%s::%s" % (at, name): None for at in ("std::os::fd", "std::os::unix::io")
+               for name in ("AsFd", "AsRawFd", "RawFd")})
+# To name one of these alone reaches nothing: what is below it counts where it is used.
+_REACH_HOLDERS = ("std::os", "std::os::unix", "std::os::linux", "std::os::windows")
+# Methods that reach something with no path in sight, for a value that a package which this one uses may have made:
+# each counts if one of the two names such a module of `std`. `metadata` is a common name, and the package itself
+# has to name one.
+_MAKES_PATHS = ("fs", "path", "env")
+_REACH_METHODS = {**{name: ("files", _MAKES_PATHS) for name in (
+    "try_exists", "symlink_metadata", "read_dir", "read_link", "canonicalize", "exists", "is_file", "is_dir",
+    "is_symlink", "metadata")}, "to_socket_addrs": ("network", ("net",)), "elapsed": ("clock", ("time",))}
+_REACH_ASM = ("asm", "global_asm", "naked_asm")
+_REACH_ATTRIBUTES = ("no_mangle", "export_name", "link_section", "system_call", "intrinsic")
+_STD_ROOTS = ("std", "core", "alloc")
+# Words that say nothing alone, and much where a macro puts them.
+_TELLING_WORDS = _REACH_ASM + _REACH_ATTRIBUTES + ("include",)
+# These macros make no code of what they get, unless a package has one of its own by that name.
+_PLAIN_MACROS = frozenset(
+    "assert assert_eq assert_ne dbg debug_assert debug_assert_eq debug_assert_ne eprint eprintln format format_args "
+    "matches panic print println todo unimplemented unreachable vec write writeln".split())
+_KEYWORDS = frozenset(
+    "as async await box break const continue do dyn else enum false fn for if impl in let loop match mod move mut "
+    "pub ref return static struct trait true unsafe where while yield".split())
+_NOT_BUILT = ("tests", "examples", "benches", "fuzz")  # beside `src`: only the package's own commands build them
+_CRUDE_TOKEN = re.compile(r"(?P<word>(?:r#)?[^\W\d]\w*)|(?P<sign>::|\S)")
+_DEPTH = {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}
+
+
+_REACH_ABOVE = {tuple(name.split("::")[:end]) for name, kind in _REACH.items() if kind
+                for end in range(1, name.count("::") + 1)} | {tuple(name.split("::")) for name in _REACH_HOLDERS}
+
+
+def _holds_a_reach(path):
+    """Whether something below this path of `std` reaches anything."""
+    return path in _REACH_ABOVE
+
+
+def reach_of(path):
+    """The kind that a path of `std`, a tuple of names, reaches, or None."""
+    if "$" in path:  # a macro fills in the rest
+        path = path[:path.index("$")]
+        if _holds_a_reach(path):
+            return "everything"
+    if "::".join(path) in _REACH_HOLDERS:
+        return None
+    if path[:2] == ("std", "arch"):
+        if path[-1].startswith(("_rdrand", "_rdseed")):
+            return "random"
+        if path[-1] in ("_rdtsc", "__rdtscp"):
+            return "clock"
+    for end in range(len(path), 0, -1):
+        front = "::".join(path[:end])
+        if front in _REACH:
+            return _REACH[front]
+    return None
+
+
+def _crude_tokens(text, at=0):
+    """The words and signs of a text that is no code, or that `_Tokens` cannot read: then comments count too."""
+    return [(it.lastgroup, it.group(), at + it.start()) for it in _CRUDE_TOKEN.finditer(text)]
+
+
+def _code_tokens(text, rust):
+    """The tokens of a source as `_Tokens` has them. Behind them are those of its antt and of a `#!` line, which that
+    reader passes over: were code taken for one of these by mistake, it would not hide there."""
+    try:
+        tokens = _Tokens(text, rust).tokens[:-1]
+    except CannotMark:
+        return _crude_tokens(text)
+    aside = _crude_tokens(text[2:].partition("\n")[0], 2) if text.startswith("#!") else []
+    for kind, _word, at in tokens:
+        if kind == "antt":
+            inside = text[at + 1:_antt_end(text, at) - 1]
+            if "::" in inside or "!" in inside or "extern" in inside:
+                aside += [(k, w, at + 1 + start) for k, w, start in _code_tokens(inside, True)]
+    return tokens + aside
+
+
+def _group_end(tokens, at):
+    """Behind the group that the bracket at `at` opens, or the end of the tokens."""
+    depth = 0
+    for at in range(at, len(tokens)):
+        depth += _DEPTH.get(tokens[at][1], 0)
+        if depth == 0:
+            return at + 1
+    return len(tokens)
+
+
+def _test_end(tokens, at):
+    """(behind it, NAME) of the `#[cfg(test)] mod NAME ..` or the `#[test] fn` at `at`, which a package that uses this
+    one does not get, or None if there is none. NAME is None but for `mod NAME;`."""
+    def words(count):
+        return [t[1] for t in tokens[at:at + count]]
+    if words(7) == ["#", "[", "cfg", "(", "test", ")", "]"]:
+        at, item = at + 7, "mod"
+    elif words(4) == ["#", "[", "test", "]"]:
+        at, item = at + 4, "fn"
+    else:
+        return None
+    while words(2) == ["#", "["]:
+        at = _group_end(tokens, at + 1)
+    if words(1) == ["pub"]:
+        at = _group_end(tokens, at + 1) if words(2)[1:] == ["("] else at + 1
+    if words(1) != [item]:
+        return None
+    if words(3)[2:] == [";"]:
+        return at + 3, tokens[at + 1][1]
+    while at < len(tokens) and tokens[at][1] not in ("{", ";"):
+        at = _group_end(tokens, at) if tokens[at][1] in ("(", "[") else at + 1
+    return (_group_end(tokens, at), None) if words(1) == ["{"] else None
+
+
+class _Names:
+    """What one source file names. `paths`: (names, offset) of each path, those of a `use` too. `names`: the paths
+    that a `use`, an `extern crate` or a `type` gives a name. `globs`: the paths of `use path::*`. `shown` and
+    `shown_globs`: those of them that are `pub`. `found`: (kind, offset, what) of what needs no path, where the kind
+    may be "method". `given`: (word, offset, macros) of a word alone in the call of a macro. `macros`: the macros that
+    are defined here. `opened`: (name, offset, whether it is data) of each file that a macro or an attribute names.
+    `modules`: the names behind `mod`, and `test_modules` those of each `#[cfg(test)] mod name;`."""
+
+    def __init__(self, text, rust):
+        self.paths, self.names, self.globs, self.shown, self.shown_globs = [], {}, [], {}, []
+        self.found, self.given, self.macros, self.opened = [], [], set(), []
+        self.modules, self.test_modules = set(), set()
+        self.text = text.removeprefix("\ufeff")
+        self.tokens = self.without_tests(_code_tokens(self.text, rust))
+        self.tokens.append(("end", "", len(self.text)))
+        at, calls = 0, []  # `calls`: the macro, or None, of each open bracket
+        while at < len(self.tokens):
+            at = max(self.read(at, calls), at + 1)
+        self.tokens = None
+
+    def without_tests(self, tokens):
+        kept, depth, at = [], 0, 0
+        while at < len(tokens):
+            kind, word, start = tokens[at]
+            # Only outside of all brackets: in one, a macro could get the test and keep its code.
+            test = _test_end(tokens, at) if depth == 0 and word == "#" else None
+            if test is not None:
+                at, module = test
+                if module is not None:
+                    self.test_modules.add(module.removeprefix("r#"))
+                continue
+            depth += _DEPTH.get(word, 0)
+            kept.append((kind, word.removeprefix("r#") if kind == "word" else word, start))
+            at += 1
+        return kept
+
+    def line(self, at):
+        return self.text.count("\n", 0, at) + 1
+
+    def token(self, at):
+        return self.tokens[min(at, len(self.tokens) - 1)]
+
+    def word(self, at):
+        return self.token(at)[1]
+
+    def call(self, name, path, is_public):
+        if path:
+            self.names.setdefault(name, []).append(path)
+            if is_public:
+                self.shown.setdefault(name, []).append(path)
+
+    def path(self, at):
+        """(names, behind it) of the path at `at`. What a macro fills in is "$", and ends it; `$crate` is "crate"."""
+        names = []
+        while True:
+            if self.word(at) == "$" and self.word(at + 1) == "crate":
+                names.append("crate")
+                at += 2
+            elif self.word(at) == "$":
+                return tuple(names + ["$"]), at + 1
+            elif self.token(at)[0] == "word":
+                names.append(self.word(at))
+                at += 1
+            else:
+                return tuple(names), at
+            if self.word(at) != "::":
+                return tuple(names), at
+            at += 1
+
+    def use(self, at, front, is_public):
+        """Read the tree of a `use` at `at`, below the path `front`, and return what is behind it."""
+        at += self.word(at) == "::"
+        start = self.token(at)[2]
+        names, at = self.path(at)
+        whole = front + names
+        if names[-1:] == ("$",):
+            self.paths.append((whole, start))
+            return at
+        if self.word(at) == "{":
+            at += 1
+            while self.word(at) not in ("}", ""):
+                at = self.use(at, whole, is_public)
+                while self.word(at) not in (",", "}", ""):  # what a macro repeats
+                    at += 1
+                at += self.word(at) == ","
+            return at + 1
+        if self.word(at) == "*":
+            if whole:
+                self.globs.append(whole)
+                self.paths.append((whole + ("*",), start))
+                if is_public:
+                    self.shown_globs.append(whole)
+            return at + 1
+        if len(whole) > 1 and whole[-1] == "self":
+            whole = whole[:-1]
+        if whole:
+            self.paths.append((whole, start))
+            name = whole[-1]
+            if self.word(at) == "as":
+                name, at = self.word(at + 1), at + 2
+            self.call(name, whole, is_public)
+        return at
+
+    def attribute(self, at):
+        """Look into the attribute whose `[` is at `at`."""
+        for it in range(at, _group_end(self.tokens, at)):
+            kind, word, start = self.token(it)
+            if kind == "word" and word in _REACH_ATTRIBUTES:
+                self.found.append(("everything", start, "#[%s]" % word))
+            elif kind == "word" and word == "path" and self.word(it + 1) == "=":
+                self.opened.append((self.word(it + 2), start, False))
+
+    def macro(self, name, at):
+        """Look at the call of a macro of the compiler. `at` is behind its bracket."""
+        start, given = self.token(at)[2], self.word(at)
+        if self.word(at + 1) not in (")", "]", "}", ","):
+            given = ""
+        if name in _REACH_ASM:
+            self.found.append(("everything", start, name + "!"))
+        elif name in ("env", "option_env") and not given.startswith('"CARGO_PKG_'):
+            self.found.append(("environment", start, name + "!"))
+        elif name in ("include", "include_str", "include_bytes"):
+            self.opened.append((given, start, name != "include"))
+
+    def read(self, at, calls):
+        """Read what is at `at`, and return what is behind it."""
+        kind, word, start = self.token(at)
+        before = self.word(at - 1) if at else ""
+        after = self.word(at + 1)
+        is_public = before in ("pub", ")")
+        if kind != "word":
+            if word in _COVER_CLOSER:
+                is_call = before == "!" and at > 1 and self.token(at - 2)[0] == "word"
+                calls.append(self.word(at - 2) if is_call else None)
+            elif word in (")", "]", "}") and calls:
+                calls.pop()
+            elif word == "$" and self.word(at + 2) == "!":
+                self.found.append(("given call", start, ""))
+            elif word == "#":
+                opening = at + 1 + (after == "!")
+                if self.word(opening) == "[":
+                    self.attribute(opening)
+            return at + 1
+        if word == "use" and after != "<":
+            return self.use(at + 1, (), is_public)
+        if word == "extern":
+            if after == "crate":
+                path = (self.word(at + 2),)
+                self.paths.append((path, start))
+                self.call(self.word(at + 4) if self.word(at + 3) == "as" else path[0], path, is_public)
+                return at + 3
+            if "fn" not in [self.word(it) for it in range(at + 1, at + 4)]:
+                self.found.append(("everything", start, "extern"))
+            return at + 1
+        if word == "macro_rules" and after == "!":
+            self.macros.add(self.word(at + 2))
+            return at + 3
+        if word == "type" and self.token(at + 1)[0] == "word":
+            it = at + 2
+            while self.word(it) not in ("=", ";", "{", ""):
+                it += 1
+            if self.word(it) == "=":
+                self.call(after, self.path(it + 1 + (self.word(it + 1) == "::"))[0], is_public)
+            return at + 2
+        if word == "unsafe":
+            self.found.append(("unsafe", start, ""))
+        if word == "mod":
+            self.modules.add(after)
+        if after == "!" and self.word(at + 2) in _COVER_CLOSER:
+            self.macro(word, at + 3)
+        if before == ".":
+            if after in ("(", "::"):
+                self.found.append(("method", start, word))
+            return at + 1
+        names, behind = self.path(at)
+        if word in _KEYWORDS:  # `return ::std::fs::read(..)`; in old editions some of them are names too
+            if after == "::":
+                self.paths.append((names, start))
+            return at + 1
+        if len(names) > 1 or before == "::":
+            self.found.append(("method", start, names[-1]))
+        elif any(calls):
+            self.given.append((word, start, [name for name in calls if name]))
+        self.paths.append((names, start))
+        return behind
+
+
+class _Read:
+    """A package whose sources were read. `files` are its (name, text), with its Rattle.json and each Cargo.toml."""
+    seen = {}  # what each text names: the members of a workspace share packages
+
+    def __init__(self, name, files):
+        self.name, self.found = name, {}
+        files = dict(files)
+        try:
+            crates = json.loads(files.get(MANIFEST, ""))["crates"]
+            self.crates = {crate: it if type(it) is dict else {} for crate, it in crates.items()}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            self.crates = {name: {}}
+        has_cargo = any(it.get("rust") is not None for it in self.crates.values())
+        if has_cargo:
+            self.read_cargo(files)
+        self.files = {}
+        for file, text in sorted(files.items()):
+            if file.endswith((".rt", ".rs")):
+                key = hashlib.sha256(text.encode("utf-8", "replace")).digest(), file.endswith(".rs")
+                if key not in _Read.seen:
+                    _Read.seen[key] = _Names(text, key[1])
+                self.files[file] = _Read.seen[key]
+        # Where a file is named, any file may be code, and Cargo builds what its own files say.
+        if not has_cargo and not any(not is_data for it in self.files.values() for _name, _at, is_data in it.opened):
+            tests = self.only_tests()
+            self.files = {file: it for file, it in self.files.items()
+                          if not self.is_left_out(file) and not file.startswith(tests)}
+        self.macros = {name for it in self.files.values() for name in it.macros}
+        # What names of this package mean, as paths of `std`: of all, and of those that another package can use.
+        self.holders, self.shown, self.globs, self.shown_globs = {}, {}, set(), set()
+        self.modules = None  # see `modules_of`
+
+    def is_left_out(self, file):
+        for entry in self.crates.values():
+            top = entry.get("path", ".")
+            top = "" if type(top) is not str or top == "." else posixpath.normpath(top) + "/"
+            if file.startswith(top) and file[len(top):].split("/")[0] in _NOT_BUILT:
+                return True
+        return False
+
+    def only_tests(self):
+        """How the names of the files start that only a `#[cfg(test)] mod name;` brings in."""
+        others = {name for it in self.files.values() for name in it.modules} | {"lib", "main", "mod", "bin"}
+        fronts = []
+        for file, it in self.files.items():
+            folder, _, last = file.rpartition("/")
+            stem = last.rpartition(".")[0]
+            own = folder if stem in ("lib", "main", "mod") else posixpath.join(folder, stem)
+            for name in it.test_modules - others if "$" not in others else ():
+                front = posixpath.join(own, name)
+                if not any(str(entry.get("path")).startswith(front) for entry in self.crates.values()):
+                    fronts += [front + ".", front + "/"]
+        return tuple(fronts)
+
+    def add(self, kind, file, line, what):
+        self.found.setdefault(kind, set()).add((file, line, what))
+
+    def read_cargo(self, files):
+        """A library of Cargo: its build scripts run on this computer, and most of its crates are not here."""
+        for name, entry in self.crates.items():
+            if entry.get("rust") is not None:
+                self.add("build", MANIFEST, 1, "`rust` of the crate %s, which Cargo builds" % name)
+        for file, text in files.items():
+            folder, _, last = file.rpartition("/")
+            if last == "build.rs" and posixpath.join(folder, "Cargo.toml") in files:
+                self.add("build", file, 1, "a build script")
+            if last != "Cargo.toml":
+                continue
+            try:
+                data = tomllib.loads(text)
+            except ValueError:
+                self.add("everything", file, 1, "a Cargo.toml that cannot be read")
+                continue
+
+            def table(of, key):
+                it = of.get(key)
+                return it if type(it) is dict else {}
+            library = table(data, "lib")
+            if library.get("proc-macro") or library.get("proc_macro") or table(data, "package").get("build"):
+                self.add("build", file, 1, "code that runs in a build")
+            elsewhere = set()
+            for of in [data, table(data, "workspace")] + [it for it in table(data, "target").values()
+                                                          if type(it) is dict]:
+                for key in ("dependencies", "build-dependencies", "build_dependencies"):
+                    for name, it in table(of, key).items():
+                        path = it.get("path") if type(it) is dict else None
+                        if type(path) is not str or posixpath.normpath(
+                                posixpath.join(folder, path)).startswith(("..", "/")):
+                            elsewhere.add(name)
+            if elsewhere:
+                shown = ", ".join(sorted(elsewhere)[:3]) + (" and more" if len(elsewhere) > 3 else "")
+                self.add("everything", file, 1, "crates of Cargo that are not read here: " + shown)
+
+
+class _Reach:
+    """Finds what each package of `packages`, {name: its (file, text)}, reaches: {name: {kind: [(file, line, what)]}}
+    in `found`. All are read together, since one can hand on a part of `std` that another one then names."""
+
+    def __init__(self, packages):
+        self.packages = {name: _Read(name, files) for name, files in packages.items()}
+        self.crates = {crate: it for it in self.packages.values() for crate in it.crates}
+        while self.learn():
+            pass
+        self.has_given_calls = any(kind == "given call" for it in self.packages.values() for file in it.files.values()
+                                   for kind, _at, _what in file.found)
+        self.known = {}  # not before: until then a name can come to mean more
+        for package in self.packages.values():
+            self.look(package)
+        self.found = {name: {kind: sorted(it.found[kind]) for kind in REACHES if kind in it.found}
+                      for name, it in self.packages.items()}
+
+    def learn(self):
+        """Find out what the names of each package mean, from what is known so far. Whether that was more."""
+        def size():
+            return sum(len(it.globs) + len(it.shown_globs) + sum(len(them) for table in (it.holders, it.shown)
+                                                                 for them in table.values())
+                       for it in self.packages.values())
+        before = size()
+        for package in self.packages.values():
+            for file in package.files.values():
+                for table, into in ((file.names, package.holders), (file.shown, package.shown)):
+                    for name, targets in table.items():
+                        for found in {it for target in targets for it in self.meanings(target, file, package)}:
+                            if _holds_a_reach(found) or found[:2] == ("std", "path") \
+                                    or into is package.shown and reach_of(found):
+                                into.setdefault(name, set()).add(found)
+                for globs, into in ((file.globs, package.globs), (file.shown_globs, package.shown_globs)):
+                    into |= {found for glob in globs for found in self.meanings(glob, file, package)
+                             if _holds_a_reach(found) or reach_of(found) or found == ("std", "path")}
+        return size() > before
+
+    def meanings(self, path, file, package, behind=()):
+        """The paths of `std` that `path` can mean in `file`. Too many are fine, and too few are not."""
+        head, rest, found = path[0], path[1:], set()
+        if head in _STD_ROOTS:
+            found.add(("std",) + rest)
+        elif head == "libc" and head not in self.crates:
+            found.add(path)
+        for target in file.names.get(head, ()):
+            if target not in behind and len(behind) < 8:
+                found |= self.meanings(target + rest, file, package, behind + (target,))
+        other = self.crates.get(head)
+        if other is not None:
+            for at, name in enumerate(rest):
+                found |= {it + rest[at + 1:] for it in other.shown.get(name, ())}
+                found |= {it + rest[at:] for it in other.shown_globs}
+        for at in range(1, len(path)):
+            found |= {it + path[at + 1:] for it in package.holders.get(path[at], ())}
+        if head not in file.names and head not in _STD_ROOTS:
+            for glob in file.globs:
+                if glob[0] in _STD_ROOTS or glob[0] in file.names or glob[0] in self.crates:
+                    if len(behind) < 8:
+                        found |= self.meanings(glob + path, file, package, behind + (glob,)) \
+                            if glob not in behind else set()
+                else:  # `use super::*;`
+                    found |= {it + rest for it in package.holders.get(head, ())}
+                    found |= {it + path for it in package.globs}
+        return found
+
+    def known_meanings(self, path, file, package):
+        key = path, id(file), package.name
+        if key not in self.known:
+            self.known[key] = self.meanings(path, file, package)
+        return self.known[key]
+
+    def with_used(self, package):
+        """A package, those whose crates it names, and those that they name."""
+        seen, todo = {package}, [package]
+        while todo:
+            for file in todo.pop().files.values():
+                for path, _at in file.paths:
+                    other = self.crates.get(path[0])
+                    if other is not None and other not in seen:
+                        seen.add(other)
+                        todo.append(other)
+        return seen
+
+    def modules_of(self, package):
+        """The modules of `std` that a package names something of."""
+        if package.modules is None:
+            package.modules = {found[1] for file in package.files.values() for path, _at in file.paths
+                               for found in self.known_meanings(path, file, package) if len(found) > 1}
+        return package.modules
+
+    def look(self, package):
+        def known(path, file):
+            return self.known_meanings(path, file, package)
+        near = set().union(*map(self.modules_of, self.with_used(package)))
+        for name, file in package.files.items():
+            def add(kind, at, what):
+                package.add(kind, name, file.line(at), what)
+            for path, at in file.paths:
+                if path[-1] == "*" and path[0] in self.crates:
+                    continue  # what is used of that counts where it is used
+                for found in known(path, file):
+                    kind = reach_of(found)
+                    if kind is not None:
+                        add(kind, at, "::".join(found))
+            for kind, at, what in file.found:
+                if kind in REACHES:
+                    add(kind, at, what)
+                elif kind == "method" and what in _REACH_METHODS:
+                    kind, modules = _REACH_METHODS[what]
+                    if not (self.modules_of(package) if what == "metadata" else near).isdisjoint(modules):
+                        add(kind, at, what + "()")
+            for word, at, macros in file.given:
+                if all(it in _PLAIN_MACROS and it not in package.macros for it in macros):
+                    continue
+                if word in ("env", "option_env") and self.has_given_calls:
+                    add("environment", at, "`%s` alone, given to %s!" % (word, macros[-1]))
+                elif word in _TELLING_WORDS or word not in ("core", "alloc") and any(
+                        found == ("std",) or "::".join(found) in _REACH_HOLDERS for found in known((word,), file)):
+                    add("everything", at, "`%s` alone, given to %s!" % (word, macros[-1]))
+            for text, at, is_data in file.opened:
+                opened = text.strip('"')
+                full = posixpath.normpath(posixpath.join(posixpath.dirname(name), opened))
+                if not text.startswith('"') or full.startswith(("..", "/")) or ":" in opened or "\\" in opened:
+                    add("files" if is_data else "everything", at,
+                        "a file that is outside of the package, or whose name is not plain")
+                elif not is_data and not opened.endswith((".rt", ".rs")):
+                    add("everything", at, "code in %s, which is not read here" % opened)
+
+
+def _is_code_of_a_package(name):
+    return name.endswith((".rt", ".rs")) or name.rpartition("/")[2] in (MANIFEST, "Cargo.toml")
+
+
+def folder_code(folder):
+    """What `_Reach` reads of a package in a folder. A build also takes files that `watched_files` passes over, such
+    as those in hidden folders."""
+    folder = Path(folder)
+    for top, folders, files in os.walk(folder):
+        if Path(top) == folder:
+            folders[:] = [name for name in folders if name not in ("target", ".git")]
+        for name in files:
+            path = Path(top) / name
+            if _is_code_of_a_package(name) and stat.S_ISREG(os.lstat(path).st_mode):
+                yield path.relative_to(folder).as_posix(), path.read_bytes().decode("utf-8", "replace")
+
+
+def archive_code(data):
+    """The same for the bytes of an archive."""
+    _manifest, files = read_archive(data)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for name, info in files:
+            if _is_code_of_a_package(name):
+                yield name, entry_bytes(z, info).decode("utf-8", "replace")
+
+
+def entry_code(name, entry, folder):
+    """(what `_Reach` reads, None) of an entry of `packages`, or (None, why). An archive that a build left in `target`
+    is taken if its sha256 is right, and else fetched."""
+    if "path" in entry:
+        return list(folder_code(Path(folder) / entry["path"])), None
+    if _entry_problem(name, entry["version"]) is None:
+        archive = lock_folder(Path(folder)) / "target" / "packages" / ("%s-%s.zip" % (name, entry["version"]))
+        if archive.is_file():
+            data = archive.read_bytes()
+            if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+                return list(archive_code(data)), None
+    data, why = _vendor_fetch(name, entry, None, False)
+    return (None, why) if data is None else (list(archive_code(data)), None)
+
+
+def _reach_text(places, most=3):
+    shown = ["%s:%d%s" % (file, line, " (%s)" % what if what else "") for file, line, what in places[:most]]
+    return ", ".join(shown) + (" and %d more" % (len(places) - most) if len(places) > most else "")
+
+
+def permissions_of(folder):
+    """(a function that says what a package may reach, the file that says so), or (None, None) if the settings of the
+    project in `folder` have no `[permissions]`."""
+    config = read_config(folder, _home())
+    if config["permissions"] is None:
+        return None, None
+    given, path = config["permissions"]
+    may_be_unsafe = config["unsafe"][0] if config["unsafe"] else ()
+
+    def allowed(name):
+        kinds = set(given.get(name, ())) | ({"unsafe"} if name in may_be_unsafe else set())
+        return set(REACHES) if "everything" in kinds else kinds
+    return allowed, path
+
+
+def permission_line(name, kinds):
+    """The line of `[permissions]` that gives `kinds` to a package."""
+    kinds = ["everything"] if "everything" in kinds else [kind for kind in REACHES if kind in kinds]
+    return "%s = %s" % (name, json.dumps(kinds))
+
+
+def not_permitted(found, versions, allowed):
+    """The lines about the packages of `found` that reach more than `allowed` says; none if there is no such one."""
+    lines, wanted = [], []
+    for name in sorted(found):
+        more = [kind for kind in found[name] if kind not in allowed(name)]
+        if more:
+            lines.append("  %s %s" % (name, versions[name]))
+            lines += ["    %s at %s" % (kind, _reach_text(found[name][kind])) for kind in more]
+            wanted.append("  " + permission_line(name, allowed(name) | set(more)))
+    if not lines:
+        return []
+    return lines + ["Read that code. If you allow it, put %s below [permissions], in the place of what stands there "
+                    "for the same package:" % ("this line" if len(wanted) == 1 else "these lines")] + wanted
+
+
+def _refuse_reach(found, versions, allowed, path, end):
+    lines = not_permitted(found, versions, allowed)
+    if lines:
+        raise Refusal("permissions", "this is more than `[permissions]` of %s gives:\n%s\n%s"
+                      % (path, "\n".join(lines), end))
+
+
+def refuse_reach(name, version, code, folder="."):
+    """Refuse a package that reaches more than the settings of the project in `folder` give it. `code` is a function,
+    and is only asked when they have `[permissions]`. The packages that it requires are read with it."""
+    allowed, path = permissions_of(folder)
+    if allowed is None:
+        return
+    packages, todo = {name: list(code())}, [name]
+    manifest = Path(folder) / MANIFEST
+    entries = _json_object(manifest).get("packages", {}) if manifest.is_file() else {}
+    while todo:
+        try:
+            requires = list(json.loads(dict(packages[todo.pop()])[MANIFEST]).get("requires", {}))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for other in requires:
+            if other not in packages and type(entries.get(other)) is dict:
+                found, _why = entry_code(other, entries[other], folder)
+                if found is not None:  # else a build reads it
+                    packages[other] = found
+                    todo.append(other)
+    _refuse_reach({name: _Reach(packages).found[name]}, {name: version}, allowed, path, "Nothing was changed")
+
+
+def refuse_reach_entry(name, entry, folder="."):
+    """The same for an entry of `packages`."""
+    def code():
+        found, why = entry_code(name, entry, folder)
+        if found is None:
+            raise Refusal("permissions", "`[permissions]` asks to read %s first, and %s" % (name, why))
+        return found
+    refuse_reach(name, entry["version"], code, folder)
+
+
+def reach_of_update(old, new, folder, may_refuse):
+    """Say which packages reach more than before when `packages` goes from `old` to `new`, and refuse what
+    `[permissions]` does not give. Without that table nothing is fetched, and nothing said."""
+    allowed, path = permissions_of(folder)
+    changed = [name for name in new if old.get(name) != new[name]]
+    if allowed is None or not changed:
+        return
+    now, before, unknown = {}, {}, {}
+    for name, entry in new.items():
+        now[name], why = entry_code(name, entry, folder)
+        if now[name] is None:
+            raise Refusal("permissions", "`[permissions]` asks to read %s first, and %s" % (name, why))
+        if name in old:
+            code, why = entry_code(name, old[name], folder) if name in changed else (now[name], None)
+            if code is None:
+                unknown[name] = why
+            else:
+                before[name] = code
+    now, before = _Reach(now).found, _Reach(before).found
+    asked = {}
+    for name in sorted(new):
+        version = new[name]["version"]
+        more = [kind for kind in now[name] if kind not in before.get(name, {})]
+        if name in changed or more:
+            asked[name] = now[name]
+        if name in unknown:
+            print("cargo guizo: note: what %s %s reached is not known: %s"
+                  % (name, old[name]["version"], unknown[name]))
+        if not more:
+            continue
+        if name in unknown:
+            text = "%s %s reaches this" % (name, version)
+        elif name not in old:
+            text = "%s %s is new here, and reaches this" % (name, version)
+        elif name in changed:
+            text = "%s %s reaches more than %s did" % (name, version, old[name]["version"])
+        else:
+            text = "%s %s reaches more, by what another package hands on" % (name, version)
+        print("\n".join(["cargo guizo: note: %s:" % text]
+                        + ["  %s at %s" % (kind, _reach_text(now[name][kind])) for kind in more]))
+    if may_refuse:
+        _refuse_reach(asked, {name: new[name]["version"] for name in new}, allowed, path, "Nothing was changed")
+
+
+def refuse_reach_of_project(project):
+    """Refuse to build with packages that reach more than the project gives them."""
+    others = [it for it in project.packages if it is not project.package]
+    allowed, path = permissions_of(project.folder) if others else (None, None)
+    if allowed is not None:
+        found = _Reach({it.name: folder_code(it.folder) for it in others}).found
+        run_refusals(lambda _: _refuse_reach(found, {it.name: it.version for it in others}, allowed, path,
+                                             "Nothing was built"), None)
+
+
+def reach_report(graph, folder):
+    """What `unsafe_report` gives, about all that the packages reach."""
+    allowed, path = permissions_of(folder)
+    code, marks, lines = {}, {}, []
+    for node in graph["packages"]:
+        if node["status"] == "path":
+            code[node["name"]] = folder_code(node["local_path"])
+        elif node["status"] == "archive":
+            code[node["name"]] = archive_code(Path(node["local_path"]).read_bytes())
+        else:
+            marks[node["name"]] = "unknown, its source is not here"
+    unread, found = sorted(marks), _Reach(code).found
+    for name in sorted(found):
+        marks[name] = ", ".join(found[name]) or "nothing found"
+        if found[name]:
+            lines += [name] + ["  %s at %s" % (kind, _reach_text(found[name][kind])) for kind in found[name]]
+    if allowed is None:
+        return marks, lines, True
+    more = not_permitted(found, {node["name"]: node["version"] for node in graph["packages"]}, allowed)
+    if more:
+        lines += ["", "This is more than `[permissions]` of %s gives:" % path] + more
+    lines += ["%s was not read, so `[permissions]` was not asked about it" % name for name in unread]
+    return marks, lines, not more and not unread
+
+
 def why_lines(graph, roots, wanted, charset="utf8"):
     """The packages that need `wanted`, and those that need them, up to `roots`: (name, dependencies) of each
     program or member. It is `cargo tree --invert`."""
@@ -1512,8 +2273,9 @@ def why_lines(graph, roots, wanted, charset="utf8"):
 
 
 def cmd_tree(args):
-    if args.why is not None and args.unsafe:
-        die("--why and --unsafe are two questions; ask one")
+    if (args.why is not None) + args.unsafe + args.can > 1:
+        die("--why, --unsafe and --can are different questions; ask one")
+    report = unsafe_report if args.unsafe else reach_report if args.can else lambda *_: (None, [], True)
     archives = Path(args.archives) if args.archives else None
     charset = _tree_charset(args.charset)
     found = locate(args.folder or ".")
@@ -1525,7 +2287,7 @@ def cmd_tree(args):
             name = root["package"]["name"] if root["package"] else "the program"
             print("\n".join(why_lines(graph, [(name, root["dependencies"])], args.why, charset)))
             return
-        marks, lines, allowed = unsafe_report(graph, args.folder or ".") if args.unsafe else (None, [], True)
+        marks, lines, allowed = report(graph, args.folder or ".")
         print("\n".join(tree_lines(graph, charset, marks) + ([""] + lines if lines else [])))
         if not allowed:
             sys.exit(FAILED)
@@ -1537,7 +2299,7 @@ def cmd_tree(args):
         print("\n".join(why_lines(graph, [("the member %s" % m["path"], m["dependencies"]) for m in members],
                                   args.why, charset)))
         return
-    marks, lines, allowed = unsafe_report(graph, args.folder or ".") if args.unsafe else (None, [], True)
+    marks, lines, allowed = report(graph, args.folder or ".")
     blocks = []
     for member in graph["workspace"]["members"]:
         if member["path"] in chosen:
@@ -2061,6 +2823,7 @@ def add_from_git(args):
         entry["folder"] = folder
     entry["sha256"] = hashlib.sha256(data).hexdigest()
     refuse_unsafe(name, version, lambda: archive_sources(data))
+    refuse_reach(name, version, lambda: archive_code(data))
     write_program_entry(name, entry)
     print("cargo guizo: added %s %s (%s)" % (name, version, _git_label(entry)))
     print("  sha256: %s" % entry["sha256"])
@@ -3087,7 +3850,8 @@ def read_reserved(index):
 
 CONFIG_FILE = (".rattle", "config.toml")
 # The tables that are read, and the keys of each (None: any name).
-CONFIG_TABLES = {"alias": None, "registry": ("default",), "registries": None, "unsafe": ("allow",)}
+CONFIG_TABLES = {"alias": None, "registry": ("default",), "registries": None, "unsafe": ("allow",),
+                 "permissions": None}
 
 
 def config_files(folder, home):
@@ -3130,16 +3894,17 @@ def check_alias(name, words):
 
 def read_config(folder, home):
     """{"alias": {NAME: [ARG...]}, "registries": {NAME: INDEX}, "default": NAME or None,
-    "unsafe": ([NAME...], its file) or None}, the nearest file first,
-    from the settings files of FOLDER, or die with the file and the key that is wrong. An
-    unknown key gets a warning, as in Cargo."""
-    config = {"alias": {}, "registries": {}, "default": None, "unsafe": None}
+    "unsafe": ([NAME...], its file) or None, "permissions": ({NAME: [KIND...]}, its file) or
+    None}, the nearest file first, from the settings files of FOLDER, or die with the file and
+    the key that is wrong. An unknown key gets a warning, as in Cargo."""
+    config = {"alias": {}, "registries": {}, "default": None, "unsafe": None, "permissions": None}
     own = None if home is None else Path(home).resolve().joinpath(*CONFIG_FILE)
     for path in config_files(folder, home):
         try:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
             die("%s cannot be read as TOML: %s" % (path, e))
+        has_permissions = "permissions" in data
         for table, keys in sorted(CONFIG_TABLES.items()):
             if type(data.get(table, {})) is not dict:
                 die("`%s` of %s has to be a table" % (table, path))
@@ -3179,6 +3944,12 @@ def read_config(folder, home):
             die("`unsafe.allow` of %s has to be a list of the names of packages" % path)
         if config["unsafe"] is None and allow is not None:
             config["unsafe"] = allow, path
+        for name, kinds in data["permissions"].items():
+            if type(kinds) is not list or any(kind not in REACHES for kind in kinds):
+                die("`permissions.%s` of %s has to be a list with words of these: %s"
+                    % (name, path, ", ".join(REACHES)))
+        if config["permissions"] is None and has_permissions:
+            config["permissions"] = data["permissions"], path
     return config
 
 
@@ -5777,6 +6548,9 @@ def cmd_update(args):
                                       args.precise, args.recursive)
     for line in lines:
         print(line)
+    for file, data in writes:
+        reach_of_update(_json_object(file).get("packages", {}), data.get("packages", {}), file.parent,
+                        not args.dry_run)
     if args.dry_run:
         print("cargo guizo: warning: not writing %s or %s, because of --dry-run"
               % (MANIFEST, LOCK_FILE))
@@ -6736,6 +7510,7 @@ def load_project(args):
         die("`runs_cargo` of %s has to be a list of names of packages" % file)
     for dep in sorted(packages):
         _package_entry(project, dep, packages[dep], args)
+    refuse_reach_of_project(project)
     _read_crates(project, project.package, manifest, file)
     for crate in project.crates.values():
         # the tests of another package do not run here, so what they need may be missing
@@ -10198,6 +10973,9 @@ def main():
     p.add_argument("--unsafe", action="store_true", help="say how often each package has the word `unsafe` in "
                    "its code, and where. If .rattle/config.toml has `unsafe.allow`, a list of packages, "
                    "one that is not in it ends this with status 101, and `add` refuses it")
+    p.add_argument("--can", action="store_true", help="say what the code of each package reaches (%s), and where. "
+                   "If .rattle/config.toml has a table `permissions`, what is not in it ends this with status 101, and "
+                   "`add`, `update` and `build` refuse it" % ", ".join(REACHES))
     p.add_argument("--why", metavar="PACKAGE", help="show which packages need this one, up to the program")
     p.add_argument("--charset", choices=sorted(TREE_CHARS), help="the lines to draw "
                    "with (default: utf8 if the output can show it)")
