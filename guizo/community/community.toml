@@ -308,6 +308,7 @@ by = "Sanghyuk Jung; goldmark © Yusuke Inuzuka; bluemonday © David Kitchen; Th
 what = "Markdown (CommonMark plus GFM) to HTML that is safe to put in a page, with raw HTML removed."
 proved = "For every input the output is made only of fixed tags, escaped text and listed attributes with escaped values and relative/http/https/mailto URLs, and render never panics and always ends; matching CommonMark is tested, not proved."
 take = ["."]
+leave = ["tools/oracle"]
 
 [[origin]]
 folder = "semver"
