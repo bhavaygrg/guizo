@@ -67,7 +67,7 @@ CARGO, BAZEL = "cargo", "bazel"
 _LOOKS_AT = {
     CARGO: ("antt", "guizo/tools/guizo_tools/corrections.py", "guizo/tools/guizo_tools/upstream_tests.py",
             ".github/workflows/corrections.yml"),
-    BAZEL: ("rattle", "antt", "x86-model", "guizo/ci/compiler-correction.sh", "guizo/ci/bootstrap-resumable.sh",
+    BAZEL: ("rattle", "antt", "x86-model", "guizo/ci/compiler-correction.sh", "guizo/ci/bootstrap-resumable.sh", "guizo/ci/older_compiler.py",
             ".github/workflows/compiler-correction.yml"),
 }
 _NAME = r"(?:[A-Z]?[0-9]+|[a-z0-9]+(?:-[a-z0-9]+)+)"
