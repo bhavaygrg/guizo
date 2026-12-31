@@ -1539,7 +1539,7 @@ run = "stack"
 test = "server::tests::h2::a_get_gets_its_response_over_http2"
 file = "guizo/stack/server/src/lib.rs"
 shows = "The same port speaks HTTP/2 with prior knowledge"
-note = "HTTP/1.1 and HTTP/2, and `https` puts it behind an experimental TLS. A function that panics ends the whole program. Tested, not proved."
+note = "HTTP/1.1 and HTTP/2, and `https` puts it behind an experimental TLS. A function that panics ends its process: with the library `restart` a new one takes its place, and the connections of the old one are lost. No recorded run has its test yet. Tested, not proved."
 
 [[feature]]
 area = "programs"

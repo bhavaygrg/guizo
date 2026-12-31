@@ -34,6 +34,7 @@ jobs:jobs:datetime
 runtime:runtime::async.sh
 server:server:http,http2,runtime
 https:https:http,http3,crypto,tls,server,ws
+restart:restart:http,server
 metrics:metrics:http,server,no_panic
 client:client:http,ws,server,tls,x509,crypto
 middleware:middleware:http,server,compress,no_panic
