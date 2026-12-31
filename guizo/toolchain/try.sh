@@ -113,6 +113,11 @@ answers run-proved hello 0 run --proved "$home/examples/hello.rt"
 answers run-status "" 2 run "$home/examples/installments" 10000 0
 answers run-proved-crate "$three" 0 run --proved --release "$home/examples/installments" 10000 3
 
+# The manual came along, and is read with no network.
+if ! guizo guide guide || ! guizo guide-page guide reference || ! grep -q '^# Rattle reference$' "$out/guide-page.out"; then
+  fail "guizo guide printed no manual"
+fi
+
 # The program is written only after its proofs.
 if guizo prove prove -o "$work/split" "$home/examples/installments"; then
   [ "$("$work/split" 10000 3)" = "$three" ] || fail "the proved program did not split 100.00 in three"

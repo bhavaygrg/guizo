@@ -1298,6 +1298,15 @@ note = "`guizo show` and `guizo map` ask the language server, which goes by name
 
 [[feature]]
 area = "command"
+name = "A manual inside the command"
+state = "partly"
+origin = "guizo"
+file = "guizo/toolchain/guizo"
+shows = 'guide() {'
+note = "`guizo guide` prints twelve pages of this repository, a part of one, or where a word stands. The self-test of the toolchain asks for each. No archive with the pages was packed yet."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"

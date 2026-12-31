@@ -35,7 +35,8 @@ COMMANDS = ("rattle", "guizo", "guizo-lsp", "guizo-fmt", "guizo-doc")
 TOP = (
     "BUILD-INFO", "COMMIT", "LICENSE", "NOTICE", "UPSTREAM_COMMIT", "examples/hello.rt",
     "examples/installments/mistake.diff", "examples/installments/proofs/Lib.antt",
-    "examples/installments/src/main.rt", "new/proofs/Lib.antt", "new/src/main.rt", "notices/README.md",
+    "examples/installments/src/main.rt", "guide/language.md", "guide/reference.md", "guide/topics.tsv",
+    "new/proofs/Lib.antt", "new/src/main.rt", "notices/README.md",
 )
 CRATE = re.compile(r"[a-z_][a-z0-9_]*")
 RUN_JSON_FIELDS = "databaseId,url,headSha,headBranch,event,createdAt,conclusion,workflowName"

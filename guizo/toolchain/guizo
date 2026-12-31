@@ -22,6 +22,7 @@ usage: guizo prove [OPTION]... PROGRAM
        guizo test|bench|coverage|fuzz [FOLDER] [OPTION]...
        guizo show NAME [--callers]
        guizo map [PATH] [--names]
+       guizo guide [PAGE] [WORDS]
        guizo new FOLDER
        guizo lsp [--no-check | -- CHECK...]
        guizo fmt|lint|doc [FOLDER] [OPTION]...
@@ -51,6 +52,9 @@ proofs/.
            each place that uses it
   map      prints what each file of this project declares, or those of PATH. These two need Python 3.11,
            compile nothing and go by names
+  guide    prints the manual, which came with the compiler: with no words the list of its pages, with a
+           PAGE that page or the parts of it whose heading has the WORDS, and with other words where
+           they stand in all of it
   new      makes a folder with a small program, a promise and its proof, for you to change
   bazel    puts the compiler in a checkout of Guizo, and the recorded proofs too, which it downloads,
            so that Bazel there neither builds the compiler nor proves the library again
@@ -194,6 +198,83 @@ in_cargo_style() {
     fi
   fi
   exec "$python" "$home/bin/cargo-guizo" "$command" "$@"
+}
+
+# in_pages MODE WORDS PAGE...: reads pages of the manual. `headings` prints the page, the level and the text of
+# each heading that has the words, `section` prints what stands under those headings, and `lines` prints the page,
+# the heading and the text of each line that has them. A line of code is never a heading.
+in_pages() {
+  local mode=$1 words=$2
+  shift 2
+  WORDS=$words awk -v mode="$mode" '
+    function plain(text) { gsub(/`/, "", text); return tolower(text) }
+    BEGIN { words = plain(ENVIRON["WORDS"]) }
+    FNR == 1 { page = FILENAME; sub(/.*\//, "", page); sub(/\.md$/, "", page); code = 0; inside = 0 }
+    /^ *```/ { code = !code }
+    !code && /^#+ / {
+      level = index($0, " ") - 1
+      title = substr($0, level + 2)
+      if (inside && level <= inside) inside = 0
+      if (words == "" || index(plain(title), words)) {
+        if (mode == "headings") print page "\t" level "\t" title
+        if (!inside) inside = level
+      }
+    }
+    mode == "section" && inside
+    mode == "lines" && index(plain($0), words) { print page "\t" title "\t" $0 }' "$@"
+}
+
+# show_page: prints what it reads, a screen at a time if someone is looking.
+show_page() {
+  if [ -t 1 ] && command -v less > /dev/null; then less -FR; else cat; fi
+}
+
+# Prints the manual, which came in the archive.
+guide() {
+  local pages=$home/guide topic words found count
+  [ -f "$pages/topics.tsv" ] || die "$pages has no manual"
+  case ${1:-} in
+    "")
+      echo "Pages, each printed by \`guizo guide PAGE\`:"
+      echo
+      awk -F '\t' '{ printf "  %-15s %s\n", $1, $2 }' "$pages/topics.tsv"
+      echo
+      echo "\`guizo guide PAGE WORDS\` prints the parts of a page whose heading has the words, and"
+      echo "\`guizo guide WORDS\` looks for them in every page."
+      return
+      ;;
+    -h | --help) usage; return ;;
+    -*) die "\`guizo guide\` has no option $1" ;;
+  esac
+  topic=$1
+  if cut -f 1 "$pages/topics.tsv" | grep -xF -- "$topic" > /dev/null; then
+    shift
+    [ $# -gt 0 ] || { show_page < "$pages/$topic.md"; return; }
+    words=$*
+    if [ -n "$(in_pages headings "$words" "$pages/$topic.md")" ]; then
+      in_pages section "$words" "$pages/$topic.md" | show_page
+      return
+    fi
+    say "no heading of $topic has \"$words\". It has:"
+    in_pages headings "" "$pages/$topic.md" | awk -F '\t' '{ printf "%*s%s\n", 2 * $2, "", $3 }' >&2
+    exit 2
+  fi
+  words=$*
+  found=$(in_pages headings "$words" "$pages"/*.md)
+  if [ -n "$found" ] && [ "$(wc -l <<< "$found")" = 1 ]; then
+    in_pages section "$words" "$pages/${found%%$'\t'*}.md" | show_page
+    return
+  fi
+  if [ -n "$found" ]; then
+    echo "Headings with \"$words\":"
+    awk -F '\t' '{ gsub(/`/, "", $3); printf "  guizo guide %s \"%s\"\n", $1, $3 }' <<< "$found"
+    return
+  fi
+  found=$(in_pages lines "$words" "$pages"/*.md)
+  [ -n "$found" ] || die "no page has \"$words\". \`guizo guide\` lists the pages."
+  count=$(wc -l <<< "$found")
+  echo "Lines with \"$words\", $count in all:"
+  awk -F '\t' 'NR <= 20 { gsub(/`/, "", $2); printf "  guizo guide %s \"%s\"\n    %s\n", $1, $2, substr($3, 1, 160) }' <<< "$found"
 }
 
 # Becomes the language server, which speaks with an editor over its input and output.
@@ -388,6 +469,10 @@ case $command in
     ;;
   lsp)
     lsp "$@"
+    exit
+    ;;
+  guide)
+    guide "$@"
     exit
     ;;
   test | bench | coverage | fuzz | fmt | lint | doc | show | map) in_cargo_style "$command" "$@" ;;

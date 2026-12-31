@@ -93,6 +93,8 @@ This makes a folder with a program that gives change, proves it, and prints 750.
 
 `check` names every [goal](../docs/GLOSSARY.md#goal) that is open, and says how to answer one in `proofs/`. It is quicker than `prove`, which gives the [verdict](../docs/GLOSSARY.md#verdict). The words that a contract uses go in `specs/`: `~/.guizo/examples/installments` has some. These teach the rest:
 
+In the archives packed after v0.1.0-alpha.7 the manual comes with the compiler, and needs no network: `guizo guide` lists its pages, `guizo guide reference` prints one, `guizo guide glossary requires` prints a part of one, and `guizo guide overflow` says where a word stands.
+
 - [The guide](https://github.com/guizo-project/guizo/blob/main/rattle/docs/GUIDE.md) to the language, and [the reference](https://github.com/guizo-project/guizo/blob/main/rattle/docs/REFERENCE.md) with its details.
 - [The primer](https://github.com/guizo-project/guizo/blob/main/antt/docs/primer.md) on AnTT, the proof assistant that contracts and proofs are written in.
 - [The skills](https://github.com/guizo-project/guizo/tree/main/skills), for an AI agent that writes them.
@@ -153,6 +155,7 @@ A program without a contract, such as `hello.rt`, can have a verdict too. It the
 | `bin/cargo-guizo` | The command that tests, measures and handles packages, in Python. Since v0.1.0-alpha.5 |
 | `toolchain/root` | The logic, and the library in compiled form with its contracts and theorems |
 | `toolchain/steps` | The three commands of a proof, as Bazel runs them, with blanks for the program |
+| `guide/` | The manual, which `guizo guide` prints. After v0.1.0-alpha.7 |
 | `examples/` | A program of Rattle's tests, and one of the fork |
 | `new/` | What `guizo new` copies |
 | `notices/`, `LICENSE`, `NOTICE` | The licenses, and whose work each part is |

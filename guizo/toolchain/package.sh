@@ -147,6 +147,8 @@ cp -r "$root/guizo/examples/installments" "$stage/examples/installments"
 rm "$stage/examples/installments/BUILD.bazel" "$stage/examples/installments/README.md"
 cp -r "$here/new" "$stage/new"
 cp "$here/README.md" "$stage/README.md"
+# The pages that `guizo guide` prints.
+python3 "$here/guide.py" "$stage/guide"
 awk -v upstream="$root/NOTICE" '$0 == "@NOTICE@" { while ((getline line < upstream) > 0) print line; next } { print }' \
   "$here/NOTICE.in" > "$stage/NOTICE"
 commit=$(git -C "$root" rev-parse HEAD)

@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 167 things that you may look for in a language. 129 work, 32 work in part, and 6 are not there yet.
+This page has 168 things that you may look for in a language. 129 work, 33 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -173,6 +173,7 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Tests that need not run again, and `--failed`**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>On x86-64 Linux, a test that passed and asked the kernel for nothing but memory and a place to write is not run again while its program and the system are the same. Elsewhere every test runs. No public run of it is recorded yet.
 - **Warnings, as `guizo lint`**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Some twenty lints, a few of them Clippy's, and no fixes. The compiler of v0.1.0-alpha.7 does not have them, and a later archive does. No public run of the command is recorded yet.
 - **A name's declaration, its uses, and a map of the project**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo show` and `guizo map` ask the language server, which goes by names and not by types. A use through the name of another crate is listed apart, as a line that has the word. After v0.1.0-alpha.7, and no public run of them is recorded yet.
+- **A manual inside the command**: partly<br>**Shown by:** [guizo](../../guizo/toolchain/guizo)<br>**From:** Guizo<br>`guizo guide` prints twelve pages of this repository, a part of one, or where a word stands. The self-test of the toolchain asks for each. No archive with the pages was packed yet.
 - **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. `fmt` and `doc` are in an archive packed after v0.1.0-alpha.7, and `doc` writes the pages of one crate, not of those below it. No public run of them is recorded yet. The command is `cargo-guizo`.
 - **Crates from crates.io**: partly<br>**Shown by:** [`settings`](../../guizo/crates/tests/compare.py)<br>**From:** Guizo<br>`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2`, `libc`, `hashbrown`, `sha2`, `tokio`, `clap`, `rayon`, `chrono` and some more. Most crates do not build yet.
 - **Libraries that `rustc` builds**: partly<br>**Shown by:** [Rattle.json](../../guizo/examples/window/Rattle.json)<br>**From:** Guizo<br>A crate names a folder of Cargo, and calls it by an `extern "Rust"` block, or `from-cargo` writes the calls. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved.

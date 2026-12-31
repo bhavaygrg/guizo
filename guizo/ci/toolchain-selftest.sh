@@ -92,6 +92,7 @@ while header := read.readline():
 EOF
 chmod 755 "$home/bin/guizo-lsp"
 cp "$kit/README.md" "$home/README.md"
+python3 "$kit/guide.py" "$home/guide"
 cp -r "$example" "$home/examples/installments"
 cp -r "$kit/new" "$home/new"
 echo 'fn main() { println!("hello"); }' > "$home/examples/hello.rt"
@@ -262,6 +263,34 @@ calls() {
   said=$(sed -E "s#$work/user/\.cache/guizo/[a-z_]+-[0-9a-f]{16}/#CACHE/#g; s#$home/#HOME/#g; s#$work/#WORK/#g" "$home/calls" 2> /dev/null || true)
   if [ "$said" = "$1" ]; then ok "$2"; else bad "$2: the compiler was called with: $said"; fi
 }
+
+# guided TEXT WHAT WORD...: `guizo guide` with the words must print the text, and end well.
+guided() {
+  local text=$1 what=$2 status=0
+  shift 2
+  "$home/bin/guizo" guide "$@" > "$work/out" 2> "$work/log" || status=$?
+  if [ "$status" = 0 ] && grep -qF -- "$text" "$work/out"; then ok "$what"; else bad "$what: \`guizo guide $*\` ended with $status"; fi
+}
+
+guided '  reference       ' 'the manual lists its pages'
+guided '# Glossary' 'the manual prints a page' glossary
+guided '# requires' 'the manual prints a part of a page' glossary requires
+if grep -q '# ensures\|^# ' "$work/out"; then bad 'the manual printed more than the part'; else ok 'and no other part'; fi
+guided 'guizo guide by-hand "Where the lemmas are"' 'the manual says where a heading with the words is' lemma
+guided 'Lines with "separation logic"' 'the manual looks for words in the text' separation logic
+guided '`guizo guide by-hand`' 'a link to another page is the command that prints it' reference
+if grep -E '\]\((\.\./|[A-Z_]+\.md)' "$home"/guide/*.md > "$work/links"; then
+  cat "$work/links" >&2
+  bad 'a page of the manual has a link to a file that the archive does not have'
+else
+  ok 'no page of the manual has a link to a file that the archive does not have'
+fi
+ask nothing 2 'no page has "zzz"' guide zzz
+ask nothing 2 'no heading of glossary has "zzz"' guide glossary zzz
+ask nothing 2 'has no option --fast' guide --fast
+mv "$home/guide" "$home/no-guide"
+ask nothing 2 'has no manual' guide
+mv "$home/no-guide" "$home/guide"
 
 hello=$home/examples/hello.rt split=$home/examples/installments
 ask nothing 2 'usage: guizo prove'
@@ -480,6 +509,9 @@ tried sees-no-layout 'guizo fmt --check must end with 1'
 tried lays-nothing-out 'guizo fmt did not lay the file out again'
 tried writes-no-page 'guizo doc wrote no page'
 tried names-nothing 'guizo map did not print the function of the program'
+mv "$home/guide" "$home/no-guide"
+tried nothing 'guizo guide printed no manual'
+mv "$home/no-guide" "$home/guide"
 tried serves-nothing 'guizo lsp did not answer as an editor needs'
 tried names-another-line 'guizo lsp did not answer as an editor needs'
 tried shows-nothing 'guizo lsp did not answer as an editor needs'
