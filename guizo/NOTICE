@@ -48,22 +48,22 @@ guizo/cargo
 
 guizo/stack/no-panic, guizo/stack/foreign, guizo/stack/ui, guizo/stack/ui-state, guizo/stack/datetime,
 guizo/stack/ui-primitives, guizo/stack/ui-charts, guizo/stack/ui-terminal, guizo/stack/http, guizo/stack/http2,
-guizo/stack/compress, guizo/stack/ws, guizo/stack/json, guizo/stack/number, guizo/stack/csv, guizo/stack/toml, guizo/stack/ui-web,
-guizo/stack/ui-desktop, guizo/stack/crypto, guizo/stack/uuid, guizo/stack/tls, guizo/stack/x509, guizo/stack/http3,
-guizo/stack/ui-pwa, guizo/stack/image, guizo/stack/assets, guizo/stack/jobs, guizo/stack/server, guizo/stack/https,
-guizo/stack/metrics, guizo/stack/client, guizo/stack/middleware, guizo/stack/object-store, guizo/stack/log,
-guizo/stack/telemetry, guizo/stack/files, guizo/stack/app, guizo/stack/docs, guizo/stack/bindgen, guizo/stack/lsp,
-guizo/stack/session, guizo/stack/google-storage, guizo/stack/secret-store, guizo/stack/postgres, guizo/stack/redis,
-guizo/stack/mail, guizo/stack/db, guizo/stack/migrate, guizo/stack/orm, guizo/stack/auth, guizo/stack/openid,
-guizo/stack/notes, guizo/stack/cloud-save, guizo/stack/rpc, guizo/stack/ai-models, guizo/stack/ui-server,
-guizo/stack/ui-live, guizo/stack/deploy, guizo/stack/publish-site, guizo/stack/aws, guizo/stack/cloud-db,
-guizo/stack/cloud-jobs, guizo/stack/cbindgen and guizo/stack/serverless
+guizo/stack/compress, guizo/stack/ws, guizo/stack/json, guizo/stack/number, guizo/stack/csv, guizo/stack/toml,
+guizo/stack/ui-web, guizo/stack/ui-desktop, guizo/stack/crypto, guizo/stack/uuid, guizo/stack/tls, guizo/stack/x509,
+guizo/stack/http3, guizo/stack/ui-pwa, guizo/stack/image, guizo/stack/assets, guizo/stack/jobs, guizo/stack/server,
+guizo/stack/https, guizo/stack/metrics, guizo/stack/client, guizo/stack/middleware, guizo/stack/object-store,
+guizo/stack/log, guizo/stack/telemetry, guizo/stack/files, guizo/stack/app, guizo/stack/docs, guizo/stack/bindgen,
+guizo/stack/lsp, guizo/stack/session, guizo/stack/google-storage, guizo/stack/secret-store, guizo/stack/postgres,
+guizo/stack/redis, guizo/stack/mail, guizo/stack/db, guizo/stack/migrate, guizo/stack/orm, guizo/stack/auth,
+guizo/stack/openid, guizo/stack/notes, guizo/stack/cloud-save, guizo/stack/rpc, guizo/stack/ai-models,
+guizo/stack/ui-server, guizo/stack/ui-live, guizo/stack/deploy, guizo/stack/publish-site, guizo/stack/aws,
+guizo/stack/cloud-db, guizo/stack/cloud-jobs, guizo/stack/cbindgen and guizo/stack/serverless
   From the folder stack of Open Rattle (https://github.com/openrattleorg/rattle), under Apache-2.0, Copyright 2026
   Open Rattle contributors. The text of the license is in guizo/stack/LICENSE, and guizo/stack/README.md names who
-  wrote each library. The tests of crypto have vectors of Wycheproof (https://github.com/C2SP/wycheproof), and those of
-  x509 have cases of x509-limbo (https://github.com/C2SP/x509-limbo), both under Apache-2.0: each file says which and
-  what was changed. guizo/stack/mcp/src/rpc.rs has four functions of lsp. Open Rattle is a modified version of Rattle. It is not affiliated with or endorsed by
-  Anthropic PBC.
+  wrote each library. The tests of crypto have vectors of Wycheproof (https://github.com/C2SP/wycheproof), and those
+  of x509 have cases of x509-limbo (https://github.com/C2SP/x509-limbo), both under Apache-2.0: each file says which
+  and what was changed. guizo/stack/mcp/src/rpc.rs has four functions of lsp. Open Rattle is a modified version of
+  Rattle. It is not affiliated with or endorsed by Anthropic PBC.
 
 guizo/stack/normalization
   From unicode-normalization (https://github.com/unicode-rs/unicode-normalization), under MIT or Apache-2.0,
