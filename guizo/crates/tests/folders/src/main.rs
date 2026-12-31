@@ -5,5 +5,5 @@
 fn main() {
     println!("{} {}", inner::greetings::hello("you"), inner::greetings::parting::bye());
     print!("{}", inner::NOTE);
-    println!("{} {}", inner::BYTES.len(), inner::own());
+    println!("{} {}", inner::BYTES.len(), inner::own() + inner::NINE);
 }

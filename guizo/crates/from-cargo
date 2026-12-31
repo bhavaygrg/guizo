@@ -531,10 +531,10 @@ def modules_of(text):
 
 def with_files(folder, before, package):
     """Brings what a crate reads from outside the folder of its root into the crate, where the compiler looks for it:
-    the files of `include_str!` and `include_bytes!`, and the modules that a `#[path]` places, with those below them.
-    before: the folder that the sources were in."""
+    the files of `include!`, `include_str!` and `include_bytes!`, and the modules that a `#[path]` places, with those
+    below them. before: the folder that the sources were in."""
     home, place = Path(package["manifest_path"]).parent, folder / "src"
-    read = (r'(include_(?:str|bytes)!\s*\(\s*)(?:concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*'
+    read = (r'(\binclude(?:_str|_bytes)?!\s*\(\s*)(?:concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*'
             r'"([^"]+)"\s*,?\s*\)|"([^"]+)")(\s*,?\s*\))')
     placed = r'(?m)^([^\n"]*#\s*\[\s*(?:cfg_attr\s*\([^"\]]*,\s*)?path\s*=\s*)"([^"]+)"'
     brought, taken = {}, 0
@@ -722,7 +722,7 @@ def put_stand_in(to, name, folder, package, features, lock, links, names):
 
 
 # A macro under one of these is there for the tests of its own crate.
-NEVER_BUILT = "test|doctest|miri|coverage|coverage_nightly|docsrs"
+NEVER_BUILT = r"test|doctest|miri|coverage|coverage_nightly|docsrs|__\w+"
 FRAGMENTS = {"ident": r"(?:r#)?\w+", "literal": r'(?:"(?:[^"\\]|\\.)*"|\w+)', "meta": r"[^\]]*",
              "path": r"(?:r#)?\w+(?:\s*::\s*(?:r#)?\w+)*"}
 

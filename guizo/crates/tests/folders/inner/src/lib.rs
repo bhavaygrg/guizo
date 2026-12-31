@@ -5,6 +5,8 @@
 #[path = "../../shared/greetings.rs"]
 pub mod greetings;
 
+include!("../../shared/numbers.rs");
+
 pub const NOTE: &str = include_str!("../../shared/note.txt");
 pub const BYTES: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../shared/note.txt"));
 
