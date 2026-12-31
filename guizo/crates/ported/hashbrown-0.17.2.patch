@@ -41,6 +41,23 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
          alloc.allocate(layout)
      }
  }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -115,7 +115,13 @@
+ pub use crate::table::HashTable;
+ 
+ #[cfg(feature = "equivalent")]
+-pub use equivalent::Equivalent;
++pub use equivalent::{Equivalent, Keyed};
++
++/// What a key lends to be compared with a query, for a crate whose keys have a `Borrow` of its own.
++#[cfg(not(feature = "equivalent"))]
++pub trait Keyed<Q: ?Sized> {
++    fn equals(&self, query: &Q) -> bool;
++}
+ 
+ // This is only used as a fallback when building as part of `std`.
+ #[cfg(not(feature = "equivalent"))]
 --- a/src/map.rs
 +++ b/src/map.rs
 @@ -192,12 +192,7 @@
