@@ -25,7 +25,7 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 | [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
 | [stack](https://github.com/guizo-project/guizo/actions/runs/52983524075) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52983524075.json) |
 | [async](https://github.com/guizo-project/guizo/actions/runs/52956347719) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-52956347719.json) |
-| [cargo](https://github.com/guizo-project/guizo/actions/runs/52956358020) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-52956358020.json) |
+| [cargo](https://github.com/guizo-project/guizo/actions/runs/52993321611) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-52993321611.json) |
 | [crates](https://github.com/guizo-project/guizo/actions/runs/52983523912) | The projects of `guizo/crates/tests`, built with Cargo and with Guizo. [Record](../measurements/crates-run-52983523912.json) |
 
 ## The language
