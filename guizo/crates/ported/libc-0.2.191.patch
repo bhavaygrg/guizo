@@ -3,9 +3,53 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
 
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -232,6 +232,8 @@
+@@ -231,7 +231,52 @@
+ 
  pub use core::ffi::c_void;
  
++/// What a function that takes any number of arguments gets of one of them: a word. `from-cargo` writes the calls.
++pub trait Word {
++    fn word(self) -> c_long;
++}
++
++macro_rules! word {
++    ($($t:ty)*) => { $(impl Word for $t {
++        fn word(self) -> c_long {
++            self as c_long
++        }
++    })* };
++}
++
++word! { i8 i16 i32 i64 isize u8 u16 u32 u64 usize }
++
++impl<T> Word for *const T {
++    fn word(self) -> c_long {
++        self as usize as c_long
++    }
++}
++
++impl<T> Word for *mut T {
++    fn word(self) -> c_long {
++        self as usize as c_long
++    }
++}
++
++impl<T> Word for &T {
++    fn word(self) -> c_long {
++        self as *const T as usize as c_long
++    }
++}
++
++impl<T> Word for &mut T {
++    fn word(self) -> c_long {
++        self as *mut T as usize as c_long
++    }
++}
++
++pub fn word<T: Word>(argument: T) -> c_long {
++    argument.word()
++}
++
  #[allow(unused_imports)] // needed while the module is empty on some platforms
 +mod types;
 +
@@ -786,7 +830,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
  
      pub struct ptrace_sud_config {
          pub mode: crate::__u64,
-@@ -433,45 +424,14 @@
+@@ -433,45 +424,12 @@
  s_no_extra_traits! {
      // linux/if_ether.h
  
@@ -817,9 +861,9 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
 -                }
 -            }
 -        }
- 
-         impl Eq for __c_anonymous_ptrace_syscall_info_data {}
- 
+-
+-        impl Eq for __c_anonymous_ptrace_syscall_info_data {}
+-
 -        impl hash::Hash for __c_anonymous_ptrace_syscall_info_data {
 -            fn hash<H: hash::Hasher>(&self, state: &mut H) {
 -                unsafe {
@@ -829,10 +873,11 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
 -                }
 -            }
 -        }
++
      }
  }
  
-@@ -771,13 +731,13 @@
+@@ -771,13 +729,13 @@
      since = "0.2.188",
      note = "This constant overflows. In the near future, `libc` will change to a wider type, see #3584."
  )]
@@ -848,7 +893,16 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
  
  pub const M_MXFAST: c_int = 1;
  pub const M_NLBLKS: c_int = 2;
-@@ -1215,21 +1175,12 @@
+@@ -1045,7 +1003,7 @@
+     ) -> c_int;
+     #[cfg_attr(gnu_time_bits64, link_name = "__globfree64_time64")]
+     pub fn globfree64(pglob: *mut glob64_t);
+-    pub fn ptrace(request: c_uint, ...) -> c_long;
++    pub fn ptrace(request: c_uint, pid: c_long, addr: c_long, data: c_long, more: c_long) -> c_long;
+     pub fn pthread_attr_getaffinity_np(
+         attr: *const crate::pthread_attr_t,
+         cpusetsize: size_t,
+@@ -1215,21 +1173,12 @@
  
      pub fn mq_notify(mqdes: crate::mqd_t, sevp: *const crate::sigevent) -> c_int;
  
@@ -1014,6 +1068,24 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      pub fn dup3(oldfd: c_int, newfd: c_int, flags: c_int) -> c_int;
      #[cfg_attr(gnu_time_bits64, link_name = "__sigtimedwait64")]
      #[cfg_attr(musl_redir_time64, link_name = "__sigtimedwait_time64")]
+@@ -3605,7 +3533,7 @@
+         len: size_t,
+         new_len: size_t,
+         flags: c_int,
+-        ...
++        new_address: c_long,
+     ) -> *mut c_void;
+     pub fn remap_file_pages(
+         addr: *mut c_void,
+@@ -3620,7 +3548,7 @@
+     pub fn vhangup() -> c_int;
+     pub fn sync();
+     pub fn syncfs(fd: c_int) -> c_int;
+-    pub fn syscall(num: c_long, ...) -> c_long;
++    pub fn syscall(num: c_long, a: c_long, b: c_long, c: c_long, d: c_long, e: c_long, f: c_long) -> c_long;
+     pub fn sched_setaffinity(
+         pid: crate::pid_t,
+         cpusetsize: size_t,
 @@ -3628,13 +3556,6 @@
      ) -> c_int;
      pub fn epoll_create(size: c_int) -> c_int;
@@ -1100,6 +1172,15 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
          any(target_arch = "x86_64", target_arch = "x86")
      ))] {
          extern "C" {
+@@ -1781,7 +1745,7 @@
+         data: *const c_void,
+     ) -> c_int;
+     #[cfg_attr(gnu_time_bits64, link_name = "__prctl_time64")]
+-    pub fn prctl(option: c_int, ...) -> c_int;
++    pub fn prctl(option: c_int, a: c_long, b: c_long, c: c_long, d: c_long) -> c_int;
+     #[cfg_attr(gnu_time_bits64, link_name = "__ppoll64")]
+     #[cfg_attr(musl_redir_time64, link_name = "__ppoll_time64")]
+     pub fn ppoll(
 --- a/src/unix/linux_like/mod.rs
 +++ b/src/unix/linux_like/mod.rs
 @@ -262,7 +262,7 @@
@@ -1126,7 +1207,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
  
      pub struct sigevent {
          pub sigev_value: crate::sigval,
-@@ -345,20 +337,7 @@
+@@ -345,21 +337,6 @@
  
  cfg_if! {
      if #[cfg(all(feature = "extra_traits", not(target_os = "l4re")))] {
@@ -1135,7 +1216,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
 -                self.events == other.events && self.u64 == other.u64
 -            }
 -        }
-         impl Eq for epoll_event {}
+-        impl Eq for epoll_event {}
 -        impl hash::Hash for epoll_event {
 -            fn hash<H: hash::Hasher>(&self, state: &mut H) {
 -                let events = self.events;
@@ -1144,10 +1225,11 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
 -                u64.hash(state);
 -            }
 -        }
- 
+-
          impl PartialEq for sigevent {
              fn eq(&self, other: &sigevent) -> bool {
-@@ -475,7 +454,7 @@
+                 self.sigev_value == other.sigev_value
+@@ -475,7 +452,7 @@
  
  cfg_if! {
      // defined in src/new/glibc
@@ -1156,7 +1238,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
          pub const SIGHUP: c_int = 1;
          pub const SIGINT: c_int = 2;
          pub const SIGQUIT: c_int = 3;
-@@ -973,7 +952,7 @@
+@@ -973,7 +950,7 @@
  cfg_if! {
      if #[cfg(all(
          target_os = "linux",
@@ -1165,7 +1247,7 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      ))] {
          // WARN: deprecated
          pub const TCP_COOKIE_TRANSACTIONS: c_int = 15;
-@@ -1636,7 +1615,7 @@
+@@ -1636,7 +1613,7 @@
  
  cfg_if! {
      if #[cfg(any(
@@ -1174,7 +1256,16 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
          target_env = "musl",
          target_os = "android",
          target_os = "l4re"
-@@ -2105,10 +2084,10 @@
+@@ -1761,7 +1738,7 @@
+ 
+         extern "C" {
+             #[cfg_attr(gnu_time_bits64, link_name = "__ioctl_time64")]
+-            pub fn ioctl(fd: c_int, request: Ioctl, ...) -> c_int;
++            pub fn ioctl(fd: c_int, request: Ioctl, arg: c_long) -> c_int;
+         }
+     }
+ }
+@@ -2105,10 +2082,10 @@
              // FIXME(1.0,deprecate): lfs binding to be removed
              pub fn fstatfs64(fd: c_int, buf: *mut statfs64) -> c_int;
              // FIXME(1.0,deprecate): lfs binding to be removed
@@ -1187,7 +1278,19 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
              pub fn fstatvfs64(fd: c_int, buf: *mut statvfs64) -> c_int;
              // FIXME(1.0,deprecate): lfs binding to be removed
              pub fn statfs64(path: *const c_char, buf: *mut statfs64) -> c_int;
-@@ -2260,7 +2239,7 @@
+@@ -2156,9 +2133,9 @@
+                 offset: off64_t,
+             ) -> *mut c_void;
+             // FIXME(1.0,deprecate): lfs binding to be removed
+-            pub fn open64(path: *const c_char, oflag: c_int, ...) -> c_int;
++            pub fn open64(path: *const c_char, oflag: c_int, mode: c_long) -> c_int;
+             // FIXME(1.0,deprecate): lfs binding to be removed
+-            pub fn openat64(fd: c_int, path: *const c_char, oflag: c_int, ...) -> c_int;
++            pub fn openat64(fd: c_int, path: *const c_char, oflag: c_int, mode: c_long) -> c_int;
+             // FIXME(1.0,deprecate): lfs binding to be removed
+             #[cfg_attr(
+                 all(target_os = "l4re", target_pointer_width = "64"),
+@@ -2260,7 +2237,7 @@
  // The statx syscall, available on some libcs.
  cfg_if! {
      if #[cfg(any(
@@ -1234,6 +1337,33 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      )))] {
          extern_ty! {
              pub type fpos_t; // FIXME(unix): fill this out with a struct
+@@ -1018,7 +1016,7 @@
+         link_name = "open$UNIX2003"
+     )]
+     #[cfg_attr(gnu_file_offset_bits64, link_name = "open64")]
+-    pub fn open(path: *const c_char, oflag: c_int, ...) -> c_int;
++    pub fn open(path: *const c_char, oflag: c_int, mode: c_long) -> c_int;
+     #[cfg_attr(
+         all(target_os = "macos", target_arch = "x86"),
+         link_name = "creat$UNIX2003"
+@@ -1034,7 +1032,7 @@
+         all(not(gnu_time_bits64), gnu_file_offset_bits64),
+         link_name = "__fcntl_time64"
+     )]
+-    pub fn fcntl(fd: c_int, cmd: c_int, ...) -> c_int;
++    pub fn fcntl(fd: c_int, cmd: c_int, arg: c_long) -> c_int;
+ 
+     #[cfg_attr(
+         all(target_os = "macos", target_arch = "x86_64"),
+@@ -1093,7 +1091,7 @@
+         flags: c_int,
+     ) -> c_int;
+     #[cfg_attr(gnu_file_offset_bits64, link_name = "openat64")]
+-    pub fn openat(dirfd: c_int, pathname: *const c_char, flags: c_int, ...) -> c_int;
++    pub fn openat(dirfd: c_int, pathname: *const c_char, flags: c_int, mode: c_long) -> c_int;
+     #[cfg_attr(
+         all(target_os = "macos", any(target_arch = "x86", target_arch = "x86_64")),
+         link_name = "fstatat$INODE64"
 @@ -1669,10 +1667,10 @@
      pub fn sem_wait(sem: *mut sem_t) -> c_int;
      pub fn sem_trywait(sem: *mut sem_t) -> c_int;

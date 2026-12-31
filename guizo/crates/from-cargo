@@ -199,12 +199,62 @@ def with_includes(text, out):
     return re.sub(written, put, text)
 
 
+# The functions of `libc` that take any number of arguments and that its patch gives a fixed number: how many have a type
+# of their own, and how many words come after them. A formatted text can't be among them, for its words can be floats.
+VARIABLE = {"open": (2, 1), "open64": (2, 1), "openat": (3, 1), "openat64": (3, 1), "fcntl": (2, 1), "ioctl": (2, 1),
+            "syscall": (1, 6), "prctl": (1, 4), "ptrace": (1, 4), "mremap": (4, 1)}
+
+
+def arguments(text):
+    """The parts between the commas of what is in the parentheses of a call."""
+    parts, depth, begun, at = [], 0, 0, 0
+    while at < len(text):
+        if text[at] == '"':
+            at = text.index('"', at + 1)
+        depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(text[at], 0)
+        if text[at] == "," and not depth:
+            parts.append(text[begun:at])
+            begun = at + 1
+        at += 1
+    return [p for p in parts + [text[begun:]] if p.strip()]
+
+
+def with_all_arguments(text):
+    """The text where a call of one of VARIABLE has all of them: `libc::fcntl(fd, F_GETFL)` has a zero more, which the
+    system does not read. `libc::word`, of the patch, makes a word of a number, a pointer or a reference."""
+    if "libc" not in text:
+        return text
+    bare = [n for n in VARIABLE if re.search(r"\buse\s+(?:::)?libc::(?:\{[^;]*\b)?%s\b(?!\s*::)" % n, text)]
+    called = r"(?<![\w.])((?:::)?libc::)(%s)\s*\(" % "|".join(VARIABLE)
+    if bare:
+        called += r"|(?<![\w.:])(?<!fn )(%s)\s*\(" % "|".join(bare)
+    out, last = [], 0
+    for match in re.finditer(called, text):
+        if match.start() < last:
+            continue
+        end = end_of(text, match.end())
+        name = match[2] or match[3]
+        own, words = VARIABLE[name]
+        given = [with_all_arguments("use libc::{%s};" % ",".join(bare) + g).split(";", 1)[1] for g in
+                 arguments(text[match.end():end - 1])]
+        if own <= len(given) <= own + words:
+            given[own:] = [" libc::word(%s)" % g.strip() for g in given[own:]]
+            given += [" 0"] * (own + words - len(given))
+        out += [text[last:match.end()], ",".join(given), ")"]
+        last = end
+    return "".join(out) + text[last:]
+
+
 def of_an_edition(text, edition):
     """The text without what only rustc reads, and without the foreign functions that take any number of arguments,
     which the compiler has no way to call. Before 2024 a block of foreign functions needs no `unsafe`."""
     if "..." in text:
         text = re.sub(r"(?:#\[[^\]]*\]\s*)*\bpub(?:\([^)]*\))?\s+(?:unsafe\s+)?fn\s+\w+\s*\([^;{}]*,\s*(?:\w+\s*:\s*)?"
                       r"\.\.\.\s*,?\s*\)[^;{}]*;", lambda m: "\n" * m[0].count("\n"), text)
+    text = with_all_arguments(text)
+    # The standard library here is not above libc, so the number of the last error of libc is asked from libc.
+    text = re.sub(r"(?<=\bError::)last_os_error\(\)", "from_raw_os_error({ unsafe extern \"C\" { fn __errno_location() -> *mut "
+                  "i32; } unsafe { *__errno_location() } })", text)
     text = re.sub(r"(?m)^\s*#!\[crate_(?:name|type)\s*=[^\]\n]*\]", "", text)
     if edition < "2024":
         text = re.sub(r'(?<!unsafe )(?<!unsafe\t)\bextern(\s+"[A-Za-z-]+")?(\s*\{)',
