@@ -48,6 +48,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo run PROGRAM [ARGUMENT]...` | Builds the program and runs it. With `--proved`, proves it first |
 | `guizo test [FOLDER]` | Since v0.1.0-alpha.5. Runs the functions marked with `#[test]`. It proves nothing |
 | `guizo bench [FOLDER]` | Since v0.1.0-alpha.5. Times the programs in `benches/` |
+| `guizo profile [FOLDER]` | After v0.1.0-alpha.7. Runs the program with the `perf` of Linux, and shows which functions took the time |
 | `guizo coverage [FOLDER]` | Since v0.1.0-alpha.5. Runs the program, or with `--test` the tests, and shows which lines ran |
 | `guizo fuzz run TARGET` | Since v0.1.0-alpha.5. Gives a program in `fuzz/fuzz_targets/` inputs that it makes up, until one crashes it |
 | `guizo show NAME` | After v0.1.0-alpha.7. Prints the declaration and the doc comment of a name of the project that you are in. With `--callers`, also each line that uses it |
@@ -65,7 +66,7 @@ A crate has the name of its file or folder, and its proofs import what they are 
 
 `new`, `check`, `prove`, `build` and `run` handle one crate that uses the standard library. To prove more than one, use Bazel in a checkout.
 
-`test`, `bench`, `coverage`, `fuzz`, `fmt`, `lint`, `doc`, `show` and `map` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
+`test`, `bench`, `profile`, `coverage`, `fuzz`, `fmt`, `lint`, `doc`, `show` and `map` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
 
 ## See a proof fail
 

@@ -1307,6 +1307,15 @@ note = "`guizo guide` prints twelve pages of this repository, a part of one, or 
 
 [[feature]]
 area = "command"
+name = "Which functions take the time"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def cmd_profile(args):'
+note = "`guizo profile` runs the program with `perf`. It was tried with a script in the place of `perf`, and with a real one that was not allowed to measure."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"

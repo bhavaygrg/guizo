@@ -86,6 +86,7 @@ does every `cargo-NAME` program, and passes `guizo` as the first argument.
 
 import argparse
 import base64
+import collections
 import ctypes
 import fnmatch
 import hashlib
@@ -7561,6 +7562,96 @@ def end_with(code, shown):
         sys.exit(code if 0 < code < 256 else FAILED)
 
 
+# --- profile ---------------------------------------------------------------
+#
+# After Blood, https://github.com/anomalyco/blood, commit 63a0c19c18d48c8789183b847d10446208451af2, MIT: the idea of
+# a command that runs `perf` and sums it up by function. No code of it is here.
+
+_PERF_RATE = 999  # each second, and not a number that a program does something at too
+_PERF_SAMPLE = re.compile(r"\s*[0-9a-f]+ (.*) \((.*)\)")
+_PERF_PARANOID = Path("/proc/sys/kernel/perf_event_paranoid")
+_PERF_INSTALL = ("install it with `sudo apt install linux-tools-generic` on Ubuntu, `sudo apt install linux-perf` on "
+                 "Debian, `sudo dnf install perf` on Fedora, or `sudo pacman -S perf` on Arch")
+
+
+def perf_or_die(folder):
+    """The path of a `perf` that may measure here. It is tried on nothing first, so that the program does not
+    run for a profile that cannot be had."""
+    if not sys.platform.startswith("linux"):
+        die("`profile` asks `perf`, which only Linux has")
+    perf = program_on_path("perf")
+    if perf is None:
+        die("`profile` needs the program `perf`, and no folder of PATH has it: " + _PERF_INSTALL)
+    trial = folder / "trial.data"
+    done = subprocess.run([perf, "record", "-o", str(trial), "--", sys.executable, "-c", ""],
+                          capture_output=True, text=True, errors="replace")
+    trial.unlink(missing_ok=True)
+    if done.returncode == 0:
+        return perf
+    try:
+        level = int(_PERF_PARANOID.read_text())
+    except (OSError, ValueError):
+        level = 0
+    if level > 2:
+        die("%s may not measure here: %s is %d. With 2 a user may measure their own programs, and "
+            "`sudo sysctl kernel.perf_event_paranoid=2` sets that until the machine starts again" % (perf, _PERF_PARANOID, level))
+    said = [line for line in done.stderr.strip().splitlines() if line.strip()]
+    die("%s does not work here (%s)%s. If it is not of this kernel, %s"
+        % (perf, exit_text(done.returncode), ": " + said[0].strip() if said else "", _PERF_INSTALL))
+
+
+def profile_functions(text, program):
+    """What `perf script -F ip,sym,dso` printed, as {function: samples}. A function that is not of the program
+    has the name of its file."""
+    counts = collections.Counter()
+    for line in text.splitlines():
+        found = _PERF_SAMPLE.fullmatch(line)
+        if found:
+            # The compiler ends the name of a copy for certain types with a number.
+            name = re.sub(r"#[0-9a-f]{16}\Z", "", found[1])
+            if found[2] != program:
+                name += " (%s)" % found[2].rpartition("/")[2].strip("[]")
+            counts[name] += 1
+    return counts
+
+
+def cmd_profile(args):
+    """Run a program with `perf`, and print in which functions the time went."""
+    args.release = True
+    job, programs = run_build(args, "run")
+    folder = own_path(job.target / "profile", job.root)
+    folder.mkdir(parents=True, exist_ok=True)
+    perf = perf_or_die(folder)
+    program, data = str(Path(programs[0]).resolve()), folder / (Path(programs[0]).name + ".data")
+    data.unlink(missing_ok=True)
+    shown = os.path.relpath(program)
+    say("Running", "`%s`, %d samples each second" % (shown, _PERF_RATE), args.quiet)
+    status = subprocess.call([perf, "record", "--quiet", "-F", str(_PERF_RATE), "-o", str(data), "--", program] + args.rest)
+    if not data.is_file():
+        die("%s left no %s (%s)" % (perf, data, exit_text(status)))
+    done = subprocess.run([perf, "script", "-i", str(data), "-F", "ip,sym,dso"], capture_output=True, text=True,
+                          errors="replace")
+    counts = profile_functions(done.stdout, program)
+    total = sum(counts.values())
+    if done.returncode or not total:
+        print("cargo guizo: the profile has no samples%s" % (
+            ": " + done.stderr.strip().splitlines()[-1] if done.returncode and done.stderr.strip() else
+            ": the program ended too soon. Give it more to do"), file=sys.stderr)
+        if status == 0:
+            sys.exit(FAILED)
+        end_with(status, shown)
+    print("%8s %8s  %s" % ("time", "samples", "function"))
+    for name, count in sorted(counts.items(), key=lambda it: (-it[1], it[0]))[:args.top]:
+        print("%7.1f%% %8d  %s" % (100 * count / total, count, name))
+    if len(counts) > args.top:
+        rest = sum(sorted(counts.values(), reverse=True)[args.top:])
+        print("%7.1f%% %8d  in %d more functions; --top shows them" % (100 * rest / total, rest, len(counts) - args.top))
+    print("\n%d samples. The time is each function's own, without what it calls." % total
+          + (" So few say little: give the program more to do." if total < 100 else ""))
+    print("`perf report -i %s` shows the instructions." % os.path.relpath(data))
+    end_with(status, shown)
+
+
 # --- coverage --------------------------------------------------------------
 #
 # The compiler has no coverage counters, and none are asked of it: its code generators are proved, and
@@ -10165,6 +10256,16 @@ def main():
     p.set_defaults(fn=cmd_run)
 
     p = sub.add_parser(
+        "profile", help="run a program with perf and show which functions took the time",
+        description="Build the package's program with --release, run it with the `perf` of Linux, which looks "
+                    "%d times each second where it is, and print the functions by their share of the time. "
+                    "Nothing is added to the program. Arguments after `--` go to it, and its exit status is this "
+                    "command's." % _PERF_RATE)
+    build_flags(p, "run")
+    p.add_argument("--top", type=int, default=20, metavar="N", help="how many functions to print (default: %(default)s)")
+    p.set_defaults(fn=cmd_profile)
+
+    p = sub.add_parser(
         "coverage", help="run a program or the tests and show which lines ran",
         description="Copy the package's own crates into target/coverage, put a mark before each "
                     "statement and match arm of the copy, build and run it, and print which lines ran. A "
@@ -10310,7 +10411,7 @@ def main():
     if argv and not argv[0].startswith("-") and argv[0] not in sub.choices:
         argv = expand_alias(argv, sub.choices, read_config(Path.cwd(), _home())["alias"])
     rest = []
-    if argv[:1] in (["test"], ["install"], ["run"], ["coverage"]) and "--" in argv:  # what follows `--` is for Bazel (`run`, `coverage`: the program)
+    if argv[:1] in (["test"], ["install"], ["run"], ["profile"], ["coverage"]) and "--" in argv:  # what follows `--` is for Bazel (`run`, `profile`, `coverage`: the program)
         cut = argv.index("--")
         argv, rest = argv[:cut], argv[cut + 1:]
     args = ap.parse_args(argv)

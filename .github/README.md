@@ -97,7 +97,7 @@ It takes a browser, and nothing to install: [the five steps](../guizo/everyday/R
 
 ## What works today
 
-A row counts as working only when a test in this repository uses it and passed in a public run. Most of it came with Rattle. [The whole list](../guizo/docs/FEATURES.md) has 168 rows, and says for each what shows it and who wrote it.
+A row counts as working only when a test in this repository uses it and passed in a public run. Most of it came with Rattle. [The whole list](../guizo/docs/FEATURES.md) has 169 rows, and says for each what shows it and who wrote it.
 
 - [**The language**](../guizo/docs/FEATURES.md#the-language): 15 of 19 rows<br>**Works:** `match`, `?`, `const fn`, macros, raw pointers, files in `.rs`<br>**Not there:** Procedural macros, `union`, inline `asm!`
 - [**Types and traits**](../guizo/docs/FEATURES.md#types-and-traits): 11 of 12 rows<br>**Works:** Generics, trait objects, `impl Trait`, destructors, and values that must be used up<br>**Not there:** A limit, while it builds, on generic calls that make larger types each time
@@ -107,7 +107,7 @@ A row counts as working only when a test in this repository uses it and passed i
 - [**Networking**](../guizo/docs/FEATURES.md#networking): 8 of 10 rows<br>**Works:** Addresses, TCP, UDP, HTTP/1.1, HTTP/2 and WebSocket<br>**Not there:** A client of QUIC, a review of the TLS
 - [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 6 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
 - [**Proofs**](../guizo/docs/FEATURES.md#proofs): 6 of 8 rows<br>**Works:** What a function returns, what a program reads and writes, and that it ends<br>**Not there:** A proof for every safe program, and time
-- [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 14 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Most crates from crates.io
+- [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 15 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Most crates from crates.io
 - [**Tools**](../guizo/docs/FEATURES.md#tools): 8 of 14 rows<br>**Works:** Errors that point at the line, a formatter, an interpreter<br>**Not there:** Line numbers in a debugger
 - [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 20 of 27 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server and a client, apps with accounts, PostgreSQL, Redis, a small database, regular expressions, SHA-256<br>**Not there:** A review of the encryption, an interface on a screen
 - [**Systems**](../guizo/docs/FEATURES.md#systems): 3 of 5 rows<br>**Works:** Linux on a processor of the level x86-64-v3. Programs for Linux on ARM64, and in part for Windows, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** A recorded run on Windows, the compiler itself on any of them, and programs for macOS

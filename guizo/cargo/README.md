@@ -219,6 +219,21 @@ Found 1 outlier among 10 measurements (10.00%)
 note: nothing was proved, so the program comes with no guarantee. `guizo prove` is what checks its contracts.
 ```
 
+### Where the time goes
+
+`guizo profile` builds the program with `--release`, runs it with the [`perf`](https://perfwiki.github.io/) of Linux, and prints its functions by their share of the time. Nothing is added to the program. What follows `--` goes to it.
+
+Without `perf`, it says how to install it. Many systems let only an administrator measure, and then it says so before the program runs:
+
+```text
+$ guizo profile
+    Finished `release` profile [optimized] target(s) in 0.00s
+[...]
+cargo guizo: /usr/bin/perf may not measure here: /proc/sys/kernel/perf_event_paranoid is 4. With 2 a user may measure their own programs, and `sudo sysctl kernel.perf_event_paranoid=2` sets that until the machine starts again
+```
+
+The machine that it was written on is one of them. So the table was only tried with a script in the place of `perf`.
+
 ### Inputs that crash it
 
 A target is a program in `fuzz/fuzz_targets/` that reads the file named by its first argument. This one gives the file to a function that reads texts such as `12 stops`. Its test passes. For a text that ends after the number, it looks one place too far:
@@ -338,6 +353,7 @@ A library in C needs no crate in Rust between. Put its name on the block that de
 | `coverage` | Same | `coverage`, `coverage-test`, `package-coverage` |
 | `bench` | Same | `bench`, `bench-again` |
 | `fuzz` | Same | `fuzz`, `fuzz-list` |
+| `profile` | New here. It runs the `perf` of the system | Only in the tests, with a stand-in for `perf` |
 | `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
 | `new`, `init`, `clean`, `pack` | Same | `package-new`, `init`, `clean`, `pack` |
 | `doctor`, `watch` | Same, and they take a folder without a manifest | `doctor`, `watch` |
