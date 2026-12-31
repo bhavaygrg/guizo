@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 160 things that you may look for in a language. 129 work, 25 work in part, and 6 are not there yet.
+This page has 161 things that you may look for in a language. 129 work, 26 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -186,6 +186,7 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Formatting proofs in the editor as `antt fmt` does**: works<br>**Shown by:** [`the_editor_formats_as_antt_fmt_does_and_says_why_it_does_not`](../../antt/crates/antt/tests/cli_fmt_operators.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Names in a debugger or a profile**: partly<br>**Shown by:** [REFERENCE.md](../../rattle/docs/REFERENCE.md)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Functions have names, and an inlined function shows as its caller. The compiler that this tree builds also gives the line where each function begins, with `-g`, and with `--baseline` that of each call of a function by its name. Other statements have no line, and nor does the inside of a function in a faster build.
 - **A language server for programs**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/lsp/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. The packing puts it in the archive as `guizo lsp`, after v0.1.0-alpha.7, which does not have it. No public run of that is recorded yet, and no editor was tried with it. Tested, not proved.
+- **Checking every state of a model**: partly<br>**Shown by:** [lib.rs](../../guizo/stack/model/src/lib.rs)<br>**From:** Guizo<br>It gives the shortest way to a broken promise, and says `Part` when it met a limit. Its tests pass on a machine of the project, and no public run has them yet. It is tested, not proved.
 
 ## Libraries for programs
 

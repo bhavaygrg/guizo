@@ -2,6 +2,7 @@
 # A fourth part names the script of guizo/ci that tests the library, when stack.sh does not: it is built here, for
 # those that use it. guizo/ci/stack.sh, build.sh, record.py and take.py read this.
 normalization:normalization:
+model:model:
 watch:watch:
 terminal:terminal:
 regex-lite:regex_lite:

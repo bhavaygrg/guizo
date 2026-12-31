@@ -1403,6 +1403,15 @@ file = "guizo/stack/lsp/src/lib.rs"
 shows = "a language server for Rattle source files"
 note = "Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. The packing puts it in the archive as `guizo lsp`, after v0.1.0-alpha.7, which does not have it. No public run of that is recorded yet, and no editor was tried with it. Tested, not proved."
 
+[[feature]]
+area = "tools"
+name = "Checking every state of a model"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/model/src/lib.rs"
+shows = "pub fn check"
+note = "It gives the shortest way to a broken promise, and says `Part` when it met a limit. Its tests pass on a machine of the project, and no public run has them yet. It is tested, not proved."
+
 # Libraries for programs
 
 [[feature]]
