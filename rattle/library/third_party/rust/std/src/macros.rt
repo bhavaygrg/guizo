@@ -1,5 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 // Modified by the Guizo project: correction macro-names of guizo/registry/corrections.toml.
+// Modified by the Guizo project: `unsized_index`.
 
 //! The macros that format. Those that print can be called only from an unconfined function.
 
@@ -261,4 +262,74 @@ macro_rules! assert_comparison {
 #[macro_export]
 macro_rules! asserted_text {
     ($token:tt) => { builtin # stringify };
+}
+
+/// Writes `impl Index<I> for [T]`, or `for str`, as an `I` that picks a part of such a slice or text. The
+/// compiler calls it with each such impl in a `.rs` file. An element is lent as an array of one, which
+/// the compiler looks through.
+#[macro_export]
+macro_rules! unsized_index {
+    ($(#[$note:meta])* impl $(<$($p:ident $(: $bound:path)?),+ $(,)?>)? $(::)? $($name:ident)::+ <$index:ty> for $whole:tt {
+        type Output = [$($part:tt)+];
+        $(#[$more:meta])* fn index $args:tt -> &$result:ty $body:block
+    }) => {
+        $crate::unsized_index!(@shared [$($($p $(: $bound)?),+)?] ($index) $whole [$($part)+] [$($part)+] {} $args $body);
+    };
+    ($(#[$note:meta])* impl $(<$($p:ident $(: $bound:path)?),+ $(,)?>)? $(::)? $($name:ident)::+ <$index:ty> for $whole:tt {
+        type Output = str;
+        $(#[$more:meta])* fn index $args:tt -> &$result:ty $body:block
+    }) => {
+        $crate::unsized_index!(@shared [$($($p $(: $bound)?),+)?] ($index) $whole str str {} $args $body);
+    };
+    ($(#[$note:meta])* impl $(<$($p:ident $(: $bound:path)?),+ $(,)?>)? $(::)? $($name:ident)::+ <$index:ty> for $whole:tt {
+        type Output = $part:ty;
+        $(#[$more:meta])* fn index $args:tt -> &$result:ty $body:block
+    }) => {
+        $crate::unsized_index!(@shared [$($($p $(: $bound)?),+)?] ($index) $whole $part [$part; 1] {$crate::array::from_ref} $args $body);
+    };
+    ($(#[$note:meta])* impl $(<$($p:ident $(: $bound:path)?),+ $(,)?>)? $(::)? $($name:ident)::+ <$index:ty> for $whole:tt {
+        $(#[$more:meta])* fn index_mut $args:tt -> &mut [$($part:tt)+] $body:block
+    }) => {
+        $crate::unsized_index!(@unique [$($($p $(: $bound)?),+)?] ($index) $whole [$($part)+] [$($part)+] {} $args $body);
+    };
+    ($(#[$note:meta])* impl $(<$($p:ident $(: $bound:path)?),+ $(,)?>)? $(::)? $($name:ident)::+ <$index:ty> for $whole:tt {
+        $(#[$more:meta])* fn index_mut $args:tt -> &mut $part:ty $body:block
+    }) => {
+        $crate::unsized_index!(@unique [$($($p $(: $bound)?),+)?] ($index) $whole $part [$part; 1] {$crate::array::from_mut} $args $body);
+    };
+
+    (@shared [$($p:tt)*] ($index:ty) $whole:tt $part:tt $given:tt {$($wrap:tt)*} $args:tt $body:block) => {
+        const _: () = {
+            trait UnsizedIndex<$($p)*> { fn unsized_index $args -> &$part; }
+            impl<$($p)*> UnsizedIndex<$($p)*> for $whole { #[inline] fn unsized_index $args -> &$part $body }
+            impl<'whole, $($p)*> $crate::slice::SliceIndex<&'whole $whole> for $index {
+                type Output = &'whole $given;
+                #[inline]
+                fn get(self, whole: &'whole $whole) -> $crate::option::Option<&'whole $given> {
+                    $crate::option::Option::Some($($wrap)*(whole.unsized_index(self)))
+                }
+                #[inline]
+                fn index(self, whole: &'whole $whole) -> &'whole $given {
+                    $($wrap)*(whole.unsized_index(self))
+                }
+            }
+        };
+    };
+    (@unique [$($p:tt)*] ($index:ty) $whole:tt $part:tt $given:tt {$($wrap:tt)*} $args:tt $body:block) => {
+        const _: () = {
+            trait UnsizedIndex<$($p)*> { fn unsized_index $args -> &mut $part; }
+            impl<$($p)*> UnsizedIndex<$($p)*> for $whole { #[inline] fn unsized_index $args -> &mut $part $body }
+            impl<'whole, $($p)*> $crate::slice::SliceIndex<&'whole mut $whole> for $index {
+                type Output = &'whole mut $given;
+                #[inline]
+                fn get(self, whole: &'whole mut $whole) -> $crate::option::Option<&'whole mut $given> {
+                    $crate::option::Option::Some($($wrap)*(whole.unsized_index(self)))
+                }
+                #[inline]
+                fn index(self, whole: &'whole mut $whole) -> &'whole mut $given {
+                    $($wrap)*(whole.unsized_index(self))
+                }
+            }
+        };
+    };
 }

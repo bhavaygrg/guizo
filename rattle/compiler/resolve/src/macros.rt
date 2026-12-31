@@ -119,6 +119,8 @@ pub(crate) enum SiteKind<'s> {
     Derive(Path<'s>),
     /// A `#[global_allocator]`.
     Allocator,
+    /// An `impl Index<I>` for `str` or a slice, which a macro writes as one for `I`.
+    UnsizedIndex,
     /// The crate is a program, so it takes the default allocator unless it has another.
     Program,
     /// It is for an item in this function's body, which starts this far into the function.
@@ -733,7 +735,10 @@ fn expand_site(
     let bodies = match site.kind {
         SiteKind::Hoisted { offset } => return (parse_hoisted(input, start, offset), Vec::new()),
         SiteKind::Calls => early_bodies(&definitions.writers, site.item),
-        SiteKind::Derive(_) | SiteKind::Allocator | SiteKind::Program => Vec::new(),
+        SiteKind::Derive(_)
+        | SiteKind::Allocator
+        | SiteKind::UnsizedIndex
+        | SiteKind::Program => Vec::new(),
     };
     let calls = match calls_and_locals(site.item, &bodies, &mut locals) {
         Ok(calls) => calls,
@@ -755,6 +760,7 @@ fn expand_site(
             Expander::derive(&mut finder, input, start, path, limits)
         }
         SiteKind::Allocator => finder.beside("global_allocator", input, site.span),
+        SiteKind::UnsizedIndex => finder.beside("unsized_index", input, site.span),
         SiteKind::Program => finder.beside("default_allocator", Input::source(""), site.span),
         _ => Expander::item(&mut finder, input, TokenBuf::new(), start, &calls, limits),
     };

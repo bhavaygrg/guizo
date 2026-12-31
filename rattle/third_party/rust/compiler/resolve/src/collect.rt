@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-14
+// Modified by the Guizo project: an `Index` impl for `str` or a slice.
 
 //! Finding a crate's items and giving them their names.
 
@@ -34,7 +35,7 @@ use impl_name::impl_name;
 pub(crate) use source::FileId;
 pub use source::{Source, Unread};
 use std::collections::{BTreeMap, HashMap};
-use syntax::{Fields, Ident, Item, ItemKind, Origin, SegmentArguments};
+use syntax::{Fields, Ident, Item, ItemKind, Origin, SegmentArguments, TypeKind};
 pub(crate) use tree::{Collected, Files, Submodule, Tree, by_module};
 use types::{FullName, Visibility};
 
@@ -515,6 +516,11 @@ impl<'a, 's> Collector<'a, 's> {
             self.add_site(module, item, SiteKind::Calls);
             return Ok(true);
         }
+        if self.is_rs && indexes_unsized(item) {
+            self.settle_items_in(item.span());
+            self.add_site(module, item, SiteKind::UnsizedIndex);
+            return Ok(true);
+        }
         for path in macro_derives(item)? {
             self.add_site(module, item, SiteKind::Derive(path));
         }
@@ -719,6 +725,27 @@ pub(crate) fn is_named_main(item: Item<'_>) -> bool {
 fn may_be_run(item: Item<'_>) -> bool {
     is_named_main(item)
         && matches!(item.kind(), ItemKind::Function(it) if it.parameters().is_empty())
+}
+
+/// Whether it is an `impl Index<I>` or `IndexMut<I>` for `str` or a slice.
+fn indexes_unsized(item: Item<'_>) -> bool {
+    let ItemKind::Impl(it) = item.kind() else {
+        return false;
+    };
+    let Some(path) = it.trait_path() else {
+        return false;
+    };
+    let segments = path.segments();
+    if segments.is_empty() || it.polarity() == syntax::Polarity::Negative {
+        return false;
+    }
+    let last = segments.element(segments.len() - 1).name();
+    matches!(last.as_str(), "Index" | "IndexMut")
+        && match it.self_type().kind() {
+            TypeKind::Slice(_) => true,
+            TypeKind::Path(path) => path.segments().len() == 1 && path.segments().element(0).name().as_str() == "str",
+            _ => false,
+        }
 }
 
 pub(crate) fn visibility(
