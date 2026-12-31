@@ -1334,6 +1334,15 @@ note = "`cargo-guizo tree --why` shows who needs a package. `cargo-guizo clean -
 
 [[feature]]
 area = "command"
+name = "Files for Neovim, Helix, Sublime Text and Zed"
+state = "partly"
+origin = "lsp"
+file = "guizo/stack/lsp/editor/nvim/lsp/guizo.lua"
+shows = 'filetypes = { "rattle" }'
+note = "They start `guizo lsp`, and take the colors of Rust that each editor has. The tests read the files, and Vim colored a program with them. None of the four was opened with them."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"

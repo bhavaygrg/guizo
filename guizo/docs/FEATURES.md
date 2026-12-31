@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 171 things that you may look for in a language. 129 work, 36 work in part, and 6 are not there yet.
+This page has 172 things that you may look for in a language. 129 work, 37 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -177,6 +177,7 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Which functions take the time**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`guizo profile` runs the program with `perf`. It was tried with a script in the place of `perf`, and with a real one that was not allowed to measure.
 - **A look at the unsafe code of packages**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`cargo-guizo tree --unsafe` counts the word `unsafe` in the code of each package, and a list in `.rattle/config.toml` makes `add` and `update` refuse the others. It goes by the word, so it does not see an axiom.
 - **Why a package is here, and a limit for `target`**: partly<br>**Shown by:** [cargo-guizo](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`cargo-guizo tree --why` shows who needs a package. `cargo-guizo clean --keep` removes the oldest files until the rest fits. No build does that by itself.
+- **Files for Neovim, Helix, Sublime Text and Zed**: partly<br>**Shown by:** [guizo.lua](../../guizo/stack/lsp/editor/nvim/lsp/guizo.lua)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>They start `guizo lsp`, and take the colors of Rust that each editor has. The tests read the files, and Vim colored a program with them. None of the four was opened with them.
 - **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. `fmt` and `doc` are in an archive packed after v0.1.0-alpha.7, and `doc` writes the pages of one crate, not of those below it. No public run of them is recorded yet. The command is `cargo-guizo`.
 - **Crates from crates.io**: partly<br>**Shown by:** [`settings`](../../guizo/crates/tests/compare.py)<br>**From:** Guizo<br>`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2`, `libc`, `hashbrown`, `sha2`, `tokio`, `clap`, `rayon`, `chrono` and some more. Most crates do not build yet.
 - **Libraries that `rustc` builds**: partly<br>**Shown by:** [Rattle.json](../../guizo/examples/window/Rattle.json)<br>**From:** Guizo<br>A crate names a folder of Cargo, and calls it by an `extern "Rust"` block, or `from-cargo` writes the calls. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved.

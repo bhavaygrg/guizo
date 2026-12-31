@@ -138,6 +138,7 @@ GUIZO_HOME=$stage "$root/guizo/stack/build.sh" "$root/guizo/stack/lsp/src/main.r
 chmod 755 "$stage/bin/guizo-lsp"
 mkdir -p "$stage/editor/vscode"
 cp "$root"/guizo/stack/lsp/editor/{client.js,language.json,main.js,package.json,rattle.tmLanguage.json} "$stage/editor/vscode/"
+cp -r "$root"/guizo/stack/lsp/editor/{helix,nvim,sublime,zed} "$stage/editor/"
 cp "$root/guizo/stack/LICENSE" "$stage/editor/LICENSE"
 cp -r "$rattle/build/notices" "$stage/notices"
 cp "$root/LICENSE" "$stage/LICENSE"

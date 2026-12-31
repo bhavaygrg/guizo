@@ -106,28 +106,26 @@ The archives packed after v0.1.0-alpha.7 have a language server, `bin/guizo-lsp`
 
 Open the folder of the program, the one that has `src/main.rt`. The errors are those of `guizo check .`, so a crate with only `src/lib.rt` gets none this way. The command runs in a copy of the folder that has the unsaved text, made of links: a command that writes to a file of it writes to yours, and `guizo check` writes to none. `guizo lsp --no-check` looks for no errors, and after `--` you can give another command.
 
-Neovim 0.11, in `init.lua`:
+The files for each editor are in `~/.guizo/editor`. The colors for Neovim, Helix, Sublime Text and Zed are those for Rust, which each of them has: a contract has the colors of whatever it looks like.
 
-```lua
-vim.filetype.add({ extension = { rt = "rattle" } })
-vim.lsp.config("guizo", { cmd = { vim.fn.expand("~/.guizo/bin/guizo"), "lsp" }, filetypes = { "rattle" }, root_markers = { "src" } })
-vim.lsp.enable("guizo")
+Neovim 0.11 or later takes the folder as a package. Vim takes the colors from it, and no server:
+
+```sh
+mkdir -p ~/.local/share/nvim/site/pack/guizo/start
+cp -r ~/.guizo/editor/nvim ~/.local/share/nvim/site/pack/guizo/start/guizo
 ```
 
-Helix, in `~/.config/helix/languages.toml`, with `~/.guizo/bin` in the `PATH`:
+Helix, with `~/.guizo/bin` in the `PATH`:
 
-```toml
-[language-server.guizo]
-command = "guizo"
-args = ["lsp"]
-
-[[language]]
-name = "rattle"
-scope = "source.rattle"
-file-types = ["rt"]
-roots = []
-language-servers = ["guizo"]
+```sh
+mkdir -p ~/.config/helix/runtime/queries
+cp -r ~/.guizo/editor/helix/queries/rattle ~/.config/helix/runtime/queries/
+cat ~/.guizo/editor/helix/languages.toml >> ~/.config/helix/languages.toml
 ```
+
+Sublime Text 4: copy `sublime/Rattle.sublime-syntax` to `Packages/User`, install the package `LSP`, and add to its settings what `sublime/LSP.sublime-settings` has.
+
+Zed: copy `zed/settings.json` to `.zed/settings.json` in the folder of your program, and write your home folder in it. There a `.rt` file is one of Rust for Zed, and the server of Guizo takes the place of `rust-analyzer`.
 
 VS Code: start it with `code --extensionDevelopmentPath=$HOME/.guizo/editor/vscode FOLDER`, and put these in your own settings, with the whole path of your home folder in place of `HOME_FOLDER`:
 
@@ -136,7 +134,7 @@ VS Code: start it with `code --extensionDevelopmentPath=$HOME/.guizo/editor/vsco
 "rattle-lsp.check": ["HOME_FOLDER/.guizo/bin/guizo", "check", "."]
 ```
 
-The packing speaks the protocol with the server, as an editor does: [lsp-try.py](https://github.com/guizo-project/guizo/blob/main/guizo/toolchain/lsp-try.py). None of the three editors was tried with this archive.
+The packing speaks the protocol with the server, as an editor does: [lsp-try.py](https://github.com/guizo-project/guizo/blob/main/guizo/toolchain/lsp-try.py). **None of these editors was opened with these files.** Vim 9 was, for the colors, and the tests only read the others.
 
 ## What a verdict says
 
@@ -152,6 +150,7 @@ A program without a contract, such as `hello.rt`, can have a verdict too. It the
 | `bin/guizo` | The command above |
 | `bin/guizo-lsp` | The language server. After v0.1.0-alpha.7 |
 | `editor/vscode` | The extension for VS Code that starts it |
+| `editor/helix`, `editor/nvim`, `editor/sublime`, `editor/zed` | The files for these editors. After v0.1.0-alpha.7 |
 | `bin/guizo-fmt`, `bin/guizo-doc` | The formatter of Rattle and the page writer of `guizo/stack/docs`, built with no proof. After v0.1.0-alpha.7 |
 | `bin/cargo-guizo` | The command that tests, measures and handles packages, in Python. Since v0.1.0-alpha.5 |
 | `toolchain/root` | The logic, and the library in compiled form with its contracts and theorems |
