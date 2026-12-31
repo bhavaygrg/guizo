@@ -39,9 +39,9 @@ impl Drop for Scratch {
 /// The exit status, and what was printed: standard output, then standard error.
 pub fn core(args: &[&str]) -> (i32, String) {
     let program = env!("CARGO_BIN_EXE_antt-core");
-    // (the `timeout` of Windows is another program)
+    // (the `timeout` of Windows is another program, and macOS has none)
     let line = ["timeout", "300", program];
-    let line = &line[if cfg!(windows) { 2 } else { 0 }..];
+    let line = &line[if cfg!(any(windows, target_os = "macos")) { 2 } else { 0 }..];
     let run = std::process::Command::new(line[0])
         .args(&line[1..])
         .args(args)
