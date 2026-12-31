@@ -1,6 +1,17 @@
 regex-automata 0.4.19, MIT OR Apache-2.0, https://github.com/rust-lang/regex
 Changed by the Guizo project so that its compiler takes the crate. The code is of its authors.
 
+--- a/src/dfa/sparse.rs
++++ b/src/dfa/sparse.rs
+@@ -1743,7 +1743,7 @@
+             let npats = wire::read_u32(&state).as_usize();
+             state[4..].split_at_mut(npats * 4)
+         } else {
+-            (&mut [][..], state)
++            (Default::default(), state)
+         };
+ 
+         let accel_len = usize::from(state[0]);
 --- a/src/meta/regex.rs
 +++ b/src/meta/regex.rs
 @@ -38,7 +38,7 @@

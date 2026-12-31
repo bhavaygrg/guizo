@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds eleven small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds 22 small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -31,11 +31,22 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap` and `flate2`
 - [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
 - [**`encodings`**](tests/encodings/src/main.rs)<br>`base64` in two versions, `itoa`, `ryu` and `serde_ignored`
-- [**`hashes`**](tests/hashes/src/main.rs)<br>`sha1` and `sha2` in two versions each, `crc32fast` and `adler2`. Nobody has reviewed how these behave with secrets
+- [**`hashes`**](tests/hashes/src/main.rs)<br>`sha1` and `sha2` in two versions each, `hmac`, `crc32fast` and `adler2`. Nobody has reviewed how these behave with secrets
 - [**`system`**](tests/system/src/main.rs)<br>`libc`, `memmap2`, and `getrandom` in two versions
 - [**`labels`**](tests/labels/src/main.rs)<br>`displaydoc` and `zerofrom` with their derives
+- [**`tasks`**](tests/tasks/src/main.rs)<br>`tokio`: tasks on one thread and on several, channels, timers, `select!` and files
+- [**`parallel`**](tests/parallel/src/main.rs)<br>`rayon`
+- [**`commands`**](tests/commands/src/main.rs)<br>`clap` with its derive
+- [**`dates`**](tests/dates/src/main.rs)<br>`chrono`
+- [**`names`**](tests/names/src/main.rs)<br>`semver`, `uuid`, `fancy-regex`, `log` and `rand`
 - [**`bridge`**](tests/bridge/src/main.rs)<br>`rusqlite`, with SQLite, in a crate [that stays in Rust](#a-crate-that-stays-in-rust)
 - [**`blocks`**](tests/blocks/src/main.rs)<br>`zstd`, through [a stand-in](#a-stand-in-for-a-crate)
+- [**`ureq2`**](tests/ureq2/src/main.rs)<br>`ureq` 2, with a server on this machine
+- [**`ureq3`**](tests/ureq3/src/main.rs)<br>`ureq` 3, with a server on this machine
+- [**`database`**](tests/database/src/main.rs)<br>`rusqlite`, with nothing in the project marked
+- [**`ciphers`**](tests/ciphers/src/main.rs)<br>`ring`
+- [**`swap`**](tests/swap/src/main.rs)<br>`self-replace`
+- [**`locales`**](tests/locales/src/main.rs)<br>`sys-locale`
 
 ## A crate that stays in Rust
 
@@ -62,6 +73,10 @@ A panic on the Rust side ends the program. [Decision 0017](../docs/DECISIONS/001
 A crate that many projects use doesn't have to be wrapped by each of them. The folder [`standins`](standins) has crates that take the place of one from crates.io. `NAME-VERSION/src` has the names of that crate, in the dialect, and `NAME-VERSION/rustc` is a crate that stays in Rust and uses the real one. `from-cargo` puts it in by itself, **and your project changes nothing**.
 
 - [**`zstd` 0.13**](standins/zstd-0.13/src/lib.rs)<br>`bulk::compress` and `decompress`, `encode_all`, `decode_all`, `copy_encode` and `copy_decode`. Not `Encoder`, `Decoder` or `zstd_safe`
+- [**`ureq` 2**](standins/ureq-2/src/lib.rs) and [**`ureq` 3**](standins/ureq-3/src/lib.rs)<br>Requests, headers, JSON, agents and timeouts. A body is in memory as a whole. Not cookies, middleware, a proxy or TLS settings of your own
+- [**`rusqlite` 0.41**](standins/rusqlite-0.41/src/lib.rs)<br>Connections, statements, transactions and values. `query` reads every row before it gives the first. Not named parameters, savepoints, blobs, hooks or backups
+- [**`ring` 0.17**](standins/ring-0.17/src/lib.rs)<br>RSA and new keys take their random numbers from the system, and not from the `rng` that you give. Not `agreement`, `hkdf`, `pbkdf2` or signing with ECDSA, so `rustls` does not build on it
+- [**`self-replace` 1**](standins/self-replace-1/src/lib.rs) and [**`sys-locale` 0.3**](standins/sys-locale-0.3/src/lib.rs)
 
 A stand-in has the part of its crate that somebody needed. What it leaves out gives an error that the name was not found. A patch for the version that you have comes before a stand-in.
 
@@ -78,6 +93,9 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 
 - `libc` has no unions, no statics and no functions with a variable number of arguments, such as `fcntl` and `ioctl`, and only the names of Linux with glibc.
 - `sha1` and `sha2` run without the instructions that the processor has for them, and a state of 0.11 can't be saved.
+- `tokio` has no `task_local!` and no owned guards of its locks, and `select!` takes eight branches. Its network, processes and signals were not tried.
+- `rayon` has no parallel strings, and `crossbeam-utils` has no `AtomicCell`.
+- `pin-project-lite` does not refuse a type of yours that has a `Drop` of its own, which Cargo does. Build with Cargo too.
 - A type parameter can't be `str`, a slice or a `dyn`. With a `HashMap` of the library that is no trouble. With `IndexMap<&str, _>`, `map.get("a")` has to be `map.get(&"a")`, which Rust takes too.
 - A patch can leave out what the compiler has no way to say. That of `indexmap` has no slices of a map, for one. A program that uses such a part does not build.
 - The processor's vector instructions have no name here, so `memchr` and the crates above it run their plain code, which is slower.

@@ -338,11 +338,22 @@ def left_out(package, refused):
               % (package["name"], "\n  ".join(refused)), file=sys.stderr)
 
 
-def put_stand_in(to, name, folder, package, features, lock):
+def for_front(folder, node):
+    """The links of a stand-in that its front uses: `front` in `[package.metadata.guizo]` of its rustc/Cargo.toml."""
+    said = tomllib.loads((folder / "rustc/Cargo.toml").read_text(encoding="utf-8"))["package"]
+    named = said.get("metadata", {}).get("guizo", {}).get("front", [])
+    return [d for d in node["deps"] if d["name"] in named]
+
+
+def put_stand_in(to, name, folder, package, features, lock, links, names):
     """Writes the crate `name`, which is the front, and `name_rustc`, which has the real crate behind it. Returns the
     entries of both."""
     front, behind = to / "crates" / name, name + "_rustc"
     shutil.copytree(folder / "src", front / "src")
+    others = sorted((extern, names[one]) for extern, one in links if names[one] != extern)
+    if others:
+        with open(front / "src/lib.rs", "a", encoding="utf-8", newline="") as file:
+            file.write("\n" + "".join("extern crate %s as %s;\n" % (b, a) for a, b in others))
     real = to / "real" / behind
     (real / "src").mkdir(parents=True)
     shutil.copyfile(folder / "rustc/lib.rs", real / "src/lib.rs")
@@ -361,7 +372,7 @@ def put_stand_in(to, name, folder, package, features, lock):
                                          said.get("metadata", {}).get("guizo", {}))
     left_out(said, refused)
     return {name: {"path": "crates/" + name, "edition": "2024", "features": sorted(features), "tests": False,
-                   "deps": [behind, "alloc", "std"]}, behind: entry}
+                   "deps": [behind, *sorted(names[one] for _, one in links), "alloc", "std"]}, behind: entry}
 
 
 def macros_in(package):
@@ -587,7 +598,8 @@ def main():
     # What only a crate of macros needs is not in the program.
     outside = {i: for_rustc(packages[i]) for i in whole if for_rustc(packages[i]) is not None}
     fronts = {i: folder for i in whole if (folder := stand_in(args, packages[i]))}
-    nodes = {i: dict(n, deps=[] if i in {*macros, *outside, *fronts} else n["deps"]) for i, n in whole.items()}
+    nodes = {i: dict(n, deps=[] if i in {*macros, *outside} else for_front(fronts[i], n) if i in fronts else n["deps"])
+             for i, n in whole.items()}
     roots = [i for i in wanted(meta, args.package) if i in used and i not in outside]
     if not roots:
         die("nothing is left for Guizo to build")
@@ -622,7 +634,8 @@ def main():
             left_out(package, refused)
             continue
         if one in fronts:
-            crates.update(put_stand_in(args.to, names[one], fronts[one], package, nodes[one]["features"], lock))
+            crates.update(put_stand_in(args.to, names[one], fronts[one], package, whole[one]["features"], lock,
+                                       links[one], names))
             continue
         targets = [(names[one], library_of(package), "lib.rs")] if one in names else []
         for target in package["targets"] if one in roots else []:

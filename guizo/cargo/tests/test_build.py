@@ -1117,6 +1117,20 @@ class RustCrates(Base):
             if command[1] != "build":
                 self.assertEqual(command[command.index("--crate-name") + 1], "app_a")
 
+    def test_the_recursion_limit_of_a_crate_is_the_depth_of_the_search(self):
+        for limit, wanted in (("256", "256"), ("64", None)):
+            with self.subTest(limit):
+                self.fake.calls.clear()
+                folder = self.crate_with()
+                (folder / "crates/app_a/src/lib.rt").unlink()
+                write(folder / "crates/app_a/src/lib.rs", '#![recursion_limit = "%s"]\npub fn a() {}\n' % limit)
+                code, _, err = self.build(folder)
+                self.assertEqual(code, 0, err)
+                asked = {c[1]: c[c.index("--search-depth") + 1] for c in (call[0] for call in self.fake.calls)
+                         if "--search-depth" in c}
+                self.assertEqual(asked, dict.fromkeys(("interface", "bodies", "build"), wanted) if wanted else {})
+                shutil.rmtree(folder)
+
     def test_a_crate_without_options_has_none(self):
         code, _, err = self.build(self.two_crates())
         self.assertEqual(code, 0, err)
