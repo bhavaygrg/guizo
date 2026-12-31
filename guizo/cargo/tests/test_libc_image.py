@@ -425,6 +425,8 @@ class RealCompiler(unittest.TestCase):
             folder = self.make(tmp, "linked", '#[link(name = "guizotwice")]\nunsafe extern "C" '
                                '{ safe fn twice(it: i32) -> i32; }\nfn main() { println!("{}", twice(21)); }\n')
             done = self.cargo(folder, "run")
+            if "unknown attribute" in done.stderr:
+                self.skipTest("later than this compiler: it does not know `#[link]`")
             self.assertNotEqual(done.returncode, 0)  # the linker has not been told where it is
             self.assertIn("with libc and `guizotwice`", done.stderr)
             with mock.patch.dict(os.environ, LIBRARY_PATH=str(tmp)):
