@@ -1384,11 +1384,6 @@ kind = "modified"
 reason = "Correction function-any of guizo/registry/corrections.toml: its tests."
 
 [[divergence]]
-path = "rattle/tests/dialect/function_ids/src/main.rs"
-kind = "added"
-reason = "Correction function-any of guizo/registry/corrections.toml: its tests."
-
-[[divergence]]
 paths = [
   "rattle/tests/first_programs/README.md",
   "rattle/tests/first_programs/shape_report/expected.txt",
@@ -1463,7 +1458,6 @@ reason = "Correction process-command of guizo/registry/corrections.toml: a progr
 
 [[divergence]]
 paths = [
-  "rattle/library/std/tests/system/commands/src/main.rs",
   "rattle/library/std/tests/system/process/BUILD.bazel",
   "rattle/library/std/tests/system/process/expected.txt",
   "rattle/library/std/tests/system/process/src/main.rs",
