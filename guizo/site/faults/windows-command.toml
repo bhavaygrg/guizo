@@ -44,5 +44,6 @@ files = [
 text = "On Windows the program that runs the tests of the standard library stopped at the first test with an empty variable, because PowerShell takes such a variable away. It now sets it as Windows does. The count of Windows functions that the library calls is the one of this library."
 files = [
   "rattle/tests/windows/imports/expected.txt",
+  "rattle/tests/windows/imports/run.cmd",
   "rattle/tests/windows/std/run.ps1",
 ]

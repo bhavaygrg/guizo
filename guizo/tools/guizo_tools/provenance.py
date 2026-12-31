@@ -149,7 +149,10 @@ def notice_of(path: str, text: Callable[[str], str], existed_at_base: Callable[[
 
     A page of codes is made from the declarations of AnTT, and a test of upstream's fails when it differs from what they
     make. So its notice stands with the declarations: `Scope-d-l.md` is made from
-    `matter/scope.rs`."""
+    `matter/scope.rs`.
+
+    What several programs print together on Windows is compared with the output of the `run.cmd` beside it, and the notice
+    stands there."""
     made = _CODES.fullmatch(path)
     if made:
         kind = re.sub(r"(?<!^)(?=[A-Z])", "_", made[1]).lower()
@@ -163,6 +166,9 @@ def notice_of(path: str, text: Callable[[str], str], existed_at_base: Callable[[
     check = posixpath.join(posixpath.dirname(path), "check.sh")
     if end == ".txt" and not existed_at_base(program) and existed_at_base(check):
         program = check
+    commands = posixpath.join(posixpath.dirname(path), "run.cmd")
+    if path.endswith("/expected.txt") and not existed_at_base(program) and existed_at_base(commands):
+        program = commands
     above = posixpath.join(posixpath.dirname(posixpath.dirname(path)), "check.sh")
     if path.endswith(("/report.txt", "/locations.txt")) and not existed_at_base(program) and existed_at_base(above):
         program = above

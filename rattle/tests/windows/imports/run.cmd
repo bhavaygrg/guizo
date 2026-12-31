@@ -1,6 +1,7 @@
 @echo off
 rem Copyright 2026 Open Rattle contributors
 rem SPDX-License-Identifier: Apache-2.0
+rem Modified by the Guizo project: the count of functions in expected.txt.
 rem run.cmd FOLDER: runs each NAME.exe of FOLDER that build.sh wrote, and prints for each its standard output and
 rem error and its exit code, as `cmd` prints it. First it asks Windows whether each function of the closed list is
 rem exported by its DLL (imports.txt, which build.sh wrote, and exports.ps1). The text, with its carriage returns

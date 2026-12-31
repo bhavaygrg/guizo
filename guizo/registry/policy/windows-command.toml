@@ -155,3 +155,8 @@ reason = "It gives a test an empty variable. PowerShell takes such a variable aw
 path = "rattle/tests/windows/imports/expected.txt"
 kind = "modified"
 reason = "The library calls 100 functions of Windows here, and 87 upstream."
+
+[[divergence]]
+path = "rattle/tests/windows/imports/run.cmd"
+kind = "modified"
+reason = "It has the notice of expected.txt, which is compared byte for byte."
