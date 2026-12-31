@@ -19,7 +19,7 @@ export GUIZO_HOME
 mkdir -p "$2"
 out=$(realpath "$2")
 work=$(mktemp -d)
-screen= app=
+screen='' app=''
 end() {
   [ -z "$app" ] || kill "$app" 2> /dev/null || true
   [ -z "$screen" ] || kill "$screen" 2> /dev/null || true
@@ -30,7 +30,7 @@ trap end EXIT
 
 "$stack/build.sh" "$stack/examples/counter_window.rs" "$work/guizo" ui ui-state ui-window
 externs=()
-while IFS=: read -r folder name uses _; do
+while IFS=: read -r folder name _; do
   [[ " ui ui_state ui_window " == *" $name "* ]] || continue
   rustc --edition 2024 -L "$work" ${externs[@]+"${externs[@]}"} --crate-type rlib --crate-name "$name" \
     "$stack/$folder/src/lib.rs" -o "$work/lib$name.rlib"
