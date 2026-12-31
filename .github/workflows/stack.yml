@@ -11,6 +11,8 @@ on:
     paths: &paths
       - "guizo/stack/**"
       - "guizo/ci/stack*.sh"
+      - "guizo/ci/rust-caller*"
+      - "guizo/ci/rust-caller/**"
       - "guizo/ci/one-source.sh"
       - "guizo/toolchain/released.toml"
       - "rattle/bazel/harness/**"
@@ -62,6 +64,11 @@ jobs:
         env:
           TOOLCHAIN: ${{ steps.toolchain.outputs.home }}
         run: guizo/ci/stack.sh "$TOOLCHAIN" guizo/stack guizo/stack/crates.txt out
+      - name: A program in Rust calls a library made with Guizo
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        env:
+          TOOLCHAIN: ${{ steps.toolchain.outputs.home }}
+        run: guizo/ci/rust-caller.sh "$TOOLCHAIN"
       - name: What the run showed
         if: always()
         run: |
