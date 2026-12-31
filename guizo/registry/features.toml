@@ -1619,6 +1619,15 @@ note = "Waits that double and are drawn at random, exact rates for all or for ea
 
 [[feature]]
 area = "programs"
+name = "ZIP archives, read and written"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/zip/src/read.rs"
+shows = "pub fn open(bytes"
+note = "Agrees with the `zipfile` of Python both ways on 300 archives, on a machine of the project. No public run has it yet. No encryption, no Zip64, and the whole archive is in memory. Tested, not proved."
+
+[[feature]]
+area = "programs"
 name = "A small SQL database in one file"
 state = "works"
 origin = "db"
