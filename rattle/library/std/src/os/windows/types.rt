@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: the types of `CreateProcessW`.
 
 //! The types of Windows' functions, as Rattle writes them. A `HANDLE` is a pointer-sized number, a `BOOL` is an
 //! `int` (4 bytes: test it against 0, not 1), a `DWORD` is 32 bits, a `WCHAR` is a UTF-16 unit. Every struct is
@@ -292,4 +293,40 @@ pub struct FixedInfo {
     pub enable_routing: u32,
     pub enable_proxy: u32,
     pub enable_dns: u32,
+}
+
+/// `win32/api/processthreadsapi/ns-processthreadsapi-process_information`: 24 bytes.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ProcessInformation {
+    pub process: Handle,
+    pub thread: Handle,
+    pub process_id: u32,
+    pub thread_id: u32,
+}
+
+/// `win32/api/winbase/ns-winbase-startupinfoexw`: a `STARTUPINFOW` (104 bytes) and the address of the attribute list,
+/// 112 bytes. `size` is 112 when the list is given.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StartupInfoEx {
+    pub size: u32,
+    pub reserved: *mut u16,
+    pub desktop: *mut u16,
+    pub title: *mut u16,
+    pub x: u32,
+    pub y: u32,
+    pub x_size: u32,
+    pub y_size: u32,
+    pub x_count_chars: u32,
+    pub y_count_chars: u32,
+    pub fill_attribute: u32,
+    pub flags: u32,
+    pub show_window: u16,
+    pub reserved2_size: u16,
+    pub reserved2: *mut u8,
+    pub std_input: Handle,
+    pub std_output: Handle,
+    pub std_error: Handle,
+    pub attribute_list: *mut u8,
 }

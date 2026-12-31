@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: the numbers of `CreateProcessW`.
 
 //! The numbers that Windows' functions take and give, as the Windows SDK's headers (10.0.22621.0) define them.
 //! `check.py` in `windows-sdk/` compares every value with the header. A name is in the SDK's spelling, which is why
@@ -12,6 +13,11 @@ pub const STD_INPUT_HANDLE: u32 = 0xFFFFFFF6;
 pub const STD_OUTPUT_HANDLE: u32 = 0xFFFFFFF5;
 pub const STD_ERROR_HANDLE: u32 = 0xFFFFFFF4;
 pub const WAIT_OBJECT_0: u32 = 0;
+pub const WAIT_TIMEOUT: u32 = 0x102;
+pub const CREATE_UNICODE_ENVIRONMENT: u32 = 0x400;
+pub const EXTENDED_STARTUPINFO_PRESENT: u32 = 0x80000;
+pub const STARTF_USESTDHANDLES: u32 = 0x100;
+pub const PROC_THREAD_ATTRIBUTE_HANDLE_LIST: usize = 0x20002;
 pub const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: u32 = 2;
 pub const TIMER_ALL_ACCESS: u32 = 0x1F0003;
 
@@ -77,6 +83,7 @@ pub const ERROR_SUCCESS: u32 = 0;
 pub const ERROR_INVALID_FUNCTION: u32 = 1;
 pub const ERROR_FILE_NOT_FOUND: u32 = 2;
 pub const ERROR_ACCESS_DENIED: u32 = 5;
+pub const ERROR_INVALID_NAME: u32 = 0x7B;
 pub const ERROR_NOT_LOCKED: u32 = 0x9E;
 pub const ERROR_NO_MORE_FILES: u32 = 0x12;
 pub const ERROR_NOT_SUPPORTED: u32 = 0x32;
