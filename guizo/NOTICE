@@ -136,6 +136,12 @@ guizo/stack/regex-lite
   Both texts are in the folder. Each file says what comes from there and what changed. Part of the test cases are
   made from the tests of testregex by Glenn Fowler.
 
+guizo/stack/ui-window
+  From RPUI (https://github.com/avias8/rpui), under Apache-2.0, Copyright 2026 the RPUI authors, from
+  ab_glyph_rasterizer (https://github.com/alexheretic/ab-glyph), under Apache-2.0, Copyright 2015 Google Inc. and
+  Copyright (C) 2020 Alex Butler, and from font8x8 (https://gitlab.com/saibatizoku/font8x8-rs), under MIT, Copyright
+  (c) 2017 Joaquin Rosales, whose text is in the folder. Each source says what comes from there and what changed.
+
 guizo/learn
   The course "Learn to prove what your code does" of rattlelang/rattle (https://github.com/rattlelang/rattle), a
   modified version of Rattle, at commit 5df780472f4eddcf3474e9d632e3d56067ed9c72, under Apache-2.0, Copyright 2026

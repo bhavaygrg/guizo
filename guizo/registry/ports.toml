@@ -541,6 +541,23 @@ evidence = ["guizo/stack/README.md"]
 used_by = []
 
 [[port]]
+name = "ui_window"
+origin = "rpui"
+commit = "ae40c408f9b067586773701397634d4dff2b9502"
+licence = "Apache-2.0"
+licence_file = "guizo/stack/LICENSE"
+paths = ["guizo/stack/ui-window"]
+changes = "The folder src/rpui is the layout, the scene and the painting of crates/rpui, and src/x11.rs is its talk with the server of X11, from crates/rpui_x11. That one now reads the cookie, waits with a limit, and gives an error where it panicked. PNG, macOS and the fonts of the origin were left out. src/raster_line.rs is from ab_glyph_rasterizer 0.1.10 (alexheretic/ab-glyph, commit 971e5a9b337fbae3edb1ac3ac44d84351d24e8b8, Apache-2.0), and src/bits.rs has 191 letters of font8x8 0.3.1 (saibatizoku/font8x8-rs on GitLab, commit d1b573afa3066725a5b371b94574cbd418b846d4, MIT). The reader of TrueType, the styles, the page of an app and the tests are ours."
+level = "PORTED"
+property = "Nothing is proved. Its tests click and type in a window in memory, talk with a server made for them, and cut and change a font at every place."
+classification = "EXPERIMENTAL"
+cryptographic = false
+ported = "2026-12-31"
+compared = "2026-12-31"
+evidence = ["guizo/stack/README.md"]
+used_by = ["guizo/stack/examples"]
+
+[[port]]
 name = "redis"
 origin = "open-rattle"
 commit = "bb6e3cf11ffa11708186ffb9928490b528d508d2"

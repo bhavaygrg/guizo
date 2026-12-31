@@ -1602,7 +1602,7 @@ run = "stack"
 test = "ui::tests::rendered_html_parses_back_to_the_same_tree"
 file = "guizo/stack/ui/src/lib.rs"
 shows = "Owns: the element tree, server-side rendering and diffing"
-note = "It makes the HTML of a page. An app can also run on the server and drive the page in the browser, or show in a terminal. It cannot run in the browser, which takes WebAssembly, and on Linux it opens no window. Tested, not proved."
+note = "It makes the HTML of a page. An app can also run on the server and drive the page in the browser, show in a terminal, or open a window on Linux, with a part of CSS and no pictures. A counter runs in the browser as WebAssembly, but only with a compiler built from this repository: the one to download does not write that yet. Tested, not proved, and the window and the counter have no hosted run yet."
 
 # Systems
 
