@@ -29,6 +29,7 @@ the index, by name (`cargo guizo add http`, rfcs/0157-packages.md, step 5).
   cargo guizo build            build the package with its dependencies (no proofs)
   cargo guizo run [-- ARGS]    build the program and run it
   cargo guizo check            check the package and make no program
+  cargo guizo lint             warn about unused names and the like; --deny makes one a failure
   cargo guizo clean            remove target/
   cargo guizo doctor           say whether a build can start here, and what is missing
   cargo guizo watch            check again after each change (-x "test": another command)
@@ -6719,7 +6720,7 @@ class Build:
                 "baseline code generator, and refuses -O3")
         self.profile = "release" if self.release else "debug"
         self.root, self.target = target_root(self.project, args)
-        self.out = own_path(self.target / ("check" if mode == "check" else self.profile), self.root)
+        self.out = own_path(self.target / (mode if mode in ("check", "lint") else self.profile), self.root)
         self.started = time.monotonic()
         self.announced = []
         self.marked = set()  # the crates that have marks: see `Coverage`
@@ -9026,6 +9027,31 @@ def cmd_fmt(args):
     sys.exit(1 if status or differing else 0)
 
 
+def cmd_lint(args):
+    """Print the warnings of `rattle lint` about each crate of the package's own. With --deny one is a failure."""
+    _safe_streams()
+    warnings, bad, looked = 0, False, []
+    for job in build_jobs(args, "lint"):
+        for crate in sorted((c for c in job.project.crates.values() if c.package is job.project.package),
+                            key=lambda c: (c.group, c.name)):
+            out = job.made(crate.name + ".txt")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            status, shown, err = job.run([str(job.compiler.exe), "lint", job.path(crate.root), "--crate-name", crate.name,
+                                          "--output", job.path(out)] + crate.options + _search_depth([crate.root]))
+            if status and "usage: rattle STEP" in shown + err:
+                die("%s has no `lint`: the compiler of an archive packed after v0.1.0-alpha.7 has it"
+                    % job.compiler.exe)
+            job.show_output(shown, err)
+            bad = bad or status != 0
+            if status == 0:
+                warnings += len(re.findall(r"(?m)^warning: ", out.read_text(encoding="utf-8")))
+            looked.append("`%s`" % crate.shown)
+    say("Finished", "%s: %s" % (", ".join(looked), "%d warning%s" % (warnings, "" if warnings == 1 else "s")
+                                if not bad else "with errors"))
+    if bad or (args.deny and warnings):
+        sys.exit(FAILED)
+
+
 def cmd_doc(args):
     """Write the pages of the crate from its doc comments, into target/doc."""
     _safe_streams()
@@ -9963,6 +9989,17 @@ def main():
                    help="write nothing, name each file that would change, and end with 1 if there is one")
     p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
     p.set_defaults(fn=cmd_fmt)
+
+    p = sub.add_parser(
+        "lint", help="warn about unused names and code that says more than it has to",
+        description="Print what `rattle lint` finds in the package's own crates: unused variables, imports and "
+                    "private items, a `mut` that nothing needs, code that never runs, names in another style, and "
+                    "some of Clippy's lints. #[allow(..)] and #[deny(..)] set each one. It changes no file.")
+    _select_flags(p)
+    p.add_argument("--deny", action="store_true", help="end with status 101 if there is a warning")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
+    p.add_argument("--compiler", metavar="DIR", help="the compiler, as `build` takes it")
+    p.set_defaults(fn=cmd_lint, quiet=False, offline=False, archives=None, target_dir=None)
 
     p = sub.add_parser(
         "doc", help="write pages from the doc comments, as cargo doc does",

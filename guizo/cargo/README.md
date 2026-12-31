@@ -150,6 +150,24 @@ note: nothing was proved. A test covers its own inputs and no others. `guizo pro
 
 In a file with `#![dialect(Rust)]` an overflow and a bad index do stop the program ([the guide](../../rattle/docs/GUIDE.md)), so a test and the fuzzer see them there. The library below has that line.
 
+### Warnings
+
+`guizo lint` prints what the compiler finds odd in the crates of the package: a variable, an import or a private item that nothing uses, a `mut` that nothing needs, code that never runs, a name in another style, and some of Clippy's lints. It is `rattle lint`, and [the reference](../../rattle/docs/REFERENCE.md#warnings) lists each one with what it misses. `#[allow(..)]` and `#[deny(..)]` set them in the source. A warning is no failure, unless you add `--deny`: then the command ends with 101. No file is changed.
+
+```text
+$ guizo lint
+warning: unnecessary parentheses around `if` condition [unused_parens]
+ --> src/main.rt:6:8
+  |
+6 |     if (y == 4) { println!("{}", y); }
+  |        ^^^^^^^^
+[...]
+found 5 warnings
+    Finished `lt`: 5 warnings
+```
+
+The compiler of v0.1.0-alpha.7 has no such step, and the command says so. A later archive has it.
+
 ### Which lines ran
 
 ```text
@@ -300,6 +318,7 @@ A library in C needs no crate in Rust between. Put its name on the block that de
 | `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
 | `new`, `init`, `clean`, `pack` | Same | `package-new`, `init`, `clean`, `pack` |
 | `doctor`, `watch` | Same, and they take a folder without a manifest | `doctor`, `watch` |
+| `lint` | New here. It starts `rattle lint` on each crate of the package | Only in the tests |
 | `fmt`, `doc` | New here. `fmt` is the formatter of Rattle, and `doc` the page writer of [`docs`](../stack/docs/src/lib.rs), both of the toolchain | Only in the tests and in [`try.sh`](../toolchain/try.sh) |
 | `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
 | `lock`, `vendor`, `tree`, `metadata` | Same | The cases with their names |

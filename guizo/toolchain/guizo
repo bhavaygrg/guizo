@@ -22,7 +22,7 @@ usage: guizo prove [OPTION]... PROGRAM
        guizo test|bench|coverage|fuzz [FOLDER] [OPTION]...
        guizo new FOLDER
        guizo lsp [--no-check | -- CHECK...]
-       guizo fmt|doc [FOLDER] [OPTION]...
+       guizo fmt|lint|doc [FOLDER] [OPTION]...
        guizo bazel CHECKOUT
        guizo version
 
@@ -42,8 +42,9 @@ proofs/.
   coverage runs the program, or with --test the tests, and shows which lines ran
   fuzz     gives the programs in fuzz/fuzz_targets/ inputs that it makes up, until one crashes
   fmt      lays out the .rt files of the crate, and with --check only names those that would change
-  doc      writes pages from the doc comments of the crate into FOLDER/target/doc. These two need
-           Python 3.11 too
+  lint     warns about unused names, code that never runs and the like, and with --deny ends with 101
+           if there is a warning. It needs Python 3.11, as fmt and doc do
+  doc      writes pages from the doc comments of the crate into FOLDER/target/doc
   new      makes a folder with a small program, a promise and its proof, for you to change
   bazel    puts the compiler in a checkout of Guizo, and the recorded proofs too, which it downloads,
            so that Bazel there neither builds the compiler nor proves the library again
@@ -383,7 +384,7 @@ case $command in
     lsp "$@"
     exit
     ;;
-  test | bench | coverage | fuzz | fmt | doc) in_cargo_style "$command" "$@" ;;
+  test | bench | coverage | fuzz | fmt | lint | doc) in_cargo_style "$command" "$@" ;;
   version | --version)
     cat "$home/BUILD-INFO"
     exit

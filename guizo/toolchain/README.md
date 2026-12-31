@@ -50,6 +50,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo bench [FOLDER]` | Since v0.1.0-alpha.5. Times the programs in `benches/` |
 | `guizo coverage [FOLDER]` | Since v0.1.0-alpha.5. Runs the program, or with `--test` the tests, and shows which lines ran |
 | `guizo fuzz run TARGET` | Since v0.1.0-alpha.5. Gives a program in `fuzz/fuzz_targets/` inputs that it makes up, until one crashes it |
+| `guizo lint [FOLDER]` | After v0.1.0-alpha.7. Warns about unused names, code that never runs and the like. With `--deny`, a warning ends it with status 101 |
 | `guizo fmt [FOLDER]` | After v0.1.0-alpha.7. Lays out the `.rt` files of a crate with the formatter of Rattle. With `--check`, only names those that would change |
 | `guizo doc [FOLDER]` | After v0.1.0-alpha.7. Writes a page for each public module from its doc comments into `target/doc`. It compiles nothing |
 | `guizo lsp` | After v0.1.0-alpha.7. The language server, which an editor starts: see [In your editor](#in-your-editor) |
@@ -62,7 +63,7 @@ A crate has the name of its file or folder, and its proofs import what they are 
 
 `new`, `check`, `prove`, `build` and `run` handle one crate that uses the standard library. To prove more than one, use Bazel in a checkout.
 
-`test`, `bench`, `coverage`, `fuzz`, `fmt` and `doc` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
+`test`, `bench`, `coverage`, `fuzz`, `fmt`, `lint` and `doc` need Python 3.11 or later. They came with v0.1.0-alpha.5. They call `cargo-guizo`, a second command in the same folder, which also takes packages with more than one crate. [Its page](https://github.com/guizo-project/guizo/blob/main/guizo/cargo/README.md) shows what each of them prints. A test tries the inputs that you wrote, and a proof covers all of them: only `check` and `prove` ask for a proof.
 
 ## See a proof fail
 

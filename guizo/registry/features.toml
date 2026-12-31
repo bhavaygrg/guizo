@@ -1280,6 +1280,15 @@ note = "On x86-64 Linux, a test that passed and asked the kernel for nothing but
 
 [[feature]]
 area = "command"
+name = "Warnings, as `guizo lint`"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def cmd_lint(args):'
+note = "Some twenty lints, a few of them Clippy's, and no fixes. The compiler of v0.1.0-alpha.7 does not have them, and a later archive does. No public run of the command is recorded yet."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"
