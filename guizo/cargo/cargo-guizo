@@ -1538,6 +1538,7 @@ _PLAIN_MACROS = frozenset(
 _KEYWORDS = frozenset(
     "as async await box break const continue do dyn else enum false fn for if impl in let loop match mod move mut "
     "pub ref return static struct trait true unsafe where while yield".split())
+_MOST_KEPT = 50  # answers of `what_is_reached`
 _NOT_BUILT = ("tests", "examples", "benches", "fuzz")  # beside `src`: only the package's own commands build them
 _CRUDE_TOKEN = re.compile(r"(?P<word>(?:r#)?[^\W\d]\w*)|(?P<sign>::|\S)")
 _DEPTH = {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}
@@ -1643,8 +1644,11 @@ class _Names:
         self.tokens = self.without_tests(_code_tokens(self.text, rust))
         self.tokens.append(("end", "", len(self.text)))
         at, calls = 0, []  # `calls`: the macro, or None, of each open bracket
-        while at < len(self.tokens):
-            at = max(self.read(at, calls), at + 1)
+        try:
+            while at < len(self.tokens):
+                at = max(self.read(at, calls), at + 1)
+        except RecursionError:
+            self.found.append(("everything", 0, "a `use` that is too deep to be read"))
         self.tokens = None
 
     def without_tests(self, tokens):
@@ -1673,10 +1677,9 @@ class _Names:
         return self.token(at)[1]
 
     def call(self, name, path, is_public):
-        if path:
-            self.names.setdefault(name, []).append(path)
-            if is_public:
-                self.shown.setdefault(name, []).append(path)
+        for table in (self.names, self.shown)[:(1 + is_public) if path else 0]:
+            if path not in table.setdefault(name, []):
+                table[name].append(path)
 
     def path(self, at):
         """(names, behind it) of the path at `at`. What a macro fills in is "$", and ends it; `$crate` is "crate"."""
@@ -2038,6 +2041,31 @@ class _Reach:
                     add("everything", at, "code in %s, which is not read here" % opened)
 
 
+def what_is_reached(packages):
+    """`found` of `_Reach`. A build asks for it each time, and reading takes most of a second for a megabyte: so the
+    answer is kept in ~/.cargo-guizo/reach, by the sha256 of the texts and of this command."""
+    packages = {name: sorted(files) for name, files in packages.items()}
+    h = hashlib.sha256(Path(__file__).read_bytes())
+    h.update(json.dumps(packages, sort_keys=True).encode("ascii"))
+    try:
+        kept = Path.home() / ".cargo-guizo" / "reach" / (h.hexdigest() + ".json")
+        return {name: {kind: [tuple(place) for place in places] for kind, places in kinds.items()}
+                for name, kinds in json.loads(kept.read_text(encoding="utf-8")).items()}
+    except (OSError, RuntimeError, ValueError):
+        found = _Reach(packages).found
+    try:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        for old in sorted(kept.parent.iterdir(), key=lambda it: it.stat().st_mtime)[:-_MOST_KEPT]:
+            old.unlink()
+        handle, temp = tempfile.mkstemp(dir=str(kept.parent), suffix=".tmp")
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            json.dump(found, f)
+        os.replace(temp, kept)
+    except (OSError, RuntimeError, NameError):  # then the next build reads again
+        pass
+    return found
+
+
 def _is_code_of_a_package(name):
     return name.endswith((".rt", ".rs")) or name.rpartition("/")[2] in (MANIFEST, "Cargo.toml")
 
@@ -2147,7 +2175,7 @@ def refuse_reach(name, version, code, folder="."):
                 if found is not None:  # else a build reads it
                     packages[other] = found
                     todo.append(other)
-    _refuse_reach({name: _Reach(packages).found[name]}, {name: version}, allowed, path, "Nothing was changed")
+    _refuse_reach({name: what_is_reached(packages)[name]}, {name: version}, allowed, path, "Nothing was changed")
 
 
 def refuse_reach_entry(name, entry, folder="."):
@@ -2178,7 +2206,7 @@ def reach_of_update(old, new, folder, may_refuse):
                 unknown[name] = why
             else:
                 before[name] = code
-    now, before = _Reach(now).found, _Reach(before).found
+    now, before = what_is_reached(now), what_is_reached(before)
     asked = {}
     for name in sorted(new):
         version = new[name]["version"]
@@ -2209,7 +2237,7 @@ def refuse_reach_of_project(project):
     others = [it for it in project.packages if it is not project.package]
     allowed, path = permissions_of(project.folder) if others else (None, None)
     if allowed is not None:
-        found = _Reach({it.name: folder_code(it.folder) for it in others}).found
+        found = what_is_reached({it.name: folder_code(it.folder) for it in others})
         run_refusals(lambda _: _refuse_reach(found, {it.name: it.version for it in others}, allowed, path,
                                              "Nothing was built"), None)
 
@@ -2225,7 +2253,7 @@ def reach_report(graph, folder):
             code[node["name"]] = archive_code(Path(node["local_path"]).read_bytes())
         else:
             marks[node["name"]] = "unknown, its source is not here"
-    unread, found = sorted(marks), _Reach(code).found
+    unread, found = sorted(marks), what_is_reached(code)
     for name in sorted(found):
         marks[name] = ", ".join(found[name]) or "nothing found"
         if found[name]:

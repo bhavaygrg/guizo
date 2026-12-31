@@ -12,8 +12,10 @@ Run: python3 -m unittest discover -s tests -v
 
 import hashlib
 import json
+import tempfile
 import unittest
 import zipfile
+from pathlib import Path
 from unittest import mock
 
 import test_add_name
@@ -229,14 +231,14 @@ class Escapes(unittest.TestCase):
         self.assertEqual(kinds({"src/a.rt": "#[cfg(test)] mod lib;", "src/lib.rt": FILES}), ["files"])
 
     def test_a_folder_that_other_commands_pass_over(self):
-        with self.subTest("a hidden folder, and one that looks like an output"):
-            import tempfile
-            from pathlib import Path
-            with tempfile.TemporaryDirectory() as tmp:
-                for name in ("src/.a/b.rt", "src/target/mod.rt", "src/Rattle.json", "target/no.rt"):
-                    write(Path(tmp) / name, "")
-                self.assertEqual(sorted(name for name, _ in cargo_guizo.folder_code(tmp)),
-                                 ["src/.a/b.rt", "src/Rattle.json", "src/target/mod.rt"])
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("src/.a/b.rt", "src/target/mod.rt", "src/Rattle.json", "target/no.rt"):
+                write(Path(tmp) / name, "")
+            self.assertEqual(sorted(name for name, _ in cargo_guizo.folder_code(tmp)),
+                             ["src/.a/b.rt", "src/Rattle.json", "src/target/mod.rt"])
+
+    def test_a_use_with_no_end(self):
+        self.check("everything", "use " + "{" * 5000 + "std::fs" + "}" * 5000 + ";")
 
 
 class Commands(Base):
@@ -376,6 +378,16 @@ class Commands(Base):
         self.settings("[permissions]\n")
         self.assertEqual(self.build(self.app)[0], 1)
 
+    def test_the_second_build_does_not_read_again(self):
+        self.package("low", FILES)
+        self.settings("[permissions]\nlow = [\"files\"]\n")
+        self.add("--path", "../low")
+        self.assertEqual(self.build(self.app)[0], 0)
+        with mock.patch.object(cargo_guizo, "_Reach", side_effect=AssertionError("read")):
+            self.assertEqual(self.build(self.app)[0], 0)
+        self.package("low", FILES + CLOCK)
+        self.assertEqual(self.build(self.app)[0], 1)
+
     def test_two_questions_are_refused(self):
         self.assertEqual(self.tree("--unsafe")[0], 1)
 
@@ -399,6 +411,9 @@ class OtherWaysIn(unittest.TestCase):
         case = type("Case", (kind,), {"nothing": lambda self: None})("nothing")
         case.setUp()
         self.addCleanup(case.doCleanups)
+        home = mock.patch.object(Path, "home", return_value=case.prog.parent / "home")
+        home.start()
+        self.addCleanup(home.stop)
         if settings is not None:
             write(case.prog / ".rattle/config.toml", settings)
         patch = mock.patch.object(cargo_guizo, "_vendor_fetch", fetch)
