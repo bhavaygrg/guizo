@@ -8,6 +8,7 @@ publish = false
 smallvec = "=1.15.1"
 indexmap = "=2.14.0"
 slab = "=0.4.12"
+fixedbitset = "=0.5.7"
 flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 
 [workspace]

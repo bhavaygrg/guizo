@@ -29,7 +29,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
 - [**`handmade`**](tests/handmade/src/main.rs)<br>Two crates of macros that the project has of its own, with derives, attributes and macros called by name. One uses `syn` and `quote`, and one uses nothing
-- [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap`, `flate2` and `slab`
+- [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap`, `flate2`, `slab` and `fixedbitset`
 - [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
 - [**`encodings`**](tests/encodings/src/main.rs)<br>`base64` in two versions, `itoa`, `ryu` and `serde_ignored`
 - [**`hashes`**](tests/hashes/src/main.rs)<br>`sha1` and `sha2` in two versions each, `hmac`, `crc32fast` and `adler2`. Nobody has reviewed how these behave with secrets
