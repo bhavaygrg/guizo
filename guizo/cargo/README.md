@@ -300,6 +300,34 @@ ride v0.1.0 (/work/ride)
 └── fare v0.1.0 (/work/fare)
 ```
 
+`--why` turns the tree over: it shows who needs a package, up to the program. `--unsafe` says how often the code of each package has the word `unsafe`, and where. Comments and texts do not count. A package without the word can still be wrong, and `guizo prove` is what checks its contracts.
+
+```text
+$ cargo-guizo tree --unsafe
+ride v0.1.0 (/work/ride)
+├── low v0.1.0 (/work/low) [2 unsafe]
+└── mid v0.1.0 (/work/mid) [no unsafe]
+    └── low v0.1.0 (/work/low) [2 unsafe]
+
+low: src/lib.rt:1, src/lib.rt:3
+$ cargo-guizo tree --why low
+low v0.1.0
+├── ride
+└── mid v0.1.0 (needs 0.1.0)
+    └── ride
+```
+
+A project can name the packages that may have such code, in `.rattle/config.toml`. The list cannot stand in `Rattle.json`, because Bazel refuses a key there that it does not know.
+
+```toml
+[unsafe]
+allow = ["low"]
+```
+
+From then on `add` and `update` refuse any other package that has it, and change nothing. For a package of an index they fetch the archive first. `tree --unsafe` ends with status 101 if one is there already.
+
+`cargo-guizo clean --keep 2G` removes what was written longest ago in `target`, until the rest has that size. The next build makes again what it misses.
+
 ### Libraries in Rust
 
 A crate can call a library that `rustc` builds, with all of crates.io below it. The library is a folder of Cargo inside the package, and the manifest names it:
@@ -355,13 +383,13 @@ A library in C needs no crate in Rust between. Put its name on the block that de
 | `fuzz` | Same | `fuzz`, `fuzz-list` |
 | `profile` | New here. It runs the `perf` of the system | Only in the tests, with a stand-in for `perf` |
 | `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
-| `new`, `init`, `clean`, `pack` | Same | `package-new`, `init`, `clean`, `pack` |
+| `new`, `init`, `clean`, `pack` | Same. `clean --keep` is new here | `package-new`, `init`, `clean`, `clean-keep`, `pack` |
 | `doctor`, `watch` | Same, and they take a folder without a manifest | `doctor`, `watch` |
 | `show`, `map` | New here. They ask the server of [`lsp`](../stack/lsp/src/lib.rs) | In the tests, with a stand-in for the server, and in [`try.sh`](../toolchain/try.sh) |
 | `lint` | New here. It starts `rattle lint` on each crate of the package | Only in the tests |
 | `fmt`, `doc` | New here. `fmt` is the formatter of Rattle, and `doc` the page writer of [`docs`](../stack/docs/src/lib.rs), both of the toolchain | Only in the tests and in [`try.sh`](../toolchain/try.sh) |
-| `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
-| `lock`, `vendor`, `tree`, `metadata` | Same | The cases with their names |
+| `add`, `remove` | Same for a folder, a git repository and an address, but for `unsafe.allow`, which is new here. A name needs an index that you name | `add-path`, `add-archive`, `add-git`, `remove` |
+| `lock`, `vendor`, `tree`, `metadata` | Same. `tree --unsafe` and `tree --why` are new here | The cases with their names, `tree-unsafe` and `tree-why` |
 | `update`, `search`, `publish`, `yank` | They need an index that you name | `no-index`, and the tests |
 | `toolchain` | Changed. It can link another installation of Guizo | `toolchain-link`, `toolchain-which`, `run-with-toolchain` |
 | `install` | Same. It is for a folder with Bazel | Only in the tests |

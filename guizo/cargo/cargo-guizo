@@ -445,6 +445,7 @@ def add_from_index(args):
         record = _release(file, max(usable, key=_number))
     entry = _record_entry(record, name)
     requires = _record_requires(record, name)
+    refuse_unsafe_entry(name, entry)
     write_program_entry(name, entry)
     print("cargo guizo: added %s %s, from the index" % (name, entry["version"]))
     print("  sha256: %s" % entry["sha256"])
@@ -520,6 +521,7 @@ def add_folder(given):
         print("cargo guizo: %s %s is %s already" % (name, version, path))
         return
     behind = _others_in_workspace(here, folder, name, new, old is not None)
+    refuse_unsafe(name, version, lambda: folder_sources(folder))
     program["packages"][name] = new
     write_own(prog, prog.parent, json.dumps(program, indent=2) + "\n")
     print("cargo guizo: added %s %s (%s)" % (name, version, path))
@@ -592,6 +594,7 @@ def cmd_add(args):
     if problem:
         die("the manifest inside names %s %s, and %s" % (q(name), q(version), problem))
 
+    refuse_unsafe(name, version, lambda: archive_sources(data))
     write_program_entry(name, {"version": version, "url": url, "sha256": digest})
     print("cargo guizo: added %s %s" % (name, version))
     print("  sha256: %s" % digest)
@@ -1331,10 +1334,11 @@ def _tree_charset(wanted):
         return "ascii"
 
 
-def tree_lines(graph, charset="utf8"):
+def tree_lines(graph, charset="utf8", marks=None):
     """The dependency tree of `graph` (from read_graph) as lines of text, drawn the
     way `cargo tree` does. A package shown before is marked `(*)` and not opened
-    again. A package whose own manifest is not here is a leaf, and says why."""
+    again. A package whose own manifest is not here is a leaf, and says why. `marks` has a
+    text to put behind a package, by its name."""
     chars = TREE_CHARS[charset]
     nodes = {n["name"]: n for n in graph["packages"]}
     root = graph["root"]
@@ -1355,6 +1359,8 @@ def tree_lines(graph, charset="utf8"):
             text += " (manifest not available: %s)" % STATUS_NOTES[node["status"]]
         if edge["found"] and edge["compatible"] is False:
             text += " (needs %s)" % edge["req"]
+        if marks and node["name"] in marks:
+            text += " [%s]" % marks[node["name"]]
         return text
 
     def walk(edges, prefix):
@@ -1379,17 +1385,159 @@ def tree_lines(graph, charset="utf8"):
     return lines
 
 
+# --- unsafe code in packages, and why a package is here -----------------------------
+#
+# After Blood, https://github.com/anomalyco/blood, commit 63a0c19c18d48c8789183b847d10446208451af2, MIT: the ideas
+# of naming the dependencies with unsafe code, and of saying why one is there. No code of it is here.
+#
+# The list of the packages that may have such code cannot stand in Rattle.json, where crates.bzl refuses every key
+# that it does not know. It is `allow` of the table `unsafe` in .rattle/config.toml, the settings of a project.
+
+def unsafe_places(files):
+    """[(file, line)] of each word `unsafe` in the code of `files`, pairs of a name and a text."""
+    places = []
+    for name, text in files:
+        try:
+            found = [at for kind, word, at in _Tokens(text, name.endswith(".rs")).tokens
+                     if kind == "word" and word == "unsafe"]
+        except CannotMark:  # the reader does not know this text: a comment may then count too
+            found = [it.start() for it in re.finditer(r"\bunsafe\b", text)]
+        places += [(name, text.count("\n", 0, at) + 1) for at in found]
+    return places
+
+
+def folder_sources(folder):
+    """The sources of a package in a folder, as (name, text)."""
+    for path in sorted(watched_files(str(folder))):
+        if path.endswith((".rt", ".rs")):
+            yield (Path(path).relative_to(folder).as_posix(),
+                   Path(path).read_bytes().decode("utf-8", "replace"))
+
+
+def archive_sources(data):
+    """The sources of a package in the bytes of its archive, as (name, text)."""
+    _manifest, files = read_archive(data)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for name, info in sorted(files, key=lambda it: it[0]):
+            if name.endswith((".rt", ".rs")):
+                yield name, entry_bytes(z, info).decode("utf-8", "replace")
+
+
+def _places_text(places):
+    shown = ", ".join("%s:%d" % place for place in places[:3])
+    return shown + (" and %d more" % (len(places) - 3) if len(places) > 3 else "")
+
+
+def refuse_unsafe(name, version, sources, folder="."):
+    """Refuse a package with unsafe code that the settings of the project in `folder` do not allow. `sources` is
+    a function, and is only asked when they have such a list."""
+    rule = read_config(folder, _home())["unsafe"]
+    if rule is None or name in rule[0]:
+        return
+    places = unsafe_places(sources())
+    if places:
+        raise Refusal("unsafe", "%s %s has `unsafe` at %s, and `unsafe.allow` of %s does not name it. Read that "
+                      "code, and then add %s to the list. Nothing was changed"
+                      % (name, version, _places_text(places), rule[1], q(name)))
+
+
+def refuse_unsafe_entry(name, entry, folder="."):
+    """The same for an entry of `packages`, whose archive is fetched for it."""
+    def sources():
+        data, why = _vendor_fetch(name, entry, None, False)
+        if data is None:
+            raise Refusal("unsafe", "`unsafe.allow` asks to read %s first, and %s" % (name, why))
+        return archive_sources(data)
+    if "path" not in entry:
+        refuse_unsafe(name, entry["version"], sources, folder)
+
+
+def unsafe_report(graph, folder):
+    """(what the tree says behind each package, the lines below the tree, whether the settings allow it all)."""
+    marks, lines, allowed = {}, [], True
+    rule = read_config(folder, _home())["unsafe"]
+    for node in graph["packages"]:
+        name = node["name"]
+        if node["status"] == "path":
+            places = unsafe_places(folder_sources(Path(node["local_path"])))
+        elif node["status"] == "archive":
+            places = unsafe_places(archive_sources(Path(node["local_path"]).read_bytes()))
+        else:
+            marks[name] = "unsafe code: unknown, its source is not here"
+            if rule is not None and name not in rule[0]:
+                allowed = False
+                lines.append("%s: not read, and `unsafe.allow` does not name it" % name)
+            continue
+        marks[name] = "%d unsafe" % len(places) if places else "no unsafe"
+        if places:
+            bad = rule is not None and name not in rule[0]
+            allowed = allowed and not bad
+            lines.append("%s: %s%s" % (name, _places_text(places),
+                                       ", and `unsafe.allow` does not name it" if bad else ""))
+    return marks, lines, allowed
+
+
+def why_lines(graph, roots, wanted, charset="utf8"):
+    """The packages that need `wanted`, and those that need them, up to `roots`: (name, dependencies) of each
+    program or member. It is `cargo tree --invert`."""
+    chars = TREE_CHARS[charset]
+    versions = {n["name"]: n["version"] for n in graph["packages"]}
+    if wanted not in versions:
+        die("no package %s is in `packages`. It has: %s" % (q(wanted), ", ".join(sorted(versions)) or "none"))
+    needed = {}  # package: [(who needs it, which version)]
+    for node in graph["packages"]:
+        for edge in node["dependencies"] or []:
+            needed.setdefault(edge["name"], []).append((node["name"], edge["req"], False))
+    for name, edges in roots:
+        for edge in edges:
+            needed.setdefault(edge["name"], []).append((name, edge["req"], True))
+    lines, opened = ["%s v%s" % (wanted, versions[wanted])], {wanted}
+
+    def walk(name, prefix):
+        above = sorted(needed.get(name, []), key=lambda it: (not it[2], it[0]))
+        for at, (who, req, is_root) in enumerate(above):
+            last = at == len(above) - 1
+            text = who if is_root else "%s v%s" % (who, versions[who])
+            text += " (needs %s)" % req if req else ""
+            again = not is_root and who in opened and needed.get(who)
+            lines.append(prefix + chars["last" if last else "mid"] + text + (" (*)" if again else ""))
+            if not is_root and not again:
+                opened.add(who)
+                walk(who, prefix + chars["gap" if last else "bar"])
+
+    walk(wanted, "")
+    if len(lines) == 1:
+        lines.append("Nothing needs it. `cargo guizo remove %s` takes it out" % wanted)
+    return lines
+
+
 def cmd_tree(args):
+    if args.why is not None and args.unsafe:
+        die("--why and --unsafe are two questions; ask one")
     archives = Path(args.archives) if args.archives else None
     charset = _tree_charset(args.charset)
     found = locate(args.folder or ".")
     if found is None:
         check_standalone_selection(args.folder or ".", args)
         graph = read_graph(args.folder, archives)
-        print("\n".join(tree_lines(graph, charset)))
+        if args.why is not None:
+            root = graph["root"]
+            name = root["package"]["name"] if root["package"] else "the program"
+            print("\n".join(why_lines(graph, [(name, root["dependencies"])], args.why, charset)))
+            return
+        marks, lines, allowed = unsafe_report(graph, args.folder or ".") if args.unsafe else (None, [], True)
+        print("\n".join(tree_lines(graph, charset, marks) + ([""] + lines if lines else [])))
+        if not allowed:
+            sys.exit(FAILED)
         return
     chosen = {m.path for m in select_members(found[0], found[1], args)}
     graph = read_graph(args.folder, archives)
+    if args.why is not None:
+        members = [m for m in graph["workspace"]["members"] if m["path"] in chosen]
+        print("\n".join(why_lines(graph, [("the member %s" % m["path"], m["dependencies"]) for m in members],
+                                  args.why, charset)))
+        return
+    marks, lines, allowed = unsafe_report(graph, args.folder or ".") if args.unsafe else (None, [], True)
     blocks = []
     for member in graph["workspace"]["members"]:
         if member["path"] in chosen:
@@ -1397,8 +1545,10 @@ def cmd_tree(args):
                             "package": member["package"],
                             "dependencies": member["dependencies"]},
                    "packages": graph["packages"]}
-            blocks.append("\n".join(tree_lines(one, charset)))
-    print("\n\n".join(blocks))
+            blocks.append("\n".join(tree_lines(one, charset, marks)))
+    print("\n\n".join(blocks + (["\n".join(lines)] if lines else [])))
+    if not allowed:
+        sys.exit(FAILED)
 
 
 # ---------------------------------------------------------------------------
@@ -1910,6 +2060,7 @@ def add_from_git(args):
     if folder:
         entry["folder"] = folder
     entry["sha256"] = hashlib.sha256(data).hexdigest()
+    refuse_unsafe(name, version, lambda: archive_sources(data))
     write_program_entry(name, entry)
     print("cargo guizo: added %s %s (%s)" % (name, version, _git_label(entry)))
     print("  sha256: %s" % entry["sha256"])
@@ -2936,7 +3087,7 @@ def read_reserved(index):
 
 CONFIG_FILE = (".rattle", "config.toml")
 # The tables that are read, and the keys of each (None: any name).
-CONFIG_TABLES = {"alias": None, "registry": ("default",), "registries": None}
+CONFIG_TABLES = {"alias": None, "registry": ("default",), "registries": None, "unsafe": ("allow",)}
 
 
 def config_files(folder, home):
@@ -2978,10 +3129,11 @@ def check_alias(name, words):
 
 
 def read_config(folder, home):
-    """{"alias": {NAME: [ARG...]}, "registries": {NAME: INDEX}, "default": NAME or None}
+    """{"alias": {NAME: [ARG...]}, "registries": {NAME: INDEX}, "default": NAME or None,
+    "unsafe": ([NAME...], its file) or None}, the nearest file first,
     from the settings files of FOLDER, or die with the file and the key that is wrong. An
     unknown key gets a warning, as in Cargo."""
-    config = {"alias": {}, "registries": {}, "default": None}
+    config = {"alias": {}, "registries": {}, "default": None, "unsafe": None}
     own = None if home is None else Path(home).resolve().joinpath(*CONFIG_FILE)
     for path in config_files(folder, home):
         try:
@@ -3022,6 +3174,11 @@ def read_config(folder, home):
             die("`registry.default` of %s has to be a text" % path)
         if config["default"] is None:
             config["default"] = default
+        allow = data["unsafe"].get("allow")
+        if allow is not None and (type(allow) is not list or any(type(name) is not str for name in allow)):
+            die("`unsafe.allow` of %s has to be a list of the names of packages" % path)
+        if config["unsafe"] is None and allow is not None:
+            config["unsafe"] = allow, path
     return config
 
 
@@ -5624,6 +5781,11 @@ def cmd_update(args):
         print("cargo guizo: warning: not writing %s or %s, because of --dry-run"
               % (MANIFEST, LOCK_FILE))
         return
+    for file, data in writes:
+        old = _json_object(file).get("packages", {})
+        for name, entry in sorted(data.get("packages", {}).items()):
+            if old.get(name) != entry:
+                refuse_unsafe_entry(name, entry, folder)
     path = lock_folder(folder) / LOCK_FILE
     for file in [file for file, _data in writes] + [path]:  # all, before the first is changed
         own_file(file, path.parent)
@@ -8878,6 +9040,12 @@ def cmd_clean(args):
     if not target.exists() and not target.is_symlink():
         say("Removed", "0 files", False)
         return
+    if args.keep is not None:
+        if target.is_symlink() or not target.is_dir():
+            die("%s is no folder, so --keep has nothing to choose from" % target)
+        files, size, left = _keep_newest(target, args.keep)
+        say("Removed", "%d file%s, %s total, and kept %s" % (files, "" if files == 1 else "s", _bytes(size), _bytes(left)), False)
+        return
     files, size = 0, 0
     if target.is_symlink() or not target.is_dir():
         target.unlink()
@@ -8891,6 +9059,37 @@ def cmd_clean(args):
         else:
             shutil.rmtree(target, onerror=_make_writable)
     say("Removed", "%d file%s, %s total" % (files, "" if files == 1 else "s", _bytes(size)), False)
+
+
+def _keep_newest(target, most):
+    """Remove the files of `target` that were written longest ago, until the others have `most` bytes at most, and the
+    folders that are then empty. A build makes again what it misses. Returns (files, their bytes, the bytes left)."""
+    found = []
+    for path in target.rglob("*"):
+        info = path.lstat()
+        if stat.S_ISREG(info.st_mode):
+            found.append((info.st_mtime_ns, str(path), info.st_size))
+    left, files, size = sum(it[2] for it in found), 0, 0
+    for _written, path, bytes_ in sorted(found):
+        if left <= most:
+            break
+        try:
+            os.unlink(path)
+        except PermissionError:  # Windows, for a file that may only be read
+            _make_writable(os.unlink, path, None)
+        files, size, left = files + 1, size + bytes_, left - bytes_
+    for folder, _folders, _files in os.walk(target, topdown=False):
+        if not os.listdir(folder):
+            os.rmdir(folder)
+    return files, size, left
+
+
+def size_in_bytes(text):
+    """500M, 1.5GiB or 1000, as `clean --keep` takes it. A K is 1024 bytes."""
+    found = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)([KMGT]?)(?:i?B)?", text, re.I)
+    if not found:
+        raise argparse.ArgumentTypeError("%s is no size, such as 500M or 2G" % q(text))
+    return int(float(found[1]) * 1024 ** " KMGT".index(found[2].upper() or " "))
 
 
 def load_project_for_clean(args):
@@ -9944,6 +10143,10 @@ def main():
                     "machine is shown as a leaf, and says so. Reads local files only.")
     _read_flags(p)
     _select_flags(p)
+    p.add_argument("--unsafe", action="store_true", help="say how often each package has the word `unsafe` in "
+                   "its code, and where. If .rattle/config.toml has `unsafe.allow`, a list of packages, "
+                   "one that is not in it ends this with status 101, and `add` refuses it")
+    p.add_argument("--why", metavar="PACKAGE", help="show which packages need this one, up to the program")
     p.add_argument("--charset", choices=sorted(TREE_CHARS), help="the lines to draw "
                    "with (default: utf8 if the output can show it)")
     p.set_defaults(fn=cmd_tree)
@@ -10294,6 +10497,8 @@ def main():
         description="Remove target, or with --release only target/release. The members of a "
                     "workspace share one, so this removes what was built for all of them.")
     p.add_argument("-r", "--release", action="store_true", help="remove only target/release")
+    p.add_argument("--keep", type=size_in_bytes, metavar="SIZE", help="remove only what was written longest "
+                   "ago, until the rest has this size, such as 500M or 2G")
     p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
     p.add_argument("--target-dir", metavar="DIR", help="the output folder to remove")
     p.set_defaults(fn=cmd_clean)

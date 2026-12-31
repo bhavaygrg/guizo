@@ -1316,6 +1316,24 @@ note = "`guizo profile` runs the program with `perf`. It was tried with a script
 
 [[feature]]
 area = "command"
+name = "A look at the unsafe code of packages"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def refuse_unsafe('
+note = "`cargo-guizo tree --unsafe` counts the word `unsafe` in the code of each package, and a list in `.rattle/config.toml` makes `add` and `update` refuse the others. It goes by the word, so it does not see an axiom."
+
+[[feature]]
+area = "command"
+name = "Why a package is here, and a limit for `target`"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = 'def why_lines('
+note = "`cargo-guizo tree --why` shows who needs a package. `cargo-guizo clean --keep` removes the oldest files until the rest fits. No build does that by itself."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"
