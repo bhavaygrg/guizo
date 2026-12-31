@@ -469,13 +469,10 @@ impl<'src> Checker<'src> {
         ensures { Grows self.old.cx self.new.cx × IfSome result (HasTy self.new.cx) }
     {
         let output = self.require_output(span, trait_id, &[self.cx.ty(range), slice]);
-        if self.cx.unknown_kind(output).is_none()
-            && !matches!(self.head(output), Head::Named(_))
-            && let Some((access, element)) = self.cx.as_slice(slice)
-        {
+        if let Some((access, element)) = self.cx.as_slice(slice) {
             let array = self.array_of(element, 1);
             let lent = self.cx.reference(access, array);
-            if self.cx.may_unify(output, lent) {
+            if self.head(output) == self.head(lent) && self.cx.may_unify(output, lent) {
                 self.expect(span, output, lent);
                 return Some(element);
             }
