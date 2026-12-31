@@ -223,6 +223,45 @@ ride v0.1.0 (/work/ride)
 └── fare v0.1.0 (/work/fare)
 ```
 
+### Libraries in Rust
+
+A crate can call a library that `rustc` builds, with all of crates.io below it. The library is a folder of Cargo inside the package, and the manifest names it:
+
+```json
+{
+  "name": "notes",
+  "version": "0.1.0",
+  "crates": {
+    "notes": {"path": ".", "edition": "2024", "rust": "bridge"}
+  }
+}
+```
+
+The program writes down what it calls. In this one, `bridge` is ten lines over [`rusqlite`](https://crates.io/crates/rusqlite), which brings SQLite in C:
+
+```rust
+#[rust_path = "bridge"]
+unsafe extern "Rust" {
+    type Base: Drop;
+
+    #[rust_name = "Base::in_memory"]
+    safe fn in_memory() -> Base;
+    #[rust_name = "Base::run"]
+    safe fn run(base: &mut Base, text: &str) -> bool;
+    #[rust_name = "Base::number"]
+    safe fn number(base: &Base, text: &str) -> i64;
+}
+```
+
+`cargo-guizo build`, `run` and `test` have Cargo build the library, and link the program with it. A library that asks for system libraries gets them, as it would with Cargo.
+
+- What can cross is numbers, `bool`, `&str`, slices of numbers, and types of the library, which the program owns or borrows but can't look into. A `Vec` or a `String` can't.
+- A panic in the library ends the program.
+- Cargo runs the build scripts of what it builds. For a package that came from elsewhere, it only does if your own manifest has `"runs_cargo": ["name of the package"]`.
+- It works on Linux. On Windows the command says that it can't.
+
+[A window](../examples/window/README.md) with `winit` and `wgpu` is an example. [Decision 0017](../docs/DECISIONS/0017-libraries-in-rust.md) says why this is there.
+
 **Guizo has no package index.** No command asks one, or sends anything, unless you name an index yourself, with `--index` or in `.rattle/config.toml`. Open Rattle has one, and `cargo rattle` asks it by default.
 
 ## Each command
@@ -235,7 +274,7 @@ ride v0.1.0 (/work/ride)
 | `coverage` | Same | `coverage`, `coverage-test`, `package-coverage` |
 | `bench` | Same | `bench`, `bench-again` |
 | `fuzz` | Same | `fuzz`, `fuzz-list` |
-| `build`, `run`, `check` | Same, and they take a folder without a manifest | `build`, `run`, `check` |
+| `build`, `run`, `check` | Same, and they take a folder without a manifest, and [libraries in Rust](#libraries-in-rust) | `build`, `run`, `check` |
 | `new`, `init`, `clean`, `pack` | Same | `package-new`, `pack`. The other two only in the tests |
 | `add`, `remove` | Same for a folder, a git repository and an address. A name needs an index that you name | `add-path`, `add-archive`, `remove`. Git only in the tests |
 | `lock`, `vendor`, `tree`, `metadata` | Same | The cases with their names |

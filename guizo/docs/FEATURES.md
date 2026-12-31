@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 152 things that you may look for in a language. 115 work, 27 work in part, and 10 are not there yet.
+This page has 153 things that you may look for in a language. 115 work, 28 work in part, and 10 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -168,6 +168,7 @@ Most of this is not our work. Of the 115 that work, 82 came with Rattle, which A
 - **`guizo test`**: works<br>**Shown by:** [`test`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>A test proves nothing.
 - **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. The command is `cargo-guizo`.
 - **Crates from crates.io**: partly<br>**Shown by:** [compare.py](../../guizo/crates/tests/compare.py)<br>**From:** Guizo<br>`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2` and some more. Most crates do not build yet.
+- **Libraries that `rustc` builds**: partly<br>**Shown by:** [Rattle.json](../../guizo/examples/window/Rattle.json)<br>**From:** Guizo<br>A crate names a folder of Cargo, and calls it by an `extern "Rust"` block. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved.
 
 ## Tools
 

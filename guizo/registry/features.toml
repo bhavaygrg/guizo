@@ -1256,6 +1256,15 @@ file = "guizo/crates/tests/compare.py"
 shows = "Both have to print the same bytes and end with the same status."
 note = "`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2` and some more. Most crates do not build yet."
 
+[[feature]]
+area = "command"
+name = "Libraries that `rustc` builds"
+state = "partly"
+origin = "guizo"
+file = "guizo/examples/window/Rattle.json"
+shows = "\"rust\": \"screen\""
+note = "A crate names a folder of Cargo, and calls it by an `extern \"Rust\"` block. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved."
+
 # Tools
 
 [[feature]]

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Builds small projects that use crates of crates.io with Cargo and with the published compiler, and asks that
-# the two programs print the same. guizo/crates/README.md says how, and what does not work.
+# the two programs print the same. guizo/crates/README.md says how, and what does not work. Then it builds
+# guizo/examples/window, whose window and graphics are crates that rustc builds, and has it paint.
 #
 # It runs code that other people wrote, so it has no secret and can only read.
 name: crates
@@ -13,12 +14,14 @@ on:
     paths:
       - "guizo/crates/**"
       - "guizo/cargo/cargo-guizo"
+      - "guizo/examples/window/**"
       - "guizo/toolchain/released.toml"
       - ".github/workflows/crates.yml"
   pull_request:
     paths:
       - "guizo/crates/**"
       - "guizo/cargo/cargo-guizo"
+      - "guizo/examples/window/**"
       - "guizo/toolchain/released.toml"
       - ".github/workflows/crates.yml"
   workflow_dispatch:
@@ -63,3 +66,21 @@ jobs:
           cargo --version
           python3 -B guizo/crates/tests/compare.py | tee compared.txt
           { echo '```'; cat compared.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # There is no screen here: Xvfb is one that nobody sees, and Mesa paints on the processor.
+      - name: A window, with winit and wgpu
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends mesa-vulkan-drivers xvfb libx11-6 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0
+          cd guizo/examples/window
+          python3 -B ../../cargo/cargo-guizo build
+          VK_LOADER_DRIVERS_SELECT='lvp*' xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" ./target/debug/window --frames 200 snake.ppm | tee painted.txt
+          grep -q '^200 frames' painted.txt
+          python3 - << 'END'
+          data = open("snake.ppm", "rb").read()
+          head = b"P6\n960 640\n255\n"
+          assert data.startswith(head) and len(data) == len(head) + 3 * 960 * 640
+          pixels = data[len(head):]
+          colors = {pixels[i:i + 3] for i in range(0, len(pixels), 3)}
+          assert len(colors) == 2, "the picture has a yellow and a black, and here it has %d colours" % len(colors)
+          END

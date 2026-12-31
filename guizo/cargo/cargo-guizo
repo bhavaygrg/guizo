@@ -6,7 +6,7 @@
 # installation of Guizo, and none of another project by itself; no package index is asked, and nothing
 # is sent, unless the user names an index; `test` runs the #[test] functions without Bazel; a folder
 # with src/main.rt or src/lib.rt needs no Rattle.json; each command says that it proved nothing; its
-# own files are in ~/.cargo-guizo.
+# own files are in ~/.cargo-guizo; a crate can name a library of Cargo in `rust`.
 #
 # Copyright 2026 Zdgsd
 # SPDX-License-Identifier: Apache-2.0
@@ -5968,6 +5968,8 @@ _NEEDS_IMAGE = (
                r"program has no foreign code$", re.M),
 )
 _C_COMPILERS = ("cc", "gcc", "clang")  # looked for in this order, only in absolute folders of PATH
+_RUST_NAME = re.compile(r'\[package\][^\[]*?^[ \t]*name[ \t]*=[ \t]*"([A-Za-z][A-Za-z0-9_-]*)"', re.M | re.S)
+_RUST_STACK = 2 << 20  # what the libraries of Cargo can count on; the compiler's own default is 100 KiB, for C
 _BUILD_INTERRUPTED = 130  # 128 + SIGINT, what a shell reports for a command that Ctrl+C stopped
 
 
@@ -6176,6 +6178,7 @@ class Crate:
         self.test_deps = []  # what only the package's own tests and examples may use besides
         self.tested = True  # not of a crate that says `"tests": false`, which somebody else has to test
         self.options = []  # the features, the edition and the variables of its `.rs` files
+        self.rust = None  # the folder of the library of Cargo that its `extern "Rust"` blocks name
         self.group, self.shown = "bin", name  # what `--bin` picks, and the name that a user sees
         self.sources = folder / "src"  # every file below it counts for a build being fresh
         self.output = (name,)  # the program's place in the profile's folder
@@ -6202,6 +6205,7 @@ class Project:
         self.packages = [package]  # the others first, the project's own last
         self.crates = {}
         self.workspace = None  # the Workspace that the project is a member of
+        self.runs_cargo = []  # the packages from elsewhere whose libraries Cargo may build
 
 
 def _crate_path(folder, text, where):
@@ -6230,6 +6234,21 @@ def _crate_options(name, entry, where):
     options = [part for f in sorted(set(features)) for part in ("--feature", "%s/%s" % (name, f))]
     options += ["--edition", "%s/%s" % (name, edition)] if edition else []
     return options + [part for k in sorted(env) for part in ("--env", "%s/%s=%s" % (name, k, env[k]))]
+
+
+def _rust_library(project, package, entry, where):
+    """The folder of the library of Cargo that a crate names in `rust`, or None. Cargo runs the build scripts
+    of what it builds, and nothing else here runs what a package from elsewhere brings: so the project
+    has to name such a package."""
+    if entry.get("rust") is None:
+        return None
+    folder = own_path(_crate_path(package.folder, entry["rust"], "`rust` of %s" % where), package.folder)
+    if not (folder / "Cargo.toml").is_file():
+        die("`rust` of %s has to be a folder with a Cargo.toml, and %s has none" % (where, folder))
+    if package.source != "path" and package.name not in project.runs_cargo:
+        die("%s has a library of Cargo, whose build scripts would run on this computer: if you trust the "
+            "package, write \"runs_cargo\": [%s] in %s" % (where, q(package.name), project.folder / MANIFEST))
+    return folder
 
 
 def _read_crates(project, package, manifest, manifest_file):
@@ -6261,6 +6280,7 @@ def _read_crates(project, package, manifest, manifest_file):
         project.crates[name] = Crate(name, folder, root, kind, deps, package)
         project.crates[name].test_deps = test_deps
         project.crates[name].options = _crate_options(name, entry, where)
+        project.crates[name].rust = _rust_library(project, package, entry, where)
         project.crates[name].tested = entry.get("tests", True)
         if type(project.crates[name].tested) is not bool:
             die("`tests` of %s has to be true or false" % where)
@@ -6467,6 +6487,9 @@ def load_project(args):
     packages = manifest.get("packages", {})
     if type(packages) is not dict:
         die("`packages` of %s has to be an object" % file)
+    project.runs_cargo = manifest.get("runs_cargo", [])
+    if type(project.runs_cargo) is not list or any(type(n) is not str for n in project.runs_cargo):
+        die("`runs_cargo` of %s has to be a list of names of packages" % file)
     for dep in sorted(packages):
         _package_entry(project, dep, packages[dep], args)
     _read_crates(project, project.package, manifest, file)
@@ -6770,13 +6793,17 @@ class Build:
         final = self.made(*crate.output[:-1], crate.output[-1] + suffix)
         part = self.made(".%s.part%s" % (crate.name, suffix))
         key = self.key(order, self.program_command(crate, order, part, self.place))
-        if self.is_fresh(crate.name, key, [final]):
+        if not self.with_rust(order) and self.is_fresh(crate.name, key, [final]):
             return final
         final.parent.mkdir(parents=True, exist_ok=True)
         for name in order:
             root = self.path(self.project.crates[name].root)
             if "," in root:
                 die("the path %s has a comma, which the compiler reads as the end of a name" % root)
+        if self.with_rust(order):
+            objects = [str(self.out / (n + ".rto")) for n in reversed(order)]
+            built = self.steps(order, "object") and self.link_with_rust(crate, crate.name, order, objects, final)
+            return final if built else None
         command = self.program_command(crate, order, part, self.path) + self.threads()
         self.announce(order)
         self.unchanged(order)  # notes a source that was saved before the compiler reads it
@@ -6863,12 +6890,21 @@ class Build:
         say("Linking", "`%s` with libc through %s (%s)" % (crate.shown, cc.name, asked), self.quiet)
         if not self.steps(order, "object"):
             return False
-        libs, name = self.libraries(), crate.name
-        objects = [str(self.out / (n + ".rto")) for n in reversed(order)]
-        objects += ["%s.rts" % self.compiler.library(lib) for lib in libs]
+        return self.link_with_libc(crate, crate.name, [str(self.out / (n + ".rto")) for n in reversed(order)],
+                                   part, cc)
+
+    def with_the_library(self, objects):
+        """`objects` and those of the standard library, or None with a message if the package lacks one."""
+        objects = objects + ["%s.rts" % self.compiler.library(lib) for lib in self.libraries()]
         missing = [o for o in objects if not Path(o).is_file()]
         if missing:
             print("error: %s is missing from the compiler package" % missing[0], file=sys.stderr)
+        return None if missing else objects
+
+    def link_with_libc(self, crate, name, objects, part, cc):
+        """Link the objects of the program `name`, which calls libc, into the file `part`."""
+        libs, objects = self.libraries(), self.with_the_library(objects)
+        if objects is None:
             return False
         exe = str(self.compiler.exe)
         common = ["--library-crates", ",".join(libs), "--crate-name", name] + self.threads()
@@ -6882,8 +6918,8 @@ class Build:
                 ok = status == 0
                 if not ok:
                     print("error: %s could not link the foreign code of `%s` with libc\nhelp: only libc "
-                          "is linked here; a program that needs another C library or C code of its "
-                          "own cannot be built by `cargo guizo` yet" % (cc.name, name), file=sys.stderr)
+                          "is linked here; for a library in Rust, or in C behind one, name a folder with a "
+                          "Cargo.toml in `rust` of the crate" % (cc.name, name), file=sys.stderr)
             ok = ok and self.compile([exe, "link", "--unproved"] + common
                                      + ["--image", str(image), "--output", self.path(part)] + objects)
         finally:
@@ -6893,6 +6929,137 @@ class Build:
         if not ok:
             self.fail(crate)
         return ok
+
+    # a program that calls libraries of Cargo
+    def with_rust(self, order):
+        """The crates of `order` that name a library of Cargo."""
+        return [name for name in order if self.project.crates[name].rust is not None]
+
+    def shims(self, name):
+        """The source in Rust of what the `extern "Rust"` blocks of a crate call, or None for a failure."""
+        crate, out = self.project.crates[name], self.made(name + ".shims.rs")
+
+        def command(path):
+            return ([str(self.compiler.exe), "shims", "--library-crates", ",".join(self.libraries()),
+                     "--crate-name", name, "--output", path(out)]
+                    + self.interfaces(crate, self.own_deps(crate), path) + crate.options + [path(crate.root)])
+        order = crate_order(self.project, [name])
+        key = self.key(order, command(self.place))
+        if not self.is_fresh(name + ".shims", key, [out]):
+            if not self.compile(command(self.path)):
+                return None
+            self.remember(name + ".shims", key, [out], order)
+        return out.read_text(encoding="utf-8")
+
+    def write_new(self, file, text):
+        """Write a file whose text changed. Cargo goes by the time of a file, so the others stay."""
+        data = text if type(text) is bytes else text.encode("utf-8")
+        if not own_file(file, self.root).is_file() or file.read_bytes() != data:
+            write_own(file, self.root, data)
+
+    def link_with_rust(self, crate, stem, order, objects, final):
+        """Link the objects of a program into `final`, with the libraries of Cargo that its crates name.
+        Cargo builds an executable of those, the shims between the two languages, and an object that has
+        `main` and asks for each foreign function. Then `link --image` puts the program's code into it."""
+        if self.compiler.windows:
+            print("error: `%s` calls a library of Cargo, and `cargo guizo` links none on Windows yet"
+                  % crate.shown, file=sys.stderr)
+            return False
+        cargo = which_on_path("cargo", runnable=True)
+        if cargo is None:
+            print("error: `%s` calls a library of Cargo, and `cargo` is not in PATH: https://rustup.rs "
+                  "installs it" % crate.shown, file=sys.stderr)
+            return False
+        objects = self.with_the_library(objects)
+        if objects is None:
+            return False
+        name = re.sub(r"[^a-z0-9_]", "_", stem.lower())
+        folder, program = self.made(".rust", name, "Cargo.toml").parent, "guizo_image_" + name
+        common = ["--library-crates", ",".join(self.libraries()), "--crate-name", crate.name] + self.threads()
+        imports = self.made(".rust", name, "imports.o")
+        imports.parent.mkdir(parents=True, exist_ok=True)
+        if not self.compile([str(self.compiler.exe), "imports"] + common + ["--output", str(imports)] + objects):
+            self.fail(crate)
+            return False
+
+        # The hash is in the name, since Cargo would not see that the object changed.
+        data = imports.read_bytes()
+        imports.unlink()
+        named = "imports-%s.o" % hashlib.sha256(data).hexdigest()[:16]
+        for old in folder.glob("imports-*.o"):
+            if old.name != named:
+                old.unlink()
+        self.write_new(folder / named, data)
+        users, libraries = self.with_rust(order), {}
+        root = ["#![no_main]", "#![allow(warnings)]"]
+        for user in users:
+            library = self.project.crates[user].rust
+            found = _RUST_NAME.search((library / "Cargo.toml").read_text(encoding="utf-8"))
+            if found is None:
+                die("%s has no `name` in its `[package]`" % (library / "Cargo.toml"))
+            if libraries.setdefault(found[1], library) != library:
+                die("two libraries of Cargo are named `%s`: %s and %s" % (found[1], libraries[found[1]], library))
+            shims = self.shims(user)
+            if shims is None:
+                self.fail(self.project.crates[user])
+                return False
+            self.write_new(folder / (user + ".shims.rs"), shims)
+            root.append('#[path = "%s.shims.rs"] mod %s_shims;' % (user, user))
+        root += ["extern crate %s as _;" % library.replace("-", "_") for library in sorted(libraries)]
+        root.append('#[link(name = "%s", kind = "static", modifiers = "+verbatim")] unsafe extern "C" {}' % named)
+        self.write_new(folder / "main.rs", "\n".join(root) + "\n")
+        self.write_new(folder / "build.rs", 'fn main() {\n    println!("cargo::rerun-if-changed=build.rs");\n    '
+                       'println!("cargo::rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR")'
+                       '.unwrap());\n}\n')
+        self.write_new(folder / "Cargo.toml", '[package]\nname = "%s"\nversion = "0.0.0"\nedition = "2024"\n\n'
+                       '[[bin]]\nname = "%s"\npath = "main.rs"\n\n[dependencies]\n%s\n'
+                       '[profile.dev]\ndebug = "line-tables-only"\n\n[workspace]\n' % (program, program, "".join(
+                           "%s = { path = %s }\n" % (key, json.dumps(str(libraries[key]), ensure_ascii=False))
+                           for key in sorted(libraries))))
+        self.same_versions(folder, [libraries[key] for key in sorted(libraries)])
+
+        say("Linking", "`%s` with %s, through Cargo" % (crate.shown, " and ".join(
+            "`%s`" % key for key in sorted(libraries))), self.quiet)
+        target = self.made(".rust", "target", "x").parent
+        command = [str(cargo), "build", "--manifest-path", str(folder / "Cargo.toml"), "--target-dir", str(target)]
+        command += ["--release"] if self.release else []
+        command += ["--quiet"] if self.quiet or not self.verbose else []
+        jobs = getattr(self.args, "jobs", None)
+        status, out, err = self.run(command + (["--jobs", str(jobs)] if jobs else []))
+        self.show_output(out, err)
+        image = target / self.profile / program
+        if status != 0 or not image.is_file():
+            print("error: Cargo could not build what `%s` calls" % crate.shown, file=sys.stderr)
+            self.fail(crate)
+            return False
+        part = self.made(".%s.part" % name)
+        command = [str(self.compiler.exe), "link", "--unproved"] + common
+        command += ["--foreign-stack", str(_RUST_STACK), "--image", str(image), "--output", self.path(part)]
+        key = self.key(order, command + objects, sha256_file(image))
+        if self.is_fresh(stem + ".rust", key, [final]):
+            return True
+        try:
+            if not self.compile(command + objects):
+                self.fail(crate)
+                return False
+            final.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(part, final)
+        finally:
+            if part.exists():
+                part.unlink()
+        self.remember(stem + ".rust", key, [final], order)
+        return True
+
+    def same_versions(self, folder, libraries):
+        """Give the program that Cargo links the versions that a library's own Cargo.lock has. With more
+        than one library, Cargo adds what the first one's lacks."""
+        locks = [library / "Cargo.lock" for library in libraries if (library / "Cargo.lock").is_file()]
+        text = "\n".join(sha256_file(lock) for lock in locks)
+        kept = folder / "locked"
+        if locks and (not kept.is_file() or kept.read_text(encoding="utf-8") != text
+                      or not (folder / "Cargo.lock").is_file()):
+            write_own(folder / "Cargo.lock", self.root, locks[0].read_bytes())
+            write_own(kept, self.root, text)
 
     # a library, or a check: the steps of the compiler, each crate after its dependencies
     def steps(self, order, upto):
@@ -7017,10 +7184,19 @@ class Build:
         program = self.made(stem)
         if not self.library(runner, stem, source, stems, [crate.name], [".rts"], text=text):
             return None
+        objects = [str(self.out / (made + ".rts")) for made in [stem] + list(stems.values())[::-1]]
+        if self.with_rust(order):
+            return program if self.link_with_rust(runner, stem, order, objects, program) else None
         key = self.key(order, self.tests_command(crate, stems, stem, program, self.place), text)
         if self.is_fresh(stem + ".program", key, [program]):
             return program
-        if not self.compile(self.tests_command(crate, stems, stem, program, self.path) + self.threads()):
+        status, out, err = self.run(self.tests_command(crate, stems, stem, program, self.path) + self.threads())
+        cc = find_c_compiler() if status != 0 and any(m.search(err) for m in _NEEDS_IMAGE) else None
+        if cc is not None:
+            status = 0 if self.link_with_libc(runner, stem, objects, program, cc) else 1
+        else:
+            self.show_output(out, err)
+        if status != 0:
             self.fail(crate)
             return None
         self.remember(stem + ".program", key, [program], order)
