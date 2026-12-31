@@ -1,5 +1,6 @@
 # Copyright 2026 Open Rattle contributors
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: a variable of a test may be empty.
 
 # run.ps1 FOLDER [KEY,KEY...]: runs each exe of FOLDER\exe (build.sh's) with a fresh scratch folder as its one argument (as program_test
 # does with $TEST_TMPDIR), empty input, working folder FOLDER\cwd, and a limit of 60 s. Prints one line for each, `RESULT KEY EXIT
@@ -28,6 +29,10 @@ public static class Runner {
   [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr h);
+  // PowerShell and .NET take a variable away when its new value is empty. Windows keeps it.
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool SetEnvironmentVariableW(string n, string v);
+  public static void Set(string name, string value) { if (!SetEnvironmentVariableW(name, value)) throw new Exception("set " + name + " " + Marshal.GetLastWin32Error()); }
+  public static void Unset(string name) { SetEnvironmentVariableW(name, null); }
   [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint acc, uint share, ref SA sa, uint disp, uint attr, IntPtr t);
   static IntPtr Open(string path, bool write) { SA sa = new SA(); sa.n = Marshal.SizeOf(sa); sa.inherit = 1;
     IntPtr h = CreateFileW(path, write ? 0x40000000u : 0x80000000u, 3, ref sa, write ? 2u : 3u, 0x80, IntPtr.Zero);
@@ -73,13 +78,13 @@ try {
     $args_ = Quote $scratch
     if ($x -and $null -ne $x.arguments) { $args_ = ($x.arguments | ForEach-Object { Quote $_ }) -join ' ' }
     $set = @{}; if ($x -and $x.variables) { foreach ($v in $x.variables.PSObject.Properties) { $set[$v.Name] = $v.Value } }
-    foreach ($k in $set.Keys) { Set-Item -Path "Env:$k" -Value $set[$k] }
+    foreach ($k in $set.Keys) { [Runner]::Set($k, $set[$k]) }
     $limit = [uint64]0; if ($limited.ContainsKey($name)) { $limit = $limited[$name] * 1024 }
     $timedOut = $false
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $code = [Runner]::Run($e.FullName, $args_, "$Folder\cwd", $out, $err, $in, $limit, 60000, [ref]$timedOut)
     $sw.Stop()
-    foreach ($k in $set.Keys) { Remove-Item -Path "Env:$k" }
+    foreach ($k in $set.Keys) { [Runner]::Unset($k) }
     if ($timedOut) { $code = "TIMEOUT"; Start-Sleep -Seconds 3 }
     $o = [Convert]::ToBase64String([IO.File]::ReadAllBytes($out)); $r = [Convert]::ToBase64String([IO.File]::ReadAllBytes($err))
     Write-Output "RESULT $name $code $($sw.ElapsedMilliseconds) $o $r"

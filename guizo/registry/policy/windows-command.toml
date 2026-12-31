@@ -145,3 +145,13 @@ reason = "From https://github.com/lambda-world-zen/rattle-zen, by Qubitpage, com
 path = "rattle/tests/windows/std/run_wine.py"
 kind = "added"
 reason = "What run.ps1 does, on a machine without Windows."
+
+[[divergence]]
+path = "rattle/tests/windows/std/run.ps1"
+kind = "modified"
+reason = "It gives a test an empty variable. PowerShell takes such a variable away, and the script stopped there, so no later test ran."
+
+[[divergence]]
+path = "rattle/tests/windows/imports/expected.txt"
+kind = "modified"
+reason = "The library calls 100 functions of Windows here, and 87 upstream."
