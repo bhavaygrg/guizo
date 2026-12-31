@@ -49,7 +49,7 @@ LEFT_OUT = frozenset({"image/src/jpeg.rs",
 DIALECT = frozenset({"docs", "lsp"})
 DIALECT_LINE = b"#![dialect(Rust)]\n\n"
 # Libraries of crates.txt that are not from Open Rattle. guizo/stack/README.md says where each is from.
-OWN = frozenset({"mmap", "normalization", "number", "regex-lite", "restart", "terminal", "ui-window", "watch"})
+OWN = frozenset({"mmap", "normalization", "number", "regex-lite", "restart", "retry", "terminal", "ui-window", "watch"})
 # Before a test that needs a panic to be caught, or the words that the test program of `rustc` knows.
 ONLY_RUSTC = '#[cfg(panic = "unwind")]\n'
 # FILE: what the note says of the change, and the pairs of the text of the origin, which stands there once, and ours.

@@ -1610,6 +1610,15 @@ note = "Sums, products, division and rounding agree with the `decimal` of Python
 
 [[feature]]
 area = "programs"
+name = "Trying again, a limit on calls, and a pool of connections"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/retry/src/backoff.rs"
+shows = "pub async fn again"
+note = "Waits that double and are drawn at random, exact rates for all or for each key, and a pool with a limit, for the tasks of one thread. Its tests pass on a machine of the project, and no public run has them yet. `client` does not use it yet. Tested, not proved."
+
+[[feature]]
+area = "programs"
 name = "A small SQL database in one file"
 state = "works"
 origin = "db"

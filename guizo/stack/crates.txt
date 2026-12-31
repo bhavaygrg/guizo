@@ -35,6 +35,7 @@ image:image:compress
 assets:assets:json,crypto,image
 jobs:jobs:datetime
 runtime:runtime::async.sh
+retry:retry:runtime
 server:server:http,http2,runtime
 https:https:http,http3,crypto,tls,server,ws
 restart:restart:http,server
