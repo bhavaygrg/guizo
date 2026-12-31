@@ -83,6 +83,7 @@ does every `cargo-NAME` program, and passes `guizo` as the first argument.
 
 import argparse
 import base64
+import ctypes
 import fnmatch
 import hashlib
 import hmac
@@ -112,6 +113,10 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
+try:
+    import resource
+except ImportError:  # there is none on Windows
+    resource = None
 
 VERSION = "0.1.0"
 MANIFEST = "Rattle.json"
@@ -3667,9 +3672,10 @@ def integration_jobs(args):
     return jobs
 
 
-def run_integration_tests(jobs, args):
+def run_integration_tests(jobs, args, tally=None):
     """Build every program of `tests/` that was chosen, then run each in its package's folder. It
-    passes when it ends with status 0. Exit 101 when one does not build, or fails."""
+    passes when it ends with status 0. Exit 101 when one does not build, or fails. "tally" is of
+    `run_own_tests`."""
     _safe_streams()
     built = []
     for job, tests in jobs:
@@ -3683,12 +3689,23 @@ def run_integration_tests(jobs, args):
             print("  Executable %s (%s)" % (name, program))
         return
     print("\nrunning %d integration test%s" % (len(built), "" if len(built) == 1 else "s"))
-    failures = []
+    failures, ended = [], []
     for name, (job, program) in zip(shown, built):
+        started = time.perf_counter()
         problem = _run_integration_test(program, job.project.folder)
+        ended.append(problem is None)
+        if tally is not None:
+            tally["times"].append((time.perf_counter() - started, name))
         print("test %s ... %s" % (name, "ok" if problem is None else "FAILED"))
         if problem is not None:
             failures.append((name, problem))
+    if tally is not None:
+        ended = iter(ended)
+        for job, tests in jobs:
+            passed = {test.shown: next(ended) for test in tests}
+            TestResults(job, "tests").add([c.shown for c in job.project.crates.values() if c.group == "test"],
+                                          {name: None for name in passed if passed[name]},
+                                          [name for name in passed if not passed[name]])
     for name, problem in failures:
         print("\n---- %s ----\n%s" % (name, problem.rstrip()))
     print("\ntest result: %s. %d passed; %d failed" % ("FAILED" if failures else "ok",
@@ -3720,11 +3737,13 @@ def run_own_tests(jobs, packages, args):
     _safe_streams()
     if args.rest:
         die("`test` takes nothing after `--` here: FILTER is a part of the names of the tests to run")
-    words, tally, failed = [args.filter] if args.filter else [], {"chosen": 0}, 0
+    words, failed, made = [args.filter] if args.filter else [], 0, {}
+    tally = {"chosen": 0, "times": args.times, "again": args.again, "failed": args.failed}
     for folder in packages:
         job = Build(argparse.Namespace(manifest_path=None, folder=folder, compiler=args.compiler,
                                        offline=False), "test")
         job.out = own_path(job.out / "unit", job.root)
+        made[folder] = job
         own = [c for c in job.project.crates.values()
                if c.package is job.project.package and c.group == "bin" and c.tested]
         try:
@@ -3739,18 +3758,28 @@ def run_own_tests(jobs, packages, args):
     if failed:
         print("error: %d test%s failed" % (failed, "" if failed == 1 else "s"), file=sys.stderr)
         sys.exit(FAILED)
+    if args.failed:
+        jobs = [(job, [t for t in tests if t.shown in TestResults(job, "tests").failed]) for job, tests in jobs]
+        jobs = [(job, tests) for job, tests in jobs if tests]
     if jobs:
-        run_integration_tests(jobs, args)
+        run_integration_tests(jobs, args, tally)
     for folder in packages:
         if any((folder / "tests" / file).exists() for file in ("BUILD.bazel", "BUILD")):
             # what was left out must not look like a pass
             print("warning: %s was not run: it has a build file, so its programs are for Bazel, and there is no "
                   "MODULE.bazel in %s or above it" % (folder / "tests", folder), file=sys.stderr)
     docs = [] if args.no_doc else [t.name for f in packages for found in collect_doc_tests(f).values() for t in found]
+    here = made.get(package_root(Path.cwd().resolve()))
+    kept = TestResults(here, "doc tests") if docs and here is not None else None
+    if args.failed:
+        docs = [name for name in docs if kept is not None and name in kept.failed]
     if docs:
-        run_doc_command(args, only_if_package=True)
+        run_doc_command(args, only_if_package=True, kept=kept, only=docs if args.failed else None)
     if not tally["chosen"] and not jobs and not any(not args.filter or args.filter in name for name in docs):
         # what tested nothing must not look like a pass
+        if args.failed:
+            die("no test here%s failed when it last ran, so --failed has nothing to run"
+                % (" that matches %r" % args.filter if args.filter else ""))
         die("no test here matches %r" % args.filter if args.filter else
             "there is no test in %s: no `#[test]` function, no program in tests/ and no doc test"
             % ", ".join(map(str, packages)))
@@ -3760,6 +3789,23 @@ def run_own_tests(jobs, packages, args):
 def cmd_test(args):
     """`cargo guizo test [FILTER] [--target LABEL] [--test NAME] [--no-run] [--doc]
     [-- BAZEL-ARGS]`."""
+    args.times = []  # (seconds, name) of each test that ran
+    try:
+        _run_the_tests(args)
+    finally:
+        if args.slowest and args.times:
+            print("\nthe slowest of the %d that ran, each with the start of its program:" % len(args.times))
+            for seconds, name in sorted(args.times, reverse=True)[:args.slowest]:
+                print("%10s  %s" % (format_time(seconds * 1e9), name))
+            sys.stdout.flush()
+
+
+def _run_the_tests(args):
+    if args.failed and args.no_run:
+        die("--failed runs tests, and --no-run runs none")
+    ours = args.failed or args.slowest  # what only the tests that run without Bazel can do
+    if ours and (args.doc or args.target or args.test):
+        die("--failed and --slowest do not go with --doc, --target or --test")
     if args.doc:
         return run_doc_command(args)
     jobs = [] if args.target else integration_jobs(args)  # refuse before anything runs
@@ -3768,6 +3814,8 @@ def cmd_test(args):
         packages = _own_packages(args)
         if packages:
             return run_own_tests(jobs, packages, args)
+    if ours:
+        die("--failed and --slowest are for a package outside a Bazel module, whose tests this command runs itself")
     if root is None and jobs:
         run_integration_tests(jobs, args)
         if not args.test and not args.no_doc and not args.no_run:
@@ -4288,27 +4336,28 @@ def run_doc_test(test, compiler, crates, folder, index, no_run=False):
     return "ok", ""
 
 
-def run_doc_command(args, only_if_package=False):
-    """The doc tests of the package that you are in; exit 101 if one fails."""
+def run_doc_command(args, only_if_package=False, kept=None, only=None):
+    """The doc tests of the package that you are in; exit 101 if one fails. "kept" is their `TestResults`,
+    and "only" the names of those to run."""
     package = package_root(Path.cwd().resolve())
     if package is None:
         if only_if_package:
             return
         die("no %s in %s or above it: doc tests belong to a package" % (MANIFEST, Path.cwd()))
-    passed, failed, ignored = run_doc_tests(package, args)
+    passed, failed, ignored = run_doc_tests(package, args, kept, only)
     if not (passed or failed or ignored) and not only_if_package:
         print("cargo guizo: no doc tests in %s" % package)
     if failed:
         sys.exit(FAILED)
 
 
-def run_doc_tests(package, args):
+def run_doc_tests(package, args, kept=None, only=None):
     """Run the examples of every library of the package, or with --no-run only build them. Returns
     (passed, failed, ignored); what --no-run built is among the passed."""
     tests = collect_doc_tests(package)
     crates = {name: (root, deps) for name, root, deps in doc_crates(package)}
-    chosen_of = {name: [t for t in found if not args.filter or args.filter in t.name]
-                 for name, found in tests.items()}
+    chosen_of = {name: [t for t in found if (not args.filter or args.filter in t.name)
+                        and (only is None or t.name in only)] for name, found in tests.items()}
     todo_of = {name: [t for t in chosen if t.flags.isdisjoint({"ignore", "test_harness"})]
                for name, chosen in chosen_of.items()}
     # No compiler, or a pinned toolchain that is not installed, is an error only when something needs it.
@@ -4321,10 +4370,10 @@ def run_doc_tests(package, args):
         if todo and unknown:
             die("`%s` depends on %s, which is not a crate of this package or of the compiler's "
                 "std, so its doc tests cannot be built here" % (name, ", ".join(unknown)))
-    totals = [0, 0, 0]
+    totals, ended = [0, 0, 0], {}
     for name, found in tests.items():
         chosen = chosen_of[name]
-        if not found:
+        if not found or (only is not None and not chosen):
             continue
         print("\n   Doc-tests %s" % name)
         print("\n%s %d doc test%s" % ("building, not running," if args.no_run else "running",
@@ -4338,6 +4387,7 @@ def run_doc_tests(package, args):
         for test, (verdict, text) in zip(chosen, results):
             print("test %s ... %s" % (test.name, verdict))
             totals[{"ok": 0, "built": 0, "FAILED": 1, "ignored": 2}[verdict]] += 1
+            ended[test.name] = verdict == "FAILED"
             if verdict == "FAILED":
                 failures.append((test, text))
         if failures:
@@ -4355,6 +4405,9 @@ def run_doc_tests(package, args):
         print("\n%s result: %s. %s; %d failed; %d ignored; %d filtered out"
               % ("build" if args.no_run else "test", "FAILED" if failures else "ok", good, len(failures),
                  verdicts.count("ignored"), len(found) - len(chosen)))
+    if kept is not None and not args.no_run:
+        kept.add([t.name for found in tests.values() for t in found],
+                 {name: None for name in ended if not ended[name]}, [name for name in ended if ended[name]])
     return tuple(totals)
 
 
@@ -8393,14 +8446,14 @@ fn main() -> u8%s
 {%s
 %s}
 """
-# What `main` does in the two programs. A test with no `io` clause may call `exit`, so its program creates the
-# file that its second argument names once the test returns, as rattle/bazel/harness/plain.rt does.
+# What `main` does in the two programs. A test with no `io` clause may call `exit`, so its program writes its
+# second argument, a word that is new each time, to standard error once the test returns.
 _TEST_MAIN = {
     "tests": """\
     let status = the_tests!(run_requested);
     if status != 52 {
-        if let Some(path) = std::env::args().nth(2) {
-            let _ = std::fs::File::create(path);
+        if let Some(word) = std::env::args().nth(2) {
+            eprintln!("{word}");
         }
     }
     status
@@ -8411,21 +8464,112 @@ _TEST_PASSED, _TEST_ERROR, _TEST_ELSEWHERE = 50, 51, 52
 _TEST_SECONDS = 60
 
 
-def run_test(program, number, folder):
+def run_test(program, number, folder, closed=False):
     """One test in its own process: (exit status or None for too long, its stdout, its stderr, whether
-    it created the file that says that the test returned)."""
-    with tempfile.TemporaryDirectory() as scratch:
-        marker = os.path.join(scratch, "returned")
+    its program said that the test returned). "closed" is for `_close`: the status is then `_LOOKED_OUT`
+    if the test asked the system for more than that allows, or if this system cannot close it."""
+    word = os.urandom(16).hex()
+    command = [str(program), number, word]
+    handle = os.open(command[0], os.O_RDONLY) if closed else None
+    try:
+        done = subprocess.run(command, cwd=str(folder), stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TEST_SECONDS,
+                              preexec_fn=(lambda: _close(handle, command)) if closed else None)
+        status, out, err = done.returncode, done.stdout, done.stderr
+    except subprocess.TimeoutExpired as e:
+        status, out, err = None, e.stdout or b"", e.stderr or b""
+    except subprocess.SubprocessError:  # what `_close` raised
+        return _LOOKED_OUT, "", "", False
+    except OSError as e:
+        die("could not start %s: %s" % (program, e))
+    finally:
+        if handle is not None:
+            os.close(handle)
+    before, returned, after = err.decode("utf-8", "replace").rpartition(word + "\n")
+    return status, out.decode("utf-8", "replace"), before + after, bool(returned)
+
+
+# A test is not run again while nothing that its result can come from has changed. Nobody has to say what that
+# is: the kernel stops a test that asks for something else. Under this filter a program can have memory, set what
+# a signal does, write to what is open, and end. It cannot open a file or a socket, ask for the time or for random
+# bytes, or start a thread or a program. `sysinfo` and `getrlimit` are what every Rattle program asks as it starts.
+_CLOSED_CALLS = {"write": 1, "mmap": 9, "mprotect": 10, "munmap": 11, "brk": 12, "rt_sigaction": 13,
+                 "rt_sigprocmask": 14, "rt_sigreturn": 15, "writev": 20, "mremap": 25, "madvise": 28, "exit": 60,
+                 "getrlimit": 97, "sysinfo": 99, "sigaltstack": 131, "exit_group": 231}
+_EXECVEAT = 322
+_LOOKED_OUT = -31  # SIGSYS
+# A crate with one of these can learn something with no call that the filter would stop.
+_UNSEEN = re.compile(rb"\basm!|\bsysinfo\b|\bextern\b")
+
+
+def _filter(handle):
+    """The filter for `prctl`, in the words of its machine (linux/filter.h, linux/seccomp.h): x86-64 calls alone,
+    the ones above, and `execveat` of the open file `handle`, which is closed once the program has started."""
+    load, equal, end, stop = 0x20, 0x15, 0x06, 0x80000000
+    calls = sorted(_CLOSED_CALLS.values())
+    steps = [(load, 0, 0, 4), (equal, 1, 0, 0xC000003E), (end, 0, 0, stop), (load, 0, 0, 0)]
+    steps += [(equal, len(calls) + 3 - i, 0, number) for i, number in enumerate(calls)]
+    steps += [(equal, 0, 2, _EXECVEAT), (load, 0, 0, 16), (equal, 1, 0, handle), (end, 0, 0, stop),
+              (end, 0, 0, 0x7FFF0000)]
+    return b"".join(struct.pack("=HBBI", *step) for step in steps), len(steps)
+
+
+def _close(handle, command):
+    """In a process that was just made: take away what `_filter` does not allow, and become the program."""
+    steps, count = _filter(handle)
+    kept = ctypes.create_string_buffer(steps, len(steps))
+    program = ctypes.create_string_buffer(struct.pack("@HP", count, ctypes.addressof(kept)))
+    prctl, number = ctypes.CDLL(None, use_errno=True).prctl, ctypes.c_ulong
+    most = resource.getrlimit(resource.RLIMIT_CORE)[1]
+    if most:  # with 1, Linux starts no program for the memory of one that is stopped, which can take a second
+        resource.setrlimit(resource.RLIMIT_CORE, (1, most))
+    # PR_SET_NO_NEW_PRIVS, then PR_SET_SECCOMP with SECCOMP_MODE_FILTER
+    if prctl(38, number(1), number(0), number(0), number(0)) or prctl(22, number(2), program):
+        raise OSError(ctypes.get_errno(), "this system takes no filter")
+    os.execve(handle, command, os.environ)
+
+
+def _can_close(job, crate):
+    """Whether the filter says enough about the tests of this crate, on this system."""
+    if not sys.platform.startswith("linux") or os.uname().machine != "x86_64":
+        return False
+    order = [job.project.crates[name] for name in crate_order(job.project, [crate.name])]
+    return all(one.rust is None for one in order) and not any(
+        _UNSEEN.search(file.read_bytes()) for one in order
+        for file in source_files(one.sources, one.package.folder).values())
+
+
+class TestResults:
+    """How the tests of one kind ended the last time that each ran, in `target`: the names of those that failed,
+    and for each that passed closed, what its result came from. Only what this user wrote counts."""
+
+    def __init__(self, job, name):
+        self.job, self.name, self.file = job, name, job.key_file(name + ".results")
+        self.failed, self.passed = [], {}
         try:
-            done = subprocess.run([str(program), number, marker], cwd=str(folder), stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TEST_SECONDS)
-            status, out, err = done.returncode, done.stdout, done.stderr
-        except subprocess.TimeoutExpired as e:
-            status, out, err = None, e.stdout or b"", e.stderr or b""
-        except OSError as e:
-            die("could not start %s: %s" % (program, e))
-        returned = os.path.exists(marker)
-    return status, out.decode("utf-8", "replace"), err.decode("utf-8", "replace"), returned
+            seal, _, text = self.file.read_text(encoding="utf-8").partition("\n")
+            made = job.seal("results", name, text)
+            if made is not None and hmac.compare_digest(seal.encode("utf-8"), made.encode("ascii")):
+                self.failed, self.passed = json.loads(text)
+        except (OSError, ValueError):
+            pass
+
+    def add(self, listed, passed, failed):
+        """"listed": every test that there is now, "passed": {name: its stamp or None}, "failed": names."""
+        ran = set(passed) | set(failed)
+        self.failed = [name for name in listed if name in failed or (name in self.failed and name not in ran)]
+        self.passed = {name: stamp for name, stamp in self.passed.items() if name in listed and name not in ran}
+        self.passed.update((name, stamp) for name, stamp in passed.items() if stamp)
+        text = json.dumps([self.failed, self.passed])
+        seal = self.job.seal("results", self.name, text)
+        if seal is not None:
+            write_own(self.file, self.job.root, seal + "\n" + text)
+
+
+def _surroundings():
+    """What a closed test can still see: its environment, the system, and how much it may have."""
+    limits = [resource.getrlimit(getattr(resource, name)) for name in ("RLIMIT_STACK", "RLIMIT_AS", "RLIMIT_DATA")]
+    return json.dumps([sorted(os.environ.items()), list(os.uname()), limits])
 
 
 # Where the message of a panic starts, as rattle/bazel/run_tests.sh finds it.
@@ -8442,7 +8586,7 @@ def panic_message(err):
 
 def test_failure(end, status, err, returned=True):
     """Why a test failed, or None: "end" is how it has to end, as `Build.list_tests` gives it. "returned"
-    is false when the program of the tests with no `io` clause did not create its file."""
+    is false when the program of the tests with no `io` clause did not say that the test returned."""
     if status is None:
         return "still ran after %d seconds" % _TEST_SECONDS
     word, _, message = end.partition(" ")
@@ -8469,14 +8613,20 @@ def test_failure(end, status, err, returned=True):
 def run_crate_tests(job, crate, words, no_run=False, tally=None):
     """Build and run the tests of one crate whose names have one of "words" in them (all without
     words): (how many it has, how many failed), or None when it does not compile. With "no_run" they
-    are only built. "tally" counts those that were chosen."""
+    are only built. "tally" is of `run_own_tests`: it counts those that were chosen and keeps their times,
+    and with it a test is not run again for nothing."""
     listed = job.list_tests(crate)
     if not listed:
         return None if listed is None else (0, 0)
     chosen = [test for test in listed if not words or any(word in test[1] for word in words)]
+    kept = TestResults(job, crate.name) if tally is not None and not no_run else None
+    if kept is not None and tally["failed"]:
+        chosen = [test for test in chosen if test[1] in kept.failed]
+        if not chosen:
+            return len(listed), 0
     if tally is not None:
         tally["chosen"] += len(chosen)
-    programs, failed, ignored = {}, [], 0
+    programs, failed, ignored, passed, same = {}, [], 0, {}, 0
     if any(end != "ignored" for _, _, end in chosen):
         programs["tests"] = job.build_tests(crate)
         if programs["tests"] is None:
@@ -8486,31 +8636,55 @@ def run_crate_tests(job, crate, words, no_run=False, tally=None):
     if no_run:
         return len(listed), 0
     print("\nrunning %d test%s of `%s`" % (len(chosen), "" if len(chosen) == 1 else "s", crate.name))
+    closed = kept is not None and "tests" in programs and _can_close(job, crate)
+    around = sha256_file(programs["tests"]) + _surroundings() if closed else ""
     for number, name, end in chosen:
         if end == "ignored":
             ignored += 1
             print("test %s ... ignored" % name)
             continue
-        status, out, err, returned = run_test(programs["tests"], number, job.project.folder)
+        stamp = hashlib.sha256(json.dumps([around, number, end]).encode("ascii")).hexdigest() if closed else None
+        if stamp and not tally["again"] and kept.passed.get(name) == stamp:
+            same += 1
+            print("test %s ... not run again" % name)
+            continue
+        started, status = time.perf_counter(), _LOOKED_OUT
+        if closed:
+            status, out, err, returned = run_test(programs["tests"], number, job.project.folder, True)
+        if status == _LOOKED_OUT:
+            stamp, started = None, time.perf_counter()
+            status, out, err, returned = run_test(programs["tests"], number, job.project.folder)
         if status == _TEST_ELSEWHERE:  # it has an `io` clause
+            stamp = None
             if "io_tests" not in programs:
                 sys.stdout.flush()
                 programs["io_tests"] = job.build_tests(crate, "io_tests")
             if programs["io_tests"] is None:
                 return None
+            started = time.perf_counter()
             status, out, err, _ = run_test(programs["io_tests"], number, job.project.folder)
-            returned = True  # that program creates no file, and its tests have no way to exit
+            returned = True  # that program does not say it, and its tests have no way to exit
+        if tally is not None:
+            tally["times"].append((time.perf_counter() - started, name))
         why = test_failure(end, status, err, returned)
         print("test %s ... %s" % (name, "ok" if why is None else "FAILED"))
-        if why is not None:
+        if why is None:
+            passed[name] = stamp
+        else:
             failed.append((name, why, out, err))
+    if kept is not None:
+        kept.add([name for _, name, _ in listed], passed, [name for name, *_ in failed])
     for name, why, out, err in failed:
         print("\n---- %s: %s ----" % (name, why))
         for text in filter(None, (out.rstrip(), err.rstrip())):
             print(text)
-    print("\ntest result: %s. %d passed; %d failed; %d ignored; %d filtered out\n" % (
-        "FAILED" if failed else "ok", len(chosen) - len(failed) - ignored, len(failed), ignored,
-        len(listed) - len(chosen)))
+    print("\ntest result: %s. %d passed; %d failed; %d ignored; %d filtered out%s\n" % (
+        "FAILED" if failed else "ok", len(passed), len(failed), ignored, len(listed) - len(chosen),
+        "; %d not run again" % same if same else ""))
+    if same:
+        print("note: %s passed before and %s not run again. The program, the environment and the system are the "
+              "same, and when %s passed, the kernel saw %s ask for nothing else. --again runs every test\n"
+              % (("1 test", "was", "it", "it") if same == 1 else ("%d tests" % same, "were", "they", "them")))
     sys.stdout.flush()
     return len(listed), len(failed)
 
@@ -9532,6 +9706,14 @@ def main():
                    help="run only the program tests/NAME.rt (repeatable; no Bazel)")
     p.add_argument("--no-run", action="store_true",
                    help="build the tests and do not run them")
+    p.add_argument("--failed", action="store_true",
+                   help="run only the tests that failed when they last ran")
+    p.add_argument("--again", action="store_true",
+                   help="run every test. Without it, a #[test] function that passed is not run again while its "
+                        "program, the environment and the system are the same, if it asked the system for nothing "
+                        "but memory and a place to write. It is named, and not counted as passed (x86-64 Linux)")
+    p.add_argument("--slowest", type=int, default=0, metavar="N",
+                   help="name the N tests that took longest. Doc tests are not timed")
     _select_flags(p)
     p.add_argument("--doc", action="store_true",
                    help="run only the doc tests: the examples in the `///` and `//!` comments of "

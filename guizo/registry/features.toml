@@ -1271,6 +1271,15 @@ note = "A test proves nothing."
 
 [[feature]]
 area = "command"
+name = "Tests that need not run again, and `--failed`"
+state = "partly"
+origin = "cargo_guizo"
+file = "guizo/cargo/cargo-guizo"
+shows = "def _close(handle, command):"
+note = "On x86-64 Linux, a test that passed and asked the kernel for nothing but memory and a place to write is not run again while its program and the system are the same. Elsewhere every test runs. No public run of it is recorded yet."
+
+[[feature]]
+area = "command"
 name = "Packages, and the commands of Cargo"
 state = "partly"
 origin = "cargo_guizo"

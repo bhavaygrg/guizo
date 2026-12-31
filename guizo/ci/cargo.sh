@@ -78,7 +78,9 @@ mod tests {
 }
 END
 try test 0 guizo test change == 'test result: ok. 2 passed; 0 failed' "$no_proof"
-try test-filter 0 guizo test change exact == '1 passed; 0 failed; 0 ignored; 1 filtered out'
+# Neither asks the system for a file, the time or anything else, so their results cannot have changed.
+try test-not-again 0 guizo test change == '0 passed; 0 failed; 0 ignored; 0 filtered out; 2 not run again' "$no_proof"
+try test-filter 0 guizo test change exact --again == '1 passed; 0 failed; 0 ignored; 1 filtered out'
 try test-nothing-matches 1 guizo test change nothing-like-this == 'no test here matches'
 try coverage-test 0 guizo coverage change --test == 'src/main.rt' 'Total' "$no_proof"
 try coverage 0 guizo coverage change == '750' 'Total' "$no_proof"
@@ -88,6 +90,7 @@ try prove 0 guizo prove change == 'change is proved'
 cp -r change wrong
 sed -i 's/change(1250, 1250) == 0/change(1250, 1250) == 1/' wrong/src/main.rt
 try test-fails 101 guizo test wrong == 'the_exact_price ... FAILED' '1 passed; 1 failed' 'error: 1 test failed'
+try test-failed 101 guizo test wrong --failed --slowest 1 == '0 passed; 1 failed; 0 ignored; 1 filtered out' 'the slowest of the 1'
 try coverage-test-fails 101 guizo coverage wrong --test == '1 passed; 1 failed'
 
 # A mistake that both tests pass: with less than 10.00 paid too much, nothing comes back wrong.
@@ -111,11 +114,11 @@ try test-broken 101 guizo test broken == 'could not compile'
 # The same commands from a checkout, with an installation that does not have them: the one that GUIZO_HOME
 # names, or the one in ~/.guizo.
 cd change
-try checkout-test 0 env GUIZO_HOME="$home" "$root/guizo/cargo/cargo-guizo" test == '2 passed; 0 failed' "$no_proof"
+try checkout-test 0 env GUIZO_HOME="$home" "$root/guizo/cargo/cargo-guizo" test --again == '2 passed; 0 failed' "$no_proof"
 try checkout-coverage 0 env GUIZO_HOME="$home" "$root/guizo/cargo/cargo-guizo" coverage --test == 'Total' "$no_proof"
 try checkout-nothing 1 "$root/guizo/cargo/cargo-guizo" test
 ln -s "$home" "$work/home/.guizo"
-try checkout-test-home 0 "$root/guizo/cargo/cargo-guizo" test == '2 passed; 0 failed'
+try checkout-test-home 0 "$root/guizo/cargo/cargo-guizo" test --again == '2 passed; 0 failed'
 rm "$work/home/.guizo"
 cd "$work"
 
@@ -222,7 +225,7 @@ fn main() {
 END
 cd fare
 try package-test 0 guizo test == '4 passed; 0 failed' 'test tests/prices.rt ... ok' '1 passed; 0 failed' "$no_proof"
-try package-test-cargo 0 cargo-guizo guizo test long == '1 passed; 0 failed'
+try package-test-cargo 0 cargo-guizo guizo test long --again == '1 passed; 0 failed'
 try package-coverage 0 guizo coverage --test --counts == 'src/lib.rt'
 try package-coverage-lcov 0 guizo coverage --lcov ran.info == '600'
 grep -q '^SF:' ran.info

@@ -49,7 +49,7 @@ def places(text, rust=False):
 
 
 # What the program of the tests with no `io` clause does when a test returns.
-_RETURNED = ': > "$2"; exit 50'
+_RETURNED = 'echo $2 >&2; exit 50'
 
 class Places(unittest.TestCase):
     def check(self, marked, rust=False):
@@ -494,7 +494,7 @@ class Tests(Base):
         write(folder / "src/main.rt", "fn main() {\n    a();\n    b();\n}\n#[cfg(test)]\nmod tests {}\n")
         record = folder / "target/coverage/ran.txt"
         panic = "echo \"thread 'main' panicked at src/main.rt:1:1:\" >&2; echo 'a boom' >&2; kill -ILL $$"
-        self.runs = {"plain": self.case(a1="printf '0\\n' >> '%s'; : > \"$2\"; exit 50" % record, a3=panic),
+        self.runs = {"plain": self.case(a1="printf '0\\n' >> '%s'; echo $2 >&2; exit 50" % record, a3=panic),
                      "io": self.case(a2="exit 50")}
         return folder
 
@@ -533,8 +533,8 @@ class Tests(Base):
         self.assertIn("builtin # with_tests }", plain)
         self.assertIn("fn main() -> u8\n{\n    let _end = ::app::rattle_coverage_marks::End;\n    let status = the_tests!", plain)
         # A test with no `io` clause may call `exit`, so its program says when the test returned.
-        self.assertIn("std::fs::File::create", plain)
-        self.assertNotIn("std::fs::File::create", with_io)
+        self.assertIn('eprintln!("{word}")', plain)
+        self.assertNotIn("eprintln", with_io)
         self.assertIn("builtin # with_io_tests }", with_io)
         self.assertIn("fn main() -> u8 always io { ⊤ }\n{", with_io)
 

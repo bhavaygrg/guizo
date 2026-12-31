@@ -83,6 +83,27 @@ error: 1 test failed
 
 It ends with status 1 if there is no test to run, or if no test has the name that you gave.
 
+### Fewer tests in each run
+
+Three options came after v0.1.0-alpha.7, and so did the rule about what runs again:
+
+- `guizo test --failed` runs only the tests that failed when they last ran, until they pass.
+- `guizo test --slowest 5` names the five that took longest. It does not time the examples in comments.
+- `guizo test --again` runs every test.
+
+A `#[test]` function that passed is not run again when that could not change its result. It is named, and never counted as passed:
+
+```text
+test change::tests::a_note_of_twenty ... not run again
+test change::tests::of_a_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 filtered out; 1 not run again
+```
+
+You don't declare what a test reads. The command runs each test under a filter of the kernel, which lets it have memory, write to its output and end. A test that asks for anything else, such as a file, the time, a socket, random bytes or a thread, is stopped at once, started again without the filter, and runs every time. So does a test that failed, one with an `io` clause, and each test of a crate with `extern`, `asm!` or `sysinfo` in its text. What is left can depend on its program, the environment, the limits of the shell and the system, and a change to one of those runs it again.
+
+This works on x86-64 Linux. Elsewhere every test runs. The programs of `tests/` and the examples in comments always do. One thing goes unseen: a test whose result hangs on the address that its memory got.
+
 ### A mistake that the tests miss
 
 This program keeps what is over 10.00 of the change. Both tests above still pass, and `guizo test` prints for it what it printed above.
