@@ -1412,6 +1412,15 @@ file = "guizo/stack/model/src/lib.rs"
 shows = "pub fn check"
 note = "It gives the shortest way to a broken promise, and says `Part` when it met a limit. Its tests pass on a machine of the project, and no public run has them yet. It is tested, not proved."
 
+[[feature]]
+area = "tools"
+name = "Tests with files, a clock and an environment in memory, and each call failing in its turn"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/world/src/failures.rs"
+shows = "pub fn every_failure"
+note = "The program has to use the traits of `world` in place of `std::fs`. There are no links, no permissions and no sockets in memory. Its tests pass on a machine of the project, and no public run has them yet."
+
 # Libraries for programs
 
 [[feature]]

@@ -3,6 +3,7 @@
 # those that use it. guizo/ci/stack.sh, build.sh, record.py and take.py read this.
 normalization:normalization:
 model:model:
+world:world:
 watch:watch:
 terminal:terminal:
 regex-lite:regex_lite:
