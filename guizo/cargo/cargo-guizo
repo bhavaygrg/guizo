@@ -6705,6 +6705,10 @@ def _build_secret():
     return secret if len(secret) == 32 else None
 
 
+_NOT_WHOLE = ("`%s` calls foreign code, and such a program is linked from an object for each crate, so "
+              "--whole-program can do nothing for it: leave it out")
+
+
 class Build:
     """What one `build`, `run` or `check` knows: the project, the compiler and the options."""
 
@@ -6718,6 +6722,9 @@ class Build:
         if self.release and self.compiler.windows:
             die("--release is not available for Windows yet: the Windows compiler has only its "
                 "baseline code generator, and refuses -O3")
+        self.whole = getattr(args, "whole_program", False)
+        if self.whole and not self.release:
+            die("--whole-program is a way to optimize, so it needs --release")
         self.profile = "release" if self.release else "debug"
         self.root, self.target = target_root(self.project, args)
         self.out = own_path(self.target / (mode if mode in ("check", "lint") else self.profile), self.root)
@@ -6866,6 +6873,8 @@ class Build:
         temporary name and moved into place when the compiler succeeds: a build that is stopped
         leaves no half of a file. Returns the program's path, or None for a failure."""
         order = crate_order(self.project, [crate.name])
+        if self.whole and self.with_rust(order):
+            die(_NOT_WHOLE % crate.shown)
         suffix = ".exe" if self.compiler.windows else ""
         final = self.made(*crate.output[:-1], crate.output[-1] + suffix)
         part = self.made(".%s.part%s" % (crate.name, suffix))
@@ -6898,6 +6907,8 @@ class Build:
                 else:
                     foreign = found.group(1).rpartition("::")[2]
             if foreign is not None:
+                if self.whole:
+                    die(_NOT_WHOLE % crate.shown)
                 if self.unchanged(order):
                     self.mark_foreign(crate, key, foreign)
                 if not self.build_with_image(crate, order, part, foreign):
@@ -6919,7 +6930,7 @@ class Build:
         if self.compiler.windows:
             command += ["--baseline"] + self.target_flags()
         elif self.release:
-            command += ["-O3"]
+            command += ["-O3"] + (["--whole-program"] if self.whole else [])
         libraries = self.libraries()
         command += ["--crate-name", crate.name, "--output", path(part),
                     "--library-crates", ",".join(libraries)]
@@ -9907,6 +9918,8 @@ def main():
         p.add_argument("-r", "--release", action="store_true",
                        help="build with every optimization pass (-O3); not for Windows yet")
         if programs:
+            p.add_argument("--whole-program", action="store_true", help="with --release, optimize the crates of a "
+                           "program as one, and leave out what `main` cannot reach")
             one = p.add_mutually_exclusive_group()
             one.add_argument("--bin", metavar="NAME", help="only this program: a crate with "
                              "src/main.rt, or src/bin/NAME.rt")

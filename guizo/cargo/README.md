@@ -168,6 +168,10 @@ found 5 warnings
 
 The compiler of v0.1.0-alpha.7 has no such step, and the command says so. A later archive has it.
 
+### One program, many crates
+
+`cargo-guizo build --release --whole-program` optimizes the crates of a program as one, and `run` takes the option too. Measure before you keep it. On a program that calls a small function of another crate 131 million times, five runs took 0.18 to 0.21 s without it and 0.17 to 0.22 s with it, on a computer that did other things too, and the file went from 86,888 to 86,672 bytes. That is no gain in time. A program that calls foreign code is refused.
+
 ### Which lines ran
 
 ```text
