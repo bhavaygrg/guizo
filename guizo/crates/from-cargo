@@ -127,16 +127,17 @@ def crate_names(packages, order):
     return names
 
 
-def built(args, needed):
-    """{id: what its build script said}, from Cargo itself. Nothing runs if no package has one."""
-    if not needed:
-        return {}
-    said = {}
-    for line in run(cargo(args, "check") + ["--message-format=json"]).splitlines():
+def built(args):
+    """What Cargo compiles for the packages that were asked for, from a run of it: {id: the features}, and
+    {id: what its build script said}. `metadata` adds up the features of the whole workspace instead."""
+    features, said = defaultdict(set), {}
+    for line in run(cargo(args, "check", *(["--tests"] if args.dev else [])) + ["--message-format=json"]).splitlines():
         message = json.loads(line)
         if message.get("reason") == "build-script-executed":
             said[message["package_id"]] = message
-    return said
+        elif message.get("reason") == "compiler-artifact":
+            features[message["package_id"]] |= set(message["features"])
+    return features, said
 
 
 def end_of(text, start):
@@ -184,6 +185,46 @@ def with_includes(text, out):
     return re.sub(written, put, text)
 
 
+def of_an_edition(text, edition):
+    """The text without what only rustc reads, and without the foreign functions that take any number of arguments,
+    which the compiler has no way to call. Before 2024 a block of foreign functions needs no `unsafe`."""
+    if "..." in text:
+        text = re.sub(r"(?:#\[[^\]]*\]\s*)*\bpub(?:\([^)]*\))?\s+(?:unsafe\s+)?fn\s+\w+\s*\([^;{}]*,\s*(?:\w+\s*:\s*)?"
+                      r"\.\.\.\s*,?\s*\)[^;{}]*;", lambda m: "\n" * m[0].count("\n"), text)
+    text = re.sub(r"(?m)^\s*#!\[crate_(?:name|type)\s*=[^\]\n]*\]", "", text)
+    if edition < "2024":
+        text = re.sub(r'(?<!unsafe )(?<!unsafe\t)\bextern(\s+"[A-Za-z-]+")?(\s*\{)',
+                      lambda m: "unsafe extern%s%s" % (m[1] or ' "C"', m[2]), text)
+    return text
+
+
+def with_texts(folder, before, package):
+    """Brings the files that `include_str!` and `include_bytes!` read into the crate, where the compiler looks for
+    them. before: the folder that the sources were in."""
+    home, place = Path(package["manifest_path"]).parent, folder / "src"
+    brought = {}
+    written = (r'(include_(?:str|bytes)!\s*\(\s*)(?:concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*'
+               r'"([^"]+)"\s*,?\s*\)|"([^"]+)")(\s*,?\s*\))')
+    for file in place.rglob("*.rs"):
+        here = file.parent.relative_to(place)
+
+        def put(match):
+            named = home / match[2].lstrip("/") if match[2] else before / here / match[3]
+            named = Path(os.path.normpath(named))
+            if not named.is_file() or (match[3] and before in named.parents):
+                return match[0]
+            if named not in brought:
+                brought[named] = "%d_%s" % (len(brought), re.sub(r"[^A-Za-z0-9_.-]", "_", named.name))
+                (place / "included").mkdir(exist_ok=True)
+                shutil.copyfile(named, place / "included" / brought[named])
+            return '%s"%sincluded/%s"%s' % (match[1], "../" * len(here.parts), brought[named], match[4])
+
+        text = file.read_text(encoding="utf-8")
+        changed = re.sub(written, put, text)
+        if changed != text:
+            file.write_text(changed, encoding="utf-8", newline="")
+
+
 def variables(package, crate):
     """What Cargo gives to `env!`."""
     version = package["version"]
@@ -226,6 +267,8 @@ def root_in_place(folder, package, target, kind):
         (place / other).unlink(missing_ok=True)
     final = place / kind
     final.write_text(text, encoding="utf-8", newline="")
+    if not (place / "bin" / "mod.rs").exists():
+        shutil.rmtree(place / "bin", ignore_errors=True)  # Each program is a crate of its own.
     return final
 
 
@@ -399,6 +442,12 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
     copy_package(package, folder)
     patched = patch(folder, package, args.ported)
     root = root_in_place(folder, package, target, kind)
+    with_texts(folder, Path(target["src_path"]).parent, package)
+    for file in (folder / "src").rglob("*.rs"):
+        text = file.read_text(encoding="utf-8")
+        changed = of_an_edition(text, target["edition"])
+        if changed != text:
+            file.write_text(changed, encoding="utf-8", newline="")
     cfgs, features = said.get("cfgs", []), list(features)
     env = variables(package, name)
     env.update((k, v) for k, v in said.get("env", []))
@@ -469,16 +518,16 @@ def main():
     meta = metadata(cargo(args, "metadata"))
     packages = {p["id"]: p for p in meta["packages"]}
     macros = {i for i, p in packages.items() if any("proc-macro" in t["kind"] for t in p["targets"])}
-    whole = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    used, said = built(args)
+    whole = {n["id"]: dict(n, features=sorted(used[n["id"]]), deps=[d for d in n["deps"] if d["pkg"] in used])
+             for n in meta["resolve"]["nodes"] if n["id"] in used}
     # What only a crate of macros needs is not in the program.
     nodes = {i: dict(n, deps=[] if i in macros else n["deps"]) for i, n in whole.items()}
-    roots = wanted(meta, args.package)
+    roots = [i for i in wanted(meta, args.package) if i in used]
     order, links = closure(nodes, roots, args.dev)
     macros &= set(order)
     names = crate_names(packages, order)
     listed = {one: macros_in(packages[one]) for one in macros}
-    scripts = order + (closure(whole, sorted(macros), False)[0] if macros else [])
-    said = built(args, [i for i in scripts if any("custom-build" in t["kind"] for t in packages[i]["targets"])])
 
     args.to = empty_folder(args.to)
     program = None
