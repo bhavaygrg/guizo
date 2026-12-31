@@ -182,6 +182,14 @@ class Tables(Repository):
         mutation_gate.copy_needed(self.root, self.folder / "copy", [SHELL])
         self.assertEqual([name for name in tree(self.folder / "copy") if name.startswith("model/")], ["model/tests/one.sh"])
 
+    def test_the_pages_of_the_manual_are_copied_from_anywhere(self) -> None:
+        for name, text in {"guizo/toolchain/guide.py": 'PAGES = (\n    ("by-hand", "model/docs/hand.md", "by hand"),\n)\n',
+                           "model/docs/hand.md": "# By hand\n", "model/docs/other.md": "# Other\n"}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text, encoding="utf-8")
+        mutation_gate.copy_needed(self.root, self.folder / "copy", [SHELL])
+        self.assertEqual([name for name in tree(self.folder / "copy") if name.startswith("model/")], ["model/docs/hand.md"])
+
     def test_the_command_only_reads_with_check(self) -> None:
         good = self.table(HEADER, line(SHELL))
         self.assertEqual(self.command("--check", str(good)), (0, "mutation tables: ok\n"))

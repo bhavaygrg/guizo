@@ -246,6 +246,12 @@ def of_the_faults(src: Path) -> list[str]:
     return sorted({name for names in named for name in names})
 
 
+def of_the_guide(src: Path) -> list[str]:
+    """The pages of the manual that `guizo guide` prints, by their names there. The test of the archive makes it."""
+    guide = src / "guizo/toolchain/guide.py"
+    return sorted(set(re.findall(r'^    \("[a-z-]+", "([^"]+)", ', guide.read_text(encoding="utf-8"), re.MULTILINE))) if guide.is_file() else []
+
+
 def copy_needed(src: Path, dst: Path, rows: list[Row]) -> None:
     def ignore(_directory: str, names: list[str]) -> set[str]:
         return {name for name in names if name in SKIP_DIRS}
@@ -257,8 +263,8 @@ def copy_needed(src: Path, dst: Path, rows: list[Row]) -> None:
         else:
             shutil.copy2(src / name, dst / name)
     if "guizo" in needed(rows):
-        for name in of_the_faults(src):
-            path, wrong = resolve_contained_path(src, name, "script")
+        for name in of_the_faults(src) + of_the_guide(src):
+            path, wrong = resolve_contained_path(src, name, "file")
             if wrong is None and path is not None and path.is_file() and not (dst / name).exists():
                 (dst / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, dst / name)
