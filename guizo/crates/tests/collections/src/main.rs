@@ -25,4 +25,11 @@ fn main() {
     println!("{} {} {}", text.len(), packed.len(), back == text);
     println!("{:?}", GzDecoder::new(&packed[..20]).read_to_string(&mut back).map_err(|e| e.kind()));
 
+    let mut slots = slab::Slab::new();
+    let first = slots.insert("a");
+    let second = slots.insert("b");
+    slots.remove(first);
+    let mut copy = slab::Slab::new();
+    copy.clone_from(&slots);
+    println!("{second} {} {:?}", copy.len(), copy.get(second));
 }

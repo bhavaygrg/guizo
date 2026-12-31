@@ -25,10 +25,10 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
-- [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex` and `fastrand`, and two tests of its own
+- [**`text`**](tests/text/src/main.rs)<br>`serde_json`, `anyhow`, `regex`, `fastrand` and `shlex`, and two tests of its own
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
-- [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap` and `flate2`
+- [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap`, `flate2` and `slab`
 - [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
 - [**`encodings`**](tests/encodings/src/main.rs)<br>`base64` in two versions, `itoa`, `ryu` and `serde_ignored`
 - [**`hashes`**](tests/hashes/src/main.rs)<br>`sha1` and `sha2` in two versions each, `hmac`, `crc32fast` and `adler2`. Nobody has reviewed how these behave with secrets

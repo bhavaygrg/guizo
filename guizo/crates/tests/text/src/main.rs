@@ -11,6 +11,8 @@ fn main() -> Result<()> {
     println!("{:?}", r.captures("from 2026-12 to 2027-01").map(|c| c.name("year").unwrap().as_str().to_string()));
     println!("{}", r.replace_all("2026-12 2027-01", "$2/$year"));
     println!("{} {}", json!({"v": env!("CARGO_PKG_VERSION")}), fast::Rng::with_seed(7).u32(..100));
+    println!("{:?} {:?}", shlex::split("a \"b c\" d"), shlex::split("a \"b"));
+    println!("{:?} {:?}", shlex::try_join(["a", "b c"]), shlex::bytes::try_join([&b"d e"[..], b"f"]));
     Ok(())
 }
 #[test] fn two_and_two() { assert_eq!(2 + 2, 4); }
