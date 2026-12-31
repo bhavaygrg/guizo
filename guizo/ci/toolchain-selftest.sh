@@ -26,16 +26,68 @@ name=guizo-x86_64-linux
 home=$work/made/$name
 mkdir -p "$home/bin" "$home/toolchain/root" "$home/toolchain/steps" "$home/examples" "$work/bin" "$work/user"
 cp "$kit/guizo" "$home/bin/guizo"
-# This one stands for the command that runs the tests of a program. It reads the answer in the source.
+# This one stands for the command that runs the tests of a program, lays it out and writes its pages. It reads the
+# answer in the source, and knows one line that is not laid out.
 cat > "$home/bin/cargo-guizo" << 'EOF'
 import pathlib, sys
 home = pathlib.Path(__file__).resolve().parents[1]
 wrong = (home / "wrong").read_text().strip() if (home / "wrong").exists() else ""
-right = "== 750" in pathlib.Path("src/main.rt").read_text()
+source = pathlib.Path("src/main.rt")
+if sys.argv[1] == "fmt":
+    before = source.read_text()
+    after = before.replace("      paid-price", "    paid - price")
+    if "--check" in sys.argv:
+        sys.exit(int(before != after and wrong != "sees-no-layout"))
+    if wrong != "lays-nothing-out":
+        source.write_text(after)
+    sys.exit(0)
+if sys.argv[1] == "doc":
+    if wrong != "writes-no-page":
+        page = pathlib.Path("target/doc/index.html")
+        page.parent.mkdir(parents=True)
+        page.write_text("".join(line for line in source.read_text().splitlines(True) if line.startswith("//")))
+    sys.exit(0)
+right = "== 750" in source.read_text()
 passes = {"passes-no-test": False, "passes-each-test": True}.get(wrong, right)
 print(f"test result: {'ok' if passes else 'FAILED'}. {int(passes)} passed; {int(not passes)} failed")
 sys.exit(0 if passes else 101)
 EOF
+# This one stands for the language server. It finds the line that is no number, and shows a function on hover.
+cat > "$home/bin/guizo-lsp" << 'EOF'
+#!/usr/bin/env python3
+import json, pathlib, sys
+home = pathlib.Path(__file__).resolve().parents[1]
+wrong = (home / "wrong").read_text().strip() if (home / "wrong").exists() else ""
+text, read, write = "", sys.stdin.buffer, sys.stdout.buffer
+
+def send(**message):
+    body = json.dumps({"jsonrpc": "2.0", **message}).encode()
+    write.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+    write.flush()
+
+while header := read.readline():
+    read.readline()
+    message = json.loads(read.read(int(header.split(b":")[1])))
+    method, params = message["method"], message.get("params")
+    if method == "initialize":
+        if wrong == "serves-nothing":
+            sys.exit(1)
+        send(id=message["id"], result={"capabilities": {"hoverProvider": True}})
+    elif method == "textDocument/didOpen":
+        document = params["textDocument"]
+        text = document["text"]
+        line = 0 if wrong == "names-another-line" else text.splitlines().index("    true")
+        spot = {"line": line, "character": 4}
+        send(method="textDocument/publishDiagnostics", params={"uri": document["uri"], "diagnostics": [{"range": {"start": spot, "end": spot}, "message": "no number"}]})
+    elif method == "textDocument/hover":
+        shown = text.splitlines()[params["position"]["line"]]
+        send(id=message["id"], result=None if wrong == "shows-nothing" else {"contents": shown})
+    elif method == "shutdown":
+        send(id=message["id"], result=None)
+    elif method == "exit":
+        sys.exit(0)
+EOF
+chmod 755 "$home/bin/guizo-lsp"
 cp "$kit/README.md" "$home/README.md"
 cp -r "$example" "$home/examples/installments"
 cp -r "$kit/new" "$home/new"
@@ -421,6 +473,12 @@ tried passes-no-test 'the test of the new program did not pass'
 tried passes-each-test 'a test that asks for the wrong change must not pass'
 tried starts-nothing "must print 'from the child"
 tried proves-a-command '/starts.rt must end with a refusal'
+tried sees-no-layout 'guizo fmt --check must end with 1'
+tried lays-nothing-out 'guizo fmt did not lay the file out again'
+tried writes-no-page 'guizo doc wrote no page'
+tried serves-nothing 'guizo lsp did not answer as an editor needs'
+tried names-another-line 'guizo lsp did not answer as an editor needs'
+tried shows-nothing 'guizo lsp did not answer as an editor needs'
 
 # with_page WHAT SCRIPT TEXT: the page after that change by sed has commands that do not work, so try.sh
 # must fail and say the text.
