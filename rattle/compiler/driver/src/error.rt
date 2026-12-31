@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! What can be wrong with a crate.
 
@@ -66,6 +67,8 @@ pub enum Error {
 
     /// A type or a future holds itself by value.
     InfiniteType,
+    /// Each call of this function that the item makes gives it a larger type, and leads back to the item.
+    EndlessTypes(Name),
     TypeTooLarge,
     /// Its `repr` asks for a layout that isn't MIR's.
     Misfit(field_order::Misfit),

@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: correction inline-words of guizo/registry/corrections.toml.
+// Modified by the Guizo project: correction inline-words of guizo/registry/corrections.toml, and `asm!`.
 
 //! Reading attributes. Each `cfg`, and those with no meaning, were erased by `expansion`.
 
@@ -21,7 +21,8 @@ pub(crate) type Attributes<'s> = List<'s, Attribute<'s>>;
 
 fn check_known(attribute: Attribute<'_>) -> Outcome<()> {
     match attribute.name().as_str() {
-        "derive"
+        "assembled"
+        | "derive"
         | "derive_where"
         | "keyed_by"
         | "inline"
@@ -291,6 +292,16 @@ pub(crate) fn linked_library<'s>(attribute: Attribute<'s>) -> Outcome<&'s str> {
         }
     }
     library.ok_or((span, Error::MalformedAttribute))
+}
+
+/// The text of a string literal, with its escapes read.
+pub(crate) fn text_in(value: Expr<'_>) -> Option<String> {
+    match value.kind() {
+        ExprKind::Literal(token) if token.string().is_some() => {
+            String::from_utf8(bytes_of(token.value().ok()?)?).ok()
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn string_in(value: Expr<'_>) -> Option<&str> {

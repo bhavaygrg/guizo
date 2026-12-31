@@ -734,7 +734,7 @@ reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a
 [[divergence]]
 path = "rattle/compiler/cli/src/messages/compile.rt"
 kind = "modified"
-reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a `transmute` is refused that changes how a call passes a struct. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction guard-lets of guizo/registry/corrections.toml: a guard after alternatives holds any number of `let`s."
+reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a `transmute` is refused that changes how a call passes a struct. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction guard-lets of guizo/registry/corrections.toml: a guard after alternatives holds any number of `let`s. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/src/walk/transmutes.rt"
@@ -856,7 +856,7 @@ reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps 
 [[divergence]]
 path = "rattle/compiler/resolve/src/collect/options.rt"
 kind = "modified"
-reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps the low bits in a build that makes no proof. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction older-editions of guizo/registry/corrections.toml: a file of an older edition gets the captures, the `into_iter()`, the prelude and the type of a jump of that edition. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Correction tried-never of guizo/registry/corrections.toml: the value of `?` that only bounds name is `!` in edition 2024."
+reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps the low bits in a build that makes no proof. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction older-editions of guizo/registry/corrections.toml: a file of an older edition gets the captures, the `into_iter()`, the prelude and the type of a jump of that edition. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Correction tried-never of guizo/registry/corrections.toml: the value of `?` that only bounds name is `!` in edition 2024. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 paths = [
@@ -876,7 +876,7 @@ reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the pa
 [[divergence]]
 path = "rattle/docs/GUIDE.md"
 kind = "modified"
-reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the page says of it. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. Issue 300 of this repository, by papaonlegs: how large a constant or a static a proof can use, and how to split the data."
+reason = "Correction lossy-casts of guizo/registry/corrections.toml: what the page says of it. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. Issue 300 of this repository, by papaonlegs: how large a constant or a static a proof can use, and how to split the data. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/syntax/src/literal.rt"
@@ -1019,7 +1019,7 @@ reason = "Corrections derive-order and renamed-derive of guizo/registry/correcti
 [[divergence]]
 path = "rattle/compiler/resolve/src/error.rt"
 kind = "modified"
-reason = "Corrections derive-order, renamed-derive and test-names of guizo/registry/corrections.toml: a derive sees only the derives before it; a derive is refused whose name is imported for another trait; and an import is refused that gives a name which the test harness trusts. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. A `#[link(name = \"..\")]` on a block of C functions names a library for the linker."
+reason = "Corrections derive-order, renamed-derive and test-names of guizo/registry/corrections.toml: a derive sees only the derives before it; a derive is refused whose name is imported for another trait; and an import is refused that gives a name which the test harness trusts. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. A `#[link(name = \"..\")]` on a block of C functions names a library for the linker. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/typeck/src/checker/finish.rt"
@@ -1034,7 +1034,7 @@ reason = "Corrections named-impl-lifetimes and own-nth of guizo/registry/correct
 [[divergence]]
 path = "rattle/docs/REFERENCE.md"
 kind = "modified"
-reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract."
+reason = "Corrections own-nth and lossy-casts of guizo/registry/corrections.toml: what the page says of them. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. By noler-projects, of the Rattle Foundation, commit 09e30c82670b40f93bd0338fa0ab0716c75eb373: read_volatile and write_volatile, with no contract. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/src/walk/patterns/constants.rt"
@@ -1462,7 +1462,7 @@ reason = "Correction process-command of guizo/registry/corrections.toml: a progr
 [[divergence]]
 path = "rattle/compiler/backend/abi/ffi/README.md"
 kind = "modified"
-reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken."
+reason = "Correction process-command of guizo/registry/corrections.toml: a program can start another one, in a build without a theorem. Correction c-enums of guizo/registry/corrections.toml: `repr(C)` on an enum without fields, and the ABI `system` of an `extern`, are taken. `core::arch::asm!`, in part, with no contract."
 
 [[divergence]]
 paths = [
@@ -1633,7 +1633,7 @@ paths = [
   "rattle/compiler/typeck/src/checker/sizes.rt",
 ]
 kind = "modified"
-reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to."
+reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 path = "rattle/compiler/resolve/src/resolver.rt"

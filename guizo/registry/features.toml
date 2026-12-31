@@ -265,10 +265,11 @@ note = 'The compiler to download does not have it yet. The one that this tree bu
 [[feature]]
 area = "language"
 name = '`asm!`'
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = '`asm!` or `core::arch`'
-note = "There are whole functions in assembly instead, in [C and Rust](#c-and-rust)."
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/ffi/inline_assembly/src/main.rs"
+shows = 'asm!("add {0}, {1}", inout(reg) sum, in(reg) b, options(pure, nomem, nostack))'
+note = "The compiler to download does not have it yet. The one that this tree builds has it for Linux, with `rustc` in `PATH`, and a program that uses it gets no verdict. `sym`, `label`, `noreturn`, `raw`, values in vector registers, `global_asm!` and `naked` are not there. Guizo added it, and reads the operands with code of Danger."
 
 [[feature]]
 area = "language"
@@ -396,10 +397,11 @@ note = "The compiler refuses it while it builds, also where a trait hides the ci
 [[feature]]
 area = "types"
 name = "A limit, while it builds, on generic calls that make larger types each time"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "**A build-time check of generic code"
-note = "A generic function that calls itself with a larger type may build and then stop the program as it runs, even a proved one. So may a future that holds itself by way of a type parameter."
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/errors/dialect/endless_types.stderr"
+shows = "so there is no end to the types that it needs"
+note = "Written here. A function in a `.rs` file that calls itself with a larger type each time is refused, if its calls stay inside one crate. A call of a bound's method, of a `dyn` or by way of another crate isn't followed. Such a type may still build and then stop the program as it runs, even a proved one."
 
 # Async
 

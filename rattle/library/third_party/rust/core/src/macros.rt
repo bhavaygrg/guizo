@@ -1,5 +1,5 @@
 // Modified by Anthropic, 2026-12-14
-// Modified by the Guizo project: correction macro-names of guizo/registry/corrections.toml.
+// Modified by the Guizo project: correction macro-names of guizo/registry/corrections.toml, and `asm!`.
 
 //! The macros that every crate has.
 //!
@@ -173,6 +173,12 @@ macro_rules! impl_for_each_tuple {
 macro_rules! check_format {
     () => { () };
     ($template:expr $(, $argument:expr)* $(,)?) => { builtin # check_format };
+}
+
+/// `core::arch::asm!`. It has another name here, since a crate has to import that one.
+#[macro_export]
+macro_rules! inline_asm {
+    ($($token:tt)*) => { builtin # asm $crate::arch::unproved };
 }
 
 /// The text of its tokens, with one space where they are apart.

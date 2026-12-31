@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections transmuted-signatures, constant-values and guard-lets of
 // guizo/registry/corrections.toml.
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! The wording of the errors in a crate's source.
 
@@ -103,6 +104,10 @@ pub fn compile_error(error: &Error) -> String {
         ),
         Error::InfiniteType => String::from(
             "this type contains itself, or this `async fn` awaits itself",
+        ),
+        Error::EndlessTypes(name) => format!(
+            "this leads back to itself through `{}`, with a larger type each time, so there is no end to the types that it needs",
+            name.as_str()
         ),
         Error::Undeclared(name) => format!(
             "the codegen interfaces don't describe `{}`, so one is out of date, or a constant needs it and the crate's rule lacks `const_eval = True`",

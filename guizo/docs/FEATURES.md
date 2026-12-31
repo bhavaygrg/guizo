@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 173 things that you may look for in a language. 131 work, 35 work in part, and 7 are not there yet.
+This page has 173 things that you may look for in a language. 131 work, 37 work in part, and 5 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -49,8 +49,8 @@ Most of this is not our work. Of the 131 that work, 85 came with Rattle, which A
 - **Files that end in `.rs`**: works<br>**Shown by:** [`//tests/dialect/edition_2018:edition_2018_test`](../../rattle/tests/dialect/edition_2018/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The dialect is close to Rust, and not all of it. Expect to edit what you bring.
 - **Procedural macros**: partly<br>**Shown by:** [`handmade`](../../guizo/crates/from-cargo)<br>**From:** Guizo<br>The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`. So do derives, attributes and macros called by name that a project has in a crate of its own.
 - **`union`, `static mut` and `repr(packed)`**: partly<br>**Shown by:** [main.rt](../../rattle/tests/dialect/unions/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has them, and `unsafe` is asked for to name a `static mut`.
+- **`asm!`**: partly<br>**Shown by:** [main.rs](../../rattle/tests/ffi/inline_assembly/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it for Linux, with `rustc` in `PATH`, and a program that uses it gets no verdict. `sym`, `label`, `noreturn`, `raw`, values in vector registers, `global_asm!` and `naked` are not there. Guizo added it, and reads the operands with code of Danger.
 - **`include_bytes!`**: partly<br>**Shown by:** [literals.rt](../../rattle/tests/dialect/scopes/src/literals.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it.
-- **`asm!`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>There are whole functions in assembly instead, in [C and Rust](#c-and-rust).
 
 ## Types and traits
 
@@ -65,7 +65,7 @@ Most of this is not our work. Of the 131 that work, 85 came with Rattle, which A
 - **More than one impl of a trait for a type, each with a name**: works<br>**Shown by:** [`//tests/language/named_impls:named_impls_test`](../../rattle/tests/language/named_impls/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Rust does not have this.
 - **Pinned borrows, `&pin mut`**: works<br>**Shown by:** [`//tests/language/pins/inferred:inferred_test`](../../rattle/tests/language/pins/inferred/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **A refusal of a type that contains itself, or that is too large**: works<br>**Shown by:** [`//tests/errors:limits/growing_type_test`](../../rattle/tests/errors/limits/growing_type.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler refuses it while it builds, also where a trait hides the circle.
-- **A limit, while it builds, on generic calls that make larger types each time**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>A generic function that calls itself with a larger type may build and then stop the program as it runs, even a proved one. So may a future that holds itself by way of a type parameter.
+- **A limit, while it builds, on generic calls that make larger types each time**: partly<br>**Shown by:** [endless_types.stderr](../../rattle/tests/errors/dialect/endless_types.stderr)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Written here. A function in a `.rs` file that calls itself with a larger type each time is refused, if its calls stay inside one crate. A call of a bound's method, of a `dyn` or by way of another crate isn't followed. Such a type may still build and then stop the program as it runs, even a proved one.
 
 ## Async
 

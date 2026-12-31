@@ -45,6 +45,7 @@ class Foreign(Fake):
         self.release_says = release_says
         self.cc_status, self.cc_err = 0, ""
         self.libraries = []
+        self.assembly, self.rustc_status = "", 0
 
     def __call__(self, command, cwd):
         name = Path(command[0]).name
@@ -53,19 +54,26 @@ class Foreign(Fake):
             if self.cc_status == 0:
                 Path(command[command.index("-o") + 1]).write_bytes(b"image")
             return self.cc_status, "", self.cc_err
+        if name == "rustc":
+            self.calls.append((list(command), Path(cwd)))
+            (made,) = [it for it in command if it.startswith("obj=")]
+            Path(made[len("obj="):]).write_bytes(b"assembled")
+            return self.rustc_status, "", "error: invalid instruction\n" if self.rustc_status else ""
         if command[1] == "build" and self.refusal:
             self.calls.append((list(command), Path(cwd)))
             return 1, "", ("note: this build checks no proof\n" + (self.release_says if "-O3" in command
                                                                  else self.refusal))
         if command[1] == "imports":
             self.calls.append((list(command), Path(cwd)))
-            Path(command[command.index("--output") + 1]).write_bytes(b"imports")
+            Path(command[command.index("--output") + 1]).write_bytes(b"imports " + self.assembly.encode())
             return 0, "", ""
         if command[1] == "shims":
             self.calls.append((list(command), Path(cwd)))
             out = Path(cwd) / command[command.index("--output") + 1]
             out.write_text("// Generated.\n" + "".join('\n#[link(name = "%s")]\nunsafe extern "C" {}\n' % it
-                                                       for it in self.libraries), encoding="utf-8")
+                                                       for it in self.libraries)
+                           + ("\nunsafe extern \"C\" fn %s() {}\n" % self.assembly if self.assembly else ""),
+                           encoding="utf-8")
             return 0, "", ""
         if command[1] == "link":
             self.calls.append((list(command), Path(cwd)))
@@ -76,7 +84,8 @@ class Foreign(Fake):
         return super().__call__(command, cwd)
 
     def tools(self):
-        return [Path(c[0]).name if Path(c[0]).name in ("cc", "gcc", "clang") else c[1] for c, _ in self.calls]
+        return [Path(c[0]).name if Path(c[0]).name in ("cc", "gcc", "clang", "rustc") else c[1]
+                for c, _ in self.calls]
 
 
 class ForeignBase(Base):
@@ -270,6 +279,54 @@ class Link(ForeignBase):
         self.assertEqual(self.fake.tools()[-1], "link")
 
 
+class Assembly(ForeignBase):
+    """A crate with an `asm!`: rustc compiles its shims, which have the assembly."""
+
+    def setUp(self):
+        super().setUp()
+        self.put_cc("rustc")
+        self.fake.assembly = "rattle_asm_0123456789abcdef"
+
+    def test_rustc_makes_an_object_of_the_shims_for_the_image(self):
+        folder = self.libc_program()
+        code, _, err = self.build(folder)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.fake.tools()[-5:], ["imports", "shims", "rustc", "cc", "link"])
+        out = folder / "target/debug"
+        (rustc,) = [c for c, _ in self.fake.calls if Path(c[0]).name == "rustc"]
+        self.assertEqual(rustc[0], str(self.bin / "rustc"))
+        self.assertEqual(rustc[-2:], ["obj=%s" % (out / ".hello.hello.asm.o"), str(out / "hello.shims.rs")])
+        (cc,) = [c for c, _ in self.fake.calls if Path(c[0]).name == "cc"]
+        self.assertEqual(cc[-3:], [str(out / ".hello.imports.o"), str(out / ".hello.hello.asm.o"), "-lc"])
+        self.assertFalse((out / ".hello.hello.asm.o").exists())
+
+    def test_without_an_asm_there_are_no_shims_and_no_rustc(self):
+        self.fake.assembly = ""
+        self.assertEqual(self.build(self.libc_program())[0], 0)
+        self.assertNotIn("shims", self.fake.tools())
+        self.assertNotIn("rustc", self.fake.tools())
+
+    def test_without_rustc_the_message_says_what_is_missing_and_how_to_get_it(self):
+        (self.bin / "rustc").unlink()
+        folder = self.libc_program()
+        code, _, err = self.build(folder)
+        self.assertEqual(code, 101)
+        self.assertIn("`hello` has an `asm!`, which rustc assembles, and `rustc` is not in PATH", err)
+        self.assertNotIn("cc", self.fake.tools())
+        self.assertFalse((folder / "target/debug/hello").exists())
+
+    def test_what_rustc_refuses_is_shown_and_leaves_no_program(self):
+        self.fake.rustc_status = 1
+        folder = self.libc_program()
+        code, _, err = self.build(folder)
+        self.assertEqual(code, 101)
+        self.assertIn("invalid instruction", err)
+        self.assertIn("rustc could not assemble an `asm!` of `hello`", err)
+        self.assertNotIn("cc", self.fake.tools())
+        self.assertFalse((folder / "target/debug/hello").exists())
+        self.assertFalse((folder / "target/debug/.hello.hello.asm.o").exists())
+
+
 class NoCCompiler(ForeignBase):
     def assert_refused(self, folder):
         code, _, err = self.build(folder)
@@ -433,6 +490,17 @@ class RealCompiler(unittest.TestCase):
                 for level in ((), ("--release",)):
                     done = self.cargo(folder, "run", *level)
                     self.assertEqual((done.returncode, done.stdout), (0, "42\n"), done.stderr)
+
+    @unittest.skipUnless(shutil.which("rustc"), "needs rustc")
+    def test_an_asm_runs_at_both_levels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self.make(Path(tmp), "assembly", 'use std::arch::asm;\nfn main() {\n    let mut it = 40u64;\n'
+                               '    unsafe { asm!("add {}, {}", inout(reg) it, const 2) };\n    println!("{it}");\n}\n')
+            for level in ((), ("--release",)):
+                done = self.cargo(folder, "run", *level)
+                if "nothing named `asm` is in scope" in done.stderr:
+                    self.skipTest("later than this compiler: it does not know `asm!`")
+                self.assertEqual((done.returncode, done.stdout), (0, "42\n"), done.stderr)
 
 
 if __name__ == "__main__":

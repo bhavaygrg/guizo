@@ -127,6 +127,10 @@ guizo/repairs
   Copyright 2026 Rattle contributors: rattle/tests/repairs without its results, at commit
   d9a6d6a6fd0828d3061e7abaffefdbf39d416b29. Rishi Jindal wrote it. Each file that the fork changed says so.
 
+rattle/compiler/syntax/expand/src/built_in/asm.rt
+  From Danger (https://github.com/JackDanger/danger), a modified version of Rattle, at commit
+  60002cc25b44a2f57ed4f5cebb1bd95e12cdfd12, under Apache-2.0, Copyright 2026 Jack Danger. It says that the fork changed it.
+
 The corrections that the fork takes into files of Rattle were written by other people. The files
 guizo/registry/policy.toml and guizo/docs/DIVERGENCES.md name the author and the source of each.
 

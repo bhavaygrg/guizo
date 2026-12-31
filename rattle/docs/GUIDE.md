@@ -315,12 +315,12 @@ See the READMEs for [`core`](../library/core/README.md) and [`std`](../library/s
 
 ## What is missing
 
-- **Language features**: There is no `asm!` or `core::arch`. We also don't have procedural macros or build scripts. `cargo rattle` packs crates into archives, but there is no full package manager with an index and dependency resolution yet.
+- **Language features**: [`asm!`](../compiler/backend/abi/ffi/README.md#inline-assembly) takes only some of Rust's operands, and only in a program with no verdict. `core::arch` has nothing else. We also don't have procedural macros or build scripts. `cargo rattle` packs crates into archives, but there is no full package manager with an index and dependency resolution yet.
 - **A full standard library**: The library has most of the usual types, but it lacks their rarer methods and can't start a process. `os::linux` only has some system calls, and it doesn't have `mmap` or `io_uring`.
 - **Library contracts**: All but a few modules of the library are proven safe, but most of it doesn't have functional contracts yet. For example, you can't prove anything that depends on what some iterators yield.
 - **Verified FFI**: Calling [a foreign function](../compiler/backend/abi/ffi/README.md#with-a-verdict) takes its contract as an axiom, and no theorem covers the resulting executable. A program that foreign code calls into needs `proved = False`.
 - **Complete proof generation**: The compiler can't generate proofs for [some safe code](../compiler/proving/proof-terms/README.md#what-is-unsupported), and for some valid functions it generates a proof that doesn't check. Very large functions and crates can also exceed AnTT's step limit.
-- **Compile-time checks for generic types**: A type that is too large, nests too deeply or contains itself may compile and then abort at run time, even in a verified program.
+- **Compile-time checks for generic types**: A type that is too large, nests too deeply or contains itself may compile and then abort at run time, even in a verified program. In a `.rs` file, the compiler refuses a function that calls itself with a larger type each time, if it can follow the calls inside one crate.
 - **Debug information**: Executables have function names but no line or unwind tables, and an inlined function shows up under its caller's name in profiles and debuggers.
 - **Windows**: The compiler runs on Windows, and builds programs for it, only as an unproved preview that you build yourself. [Rattle on Windows](windows.md) says how, and what does not work.
 

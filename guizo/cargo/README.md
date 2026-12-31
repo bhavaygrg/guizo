@@ -362,6 +362,8 @@ unsafe extern "Rust" {
 
 A library in C needs no crate in Rust between. Put its name on the block that declares its functions, as in `#[link(name = "z")] unsafe extern "C" { .. }`. The linker then looks for `libz`, in its own folders and those of `LIBRARY_PATH`. The library itself has to be installed.
 
+A crate with an [`asm!`](../../rattle/compiler/backend/abi/ffi/README.md#inline-assembly) needs `rustc` in `PATH`, and a C compiler. rustc assembles the text when the program is linked, and what it says of the text is shown. The compiler to download does not have `asm!` yet.
+
 - What can cross is numbers, `bool`, `&str`, slices of numbers, and types of the library, which the program owns or borrows but can't look into. A `Vec` or a `String` can't.
 - A panic in the library ends the program.
 - Cargo runs the build scripts of what it builds. For a package that came from elsewhere, it only does if your own manifest has `"runs_cargo": ["name of the package"]`.

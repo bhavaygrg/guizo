@@ -127,6 +127,24 @@ extern "Rust" {
 
 `rattle shims` writes a Rust function for each import, so rustc refuses a wrong name, type, marker or lifetime.
 
+## Inline assembly
+
+`core::arch::asm!` works as in Rust, in part, for x86-64 on Linux. Each call becomes an import: a C function that takes the address of an array with the operands' values. `rattle shims` writes that function in Rust, with the same `asm!` in it, so rustc chooses the registers, keeps those that a function has to keep, and assembles the text. So the link needs rustc, as it does for a crate in Rust, and it is rustc that refuses text that the assembler doesn't know, or two operands in one register.
+
+```rust
+fn add(a: u64, b: u64) -> u64 {
+    let mut sum = a;
+    unsafe { asm!("add {0}, {1}", inout(reg) sum, in(reg) b, options(pure, nomem, nostack)) };
+    sum
+}
+```
+
+- An operand is `in`, `out`, `lateout`, `inout`, `inlateout` or `const`, in `reg`, `reg_abcd`, `reg_byte` or a named register such as `"eax"`. The text is one or more string literals, with `{}`, `{0}`, `{name}` and letters such as `{0:e}`.
+- The options are `pure`, `nomem`, `readonly`, `preserves_flags`, `nostack` and `att_syntax`. `clobber_abi` takes `"C"`, `"system"` and `"sysv64"`.
+- These are refused: `sym`, `label`, the options `noreturn` and `raw`, a value in a vector register, a `const` that isn't an integer literal, an output that isn't a variable or a field of one, and a build for Windows. There is no `global_asm!` or `naked` function.
+- Each one costs a call, and its operands go through memory.
+- Nothing says what the text does, so no proof covers a crate that has one, and a program with that crate gets no verdict. An [`asm fn`](../../../../logic/assembly/README.md) is machine code with a contract that is proved.
+
 ## Building
 
 Under Bazel, a crate that has an `extern` block or calls through a C pointer names its libraries in `cc_deps` or `rust_deps`, and so does a binary above one. An empty list is enough for libc and Rust's std. The image is linked with Rust's toolchain and std even if there are only `cc_deps`, which can add a few megabytes of trusted code.

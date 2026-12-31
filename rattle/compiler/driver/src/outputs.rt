@@ -1,6 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: a `#[link(name = "..")]` on a block of C functions names a library for the linker.
+// Modified by the Guizo project: a `#[link(name = "..")]` on a block of C functions names a library for the linker, and `asm!`.
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! What a session can be asked for.
 //!
@@ -22,6 +23,7 @@ use crate::batch::Kind;
 use crate::callees::{self, Callees};
 use crate::checked::Checked;
 use crate::codegen_interface::Exported;
+use crate::endless::endless_calls;
 use crate::error::{Diagnostic, Error, Failure};
 use crate::imports::imports;
 use crate::macros::Placer;
@@ -107,10 +109,12 @@ impl Session {
         }
     }
 
-    /// The source that the crate's `extern "Rust"` blocks call. It names the C libraries that the crate links.
+    /// The source that the crate's `extern "Rust"` blocks and its `asm!`s call. It names the C libraries that the crate
+    /// links.
     pub fn shims(&mut self, pool: &Pool) -> Result<String, Errors> {
         self.resolve(pool)?;
-        Ok(foreign::write_shims(self.items(), self.passes.scope.definitions.libraries()))
+        let definitions = &self.passes.scope.definitions;
+        Ok(foreign::write_shims(self.items(), definitions.libraries(), definitions.assemblies()))
     }
 
     /// What dependents' code relies on.
@@ -188,6 +192,7 @@ impl Session {
     pub(crate) fn check_layouts(&mut self, pool: &Pool) -> Result<Vec<Arc<Checked>>, Errors> {
         resolve_and_reveal(self, pool)?;
         if let Some(batches) = still_laid_out(self, pool)? {
+            refuse_endless(self, pool)?;
             return Ok(batches);
         }
         let ids = self.all_batches();
@@ -201,6 +206,7 @@ impl Session {
     pub fn object(&mut self, pool: &Pool) -> Result<Object, Errors> {
         resolve_and_reveal(self, pool)?;
         if let Some(object) = updated_object(self, pool)? {
+            refuse_endless(self, pool)?;
             return Ok(object);
         }
         let (checked, foreign) = check_callers(self, pool)?;
@@ -316,7 +322,26 @@ fn check_mir(
         return Err(errors_of(session, failure));
     }
     report_all(session, &checked, pool)?;
+    if batches.len() == session.all_batches().len() {
+        refuse_endless_in(session, &checked)?;
+    }
     Ok(checked)
+}
+
+/// An edit reads only its own batches again, but any other may be on a cycle with those.
+fn refuse_endless(session: &mut Session, pool: &Pool) -> Result<(), Errors> {
+    if !session.passes.scope.definitions.has_rs_file() {
+        return Ok(());
+    }
+    let batches = session.all_batches();
+    let checked = results::mir(session, &batches, pool)?;
+    refuse_endless_in(session, &checked)
+}
+
+fn refuse_endless_in(session: &Session, checked: &[Arc<Checked>]) -> Result<(), Errors> {
+    let mut errors = Vec::new();
+    report(session, &endless_calls(session, checked), &mut errors);
+    fail_on(errors)
 }
 
 pub fn report_all(
