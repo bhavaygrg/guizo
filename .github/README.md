@@ -104,7 +104,7 @@ A row counts as working only when a test in this repository uses it and passed i
 - [**Async**](../guizo/docs/FEATURES.md#async): 8 of 9 rows<br>**Works:** `async fn`, `.await`, a runtime with timers and sockets, `select!`<br>**Not there:** `async` closures that lend what they hold
 - [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 21 of 23 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for the rest of it
 - [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 14 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
-- [**Networking**](../guizo/docs/FEATURES.md#networking): 4 of 10 rows<br>**Works:** Addresses, TCP, UDP, and HTTP without its sockets<br>**Not there:** A client of QUIC, a review of the TLS
+- [**Networking**](../guizo/docs/FEATURES.md#networking): 6 of 10 rows<br>**Works:** Addresses, TCP, UDP, and HTTP/1.1 over sockets<br>**Not there:** A client of HTTP/2 or of QUIC, a review of the TLS
 - [**C and Rust**](../guizo/docs/FEATURES.md#c-and-rust): 5 of 9 rows<br>**Works:** Calls in both directions<br>**Not there:** A proof of the program that mixes them
 - [**Proofs**](../guizo/docs/FEATURES.md#proofs): 6 of 8 rows<br>**Works:** What a function returns, what a program reads and writes, and that it ends<br>**Not there:** A proof for every safe program, and time
 - [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 10 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Most crates from crates.io
