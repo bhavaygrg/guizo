@@ -11,12 +11,16 @@ Run: python3 -m unittest discover -s tests -v
 """
 
 import hashlib
+import io
 import json
 import os
 import unittest
 import zipfile
 from unittest import mock
 
+import test_add_name
+import test_git
+import test_update
 from test_build import Base, write
 from test_cargo_guizo import cargo_guizo
 from test_metadata import entry, write_archive, write_program
@@ -136,6 +140,51 @@ class Unsafe(Base):
         code, _, err = self.run_in(self.app, "tree", "--unsafe")
         self.assertEqual(code, 1)
         self.assertIn("has to be a list of the names of packages", err)
+
+
+def unsafe_archive(name, _entry, _archives, _offline):
+    """What `_vendor_fetch` gives for an entry whose archive has unsafe code."""
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as z:
+        z.writestr("%s-0.1.0/Rattle.json" % name, json.dumps(
+            {"name": name, "version": "0.1.0", "crates": {name: {"path": "."}}}))
+        z.writestr("%s-0.1.0/src/lib.rt" % name, UNSAFE)
+    return file.getvalue(), None
+
+
+class OtherWaysIn(unittest.TestCase):
+    """An index and a repository, with what the tests of those commands set up."""
+
+    def case(self, kind):
+        case = type("Case", (kind,), {"nothing": lambda self: None})("nothing")
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        write(case.prog / ".rattle/config.toml", "[unsafe]\nallow = []\n")
+        fetch = mock.patch.object(cargo_guizo, "_vendor_fetch", unsafe_archive)
+        fetch.start()
+        self.addCleanup(fetch.stop)
+        return case
+
+    def test_a_name_of_an_index_is_refused(self):
+        case = self.case(test_add_name.AddByNameTests)
+        case.index.add("tiny", {"0.1.0": {}})
+        self.assertIn("tiny 0.1.0 has `unsafe` at", case.run_add("tiny", code=1)[1])
+        self.assertFalse(case.manifest.exists())
+
+    def test_an_update_is_refused_and_writes_nothing(self):
+        case = self.case(test_update.UpdateTests)
+        case.index.add("http", {"0.1.0": {}, "0.1.1": {}})
+        case.program({"http": test_update.entry("http", "0.1.0")})
+        before = case.manifest.read_text()
+        self.assertIn("http 0.1.1 has `unsafe` at", case.run_update(code=1)[1])
+        case.assert_untouched(before)
+
+    def test_a_repository_is_refused(self):
+        case = self.case(test_git.GitTests)
+        case.tiny()
+        write(case.repo / "src/lib.rt", UNSAFE)
+        case.commit()
+        self.assertIn("tiny 0.1.0 has `unsafe` at", case.add(code=1)[1])
 
 
 class Why(Base):
