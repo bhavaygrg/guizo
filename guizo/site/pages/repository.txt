@@ -101,6 +101,18 @@ A row counts as working only when a test in this repository uses it and passed i
 
 [Every correction](https://guizo-lang.org/faults/) has a test that fails without it, and the name of who wrote it. By Rattle's own record, some of the faults let a false statement pass.
 
+## Why not Blood?
+
+[Blood](https://github.com/anomalyco/blood) is another young language for fast native programs, and it has more tools and runs on more machines today. The difference is what stands behind the word "safe". Each line comes from [the full comparison](../guizo/docs/GUIZO_AND_BLOOD.md), read from the source of both on 31 December 2026, which also says where Blood is ahead.
+
+| | Blood | Guizo |
+|---|---|---|
+| **A promise on a function** | Checked while the program runs. "[They are not proofs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L31)" | Proved for every input, before there is a program |
+| **Unsafe code that gets through** | Its checker "[still accepts some unsafe programs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L28)" | `guizo prove` refuses it, but for [the open faults that we list](../guizo/docs/KNOWN_LIMITATIONS.md) |
+| **Tests of tasks** | One order for each seed | [Every order that the tasks can take](../guizo/stack/runtime/README.md) |
+| **What you know already** | A syntax and packages of its own | Rust's syntax, and [some crates of Cargo](../guizo/crates/README.md) |
+| **Your pull request** | "[We're not taking outside pull requests](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L254)" | [Welcome](#your-first-pull-request) |
+
 ## Which fork is for you?
 
 Several people continue Rattle, and the forks share work. This is what the page of each project said on 28 December 2026. Tell us if a line is wrong.

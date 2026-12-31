@@ -101,7 +101,7 @@ A row counts as working only when a test in this repository uses it and passed i
 
 - [**The language**](../guizo/docs/FEATURES.md#the-language): 15 of 19 rows<br>**Works:** `match`, `?`, `const fn`, macros, raw pointers, files in `.rs`<br>**Not there:** Procedural macros, `union`, inline `asm!`
 - [**Types and traits**](../guizo/docs/FEATURES.md#types-and-traits): 10 of 11 rows<br>**Works:** Generics, trait objects, `impl Trait`, destructors, and values that must be used up<br>**Not there:** A check, while it builds, of types that grow without end
-- [**Async**](../guizo/docs/FEATURES.md#async): 8 of 10 rows<br>**Works:** `async fn`, `.await`, a runtime with timers and sockets, `select!`<br>**Not there:** `async` closures that lend what they hold
+- [**Async**](../guizo/docs/FEATURES.md#async): 9 of 10 rows<br>**Works:** `async fn`, `.await`, a runtime with timers and sockets, `select!`, tests in every order of the tasks<br>**Not there:** `async` closures that lend what they hold
 - [**Collections, text and numbers**](../guizo/docs/FEATURES.md#collections-text-and-numbers): 21 of 23 rows<br>**Works:** `Vec`, maps, sets, strings, formatting, SIMD<br>**Not there:** Contracts for the rest of it
 - [**Files, time and threads**](../guizo/docs/FEATURES.md#files-time-and-threads): 15 of 17 rows<br>**Works:** Files, pipes, clocks, signals, threads, locks, channels<br>**Not there:** Starting another program
 - [**Networking**](../guizo/docs/FEATURES.md#networking): 8 of 10 rows<br>**Works:** Addresses, TCP, UDP, HTTP/1.1, HTTP/2 and WebSocket<br>**Not there:** A client of QUIC, a review of the TLS
@@ -110,7 +110,7 @@ A row counts as working only when a test in this repository uses it and passed i
 - [**The command `guizo`**](../guizo/docs/FEATURES.md#the-command-guizo): 7 of 10 rows<br>**Works:** `new`, `check`, `prove`, `run` and `test`<br>**Not there:** Most crates from crates.io
 - [**Tools**](../guizo/docs/FEATURES.md#tools): 8 of 10 rows<br>**Works:** Errors that point at the line, a formatter, an interpreter<br>**Not there:** Line numbers in a debugger
 - [**Libraries for programs**](../guizo/docs/FEATURES.md#libraries-for-programs): 20 of 22 rows<br>**Works:** JSON, CSV, TOML, dates, gzip, a web server and a client, apps with accounts, PostgreSQL, Redis, a small database, regular expressions, SHA-256<br>**Not there:** A review of the encryption, an interface on a screen
-- [**Systems**](../guizo/docs/FEATURES.md#systems): 2 of 5 rows<br>**Works:** Linux on a processor of the level x86-64-v3. Programs for Windows and for Linux on ARM64 in part, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** A recorded run on Windows and on ARM64, the compiler itself on any of them, and programs for macOS
+- [**Systems**](../guizo/docs/FEATURES.md#systems): 3 of 5 rows<br>**Works:** Linux on a processor of the level x86-64-v3. Programs for Linux on ARM64, and in part for Windows, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS<br>**Not there:** A recorded run on Windows, the compiler itself on any of them, and programs for macOS
 
 ## Why not plain Rattle?
 
@@ -125,6 +125,18 @@ A row counts as working only when a test in this repository uses it and passed i
 | **The next fault that you find** | ["Not maintained and not accepting contributions"](../README.md) | [It is read](../SECURITY.md), then corrected or listed as open |
 
 [Every correction](https://guizo-lang.org/faults/) has a test that fails without it, and the name of who wrote it. By Rattle's own record, some of the faults let a false statement pass.
+
+## Why not Blood?
+
+[Blood](https://github.com/anomalyco/blood) is another young language for fast native programs, and it has more tools and runs on more machines today. The difference is what stands behind the word "safe". Each line comes from [the full comparison](../guizo/docs/GUIZO_AND_BLOOD.md), read from the source of both on 31 December 2026, which also says where Blood is ahead.
+
+| | Blood | Guizo |
+|---|---|---|
+| **A promise on a function** | Checked while the program runs. "[They are not proofs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L31)" | Proved for every input, before there is a program |
+| **Unsafe code that gets through** | Its checker "[still accepts some unsafe programs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L28)" | `guizo prove` refuses it, but for [the open faults that we list](../guizo/docs/KNOWN_LIMITATIONS.md) |
+| **Tests of tasks** | One order for each seed | [Every order that the tasks can take](../guizo/stack/runtime/README.md) |
+| **What you know already** | A syntax and packages of its own | Rust's syntax, and [some crates of Cargo](../guizo/crates/README.md) |
+| **Your pull request** | "[We're not taking outside pull requests](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L254)" | [Welcome](#your-first-pull-request) |
 
 ## Which fork is for you?
 

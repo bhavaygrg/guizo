@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 154 things that you may look for in a language. 126 work, 22 work in part, and 6 are not there yet.
+This page has 154 things that you may look for in a language. 128 work, 20 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -12,7 +12,7 @@ This page has 154 things that you may look for in a language. 126 work, 22 work 
 
 A test shows what it tried, and no more. The rarer methods and the corners of a thing may still be missing, and what is not on this page is not promised. [Known limitations](KNOWN_LIMITATIONS.md) has the faults that are open, and [What is guaranteed](GUARANTEES.md) says what is proved and what is only tested.
 
-Most of this is not our work. Of the 126 that work, 82 came with Rattle, which Anthropic wrote, 14 were made here, and 30 came from other projects. **From** says it for each row.
+Most of this is not our work. Of the 128 that work, 83 came with Rattle, which Anthropic wrote, 14 were made here, and 31 came from other projects. **From** says it for each row.
 
 `registry-check` compares this list with the tree on every change. It fails when a file that a row names is gone or no longer has the text that shows the thing, when the test is not among those that passed in the last record, and when something that is said to be missing has come in. The tests ran here:
 
@@ -23,10 +23,11 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 | [antt-arm64](https://github.com/guizo-lang/guizo/actions/runs/52233003638) | AnTT built and tested on Linux on ARM64. [Record](../measurements/antt-arm64-run-52233003638.json) |
 | [programs](https://github.com/cfigueiroa/guizo/actions/runs/52268721631) | The programs of `guizo/programs`, proved and compared with others. [Record](../measurements/programs-run-52268721631.json) |
 | [toolchain](https://github.com/cfigueiroa/guizo/actions/runs/52268616754) | The compiler, installed and used as its page says. [Record](../measurements/toolchain-run-52268616754.json) |
-| [stack](https://github.com/guizo-project/guizo/actions/runs/52983524075) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-52983524075.json) |
-| [async](https://github.com/guizo-project/guizo/actions/runs/52956347719) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-52956347719.json) |
-| [cargo](https://github.com/guizo-project/guizo/actions/runs/52993321611) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-52993321611.json) |
-| [crates](https://github.com/guizo-project/guizo/actions/runs/52983523912) | The projects of `guizo/crates/tests`, built with Cargo and with Guizo. [Record](../measurements/crates-run-52983523912.json) |
+| [stack](https://github.com/guizo-project/guizo/actions/runs/53001688365) | The libraries of `guizo/stack`, tested and not proved. [Record](../measurements/stack-run-53001688365.json) |
+| [async](https://github.com/guizo-project/guizo/actions/runs/53005111702) | The runtime of `guizo/stack/runtime`. [Record](../measurements/async-run-53005111702.json) |
+| [cargo](https://github.com/guizo-project/guizo/actions/runs/53001688366) | The command of `guizo/cargo`. [Record](../measurements/cargo-run-53001688366.json) |
+| [arm64](https://github.com/guizo-project/guizo/actions/runs/53001688287) | Programs of this tree for Linux on ARM64, built on x86-64 and run on ARM64. [Record](../measurements/arm64-run-53001688287.json) |
+| [crates](https://github.com/guizo-project/guizo/actions/runs/53001688390) | The projects of `guizo/crates/tests`, built with Cargo and with Guizo. [Record](../measurements/crates-run-53001688390.json) |
 
 ## The language
 
@@ -72,9 +73,9 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 - **`Waker`**: works<br>**Shown by:** [`//tests/library/values:waker_test`](../../rattle/tests/library/values/waker.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **Futures in boxes, run by a small executor**: works<br>**Shown by:** [`//tests/dialect/executor:executor_test`](../../rattle/tests/dialect/executor/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **A runtime with timers and sockets**: works<br>**Shown by:** [`reconnect`](../../guizo/stack/runtime/examples/reconnect/main.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>One thread. It is tested, and only its queue of tasks is proved. A task that panics ends the whole program.
+- **Tests in simulated time, and in every order that the tasks can take**: works<br>**Shown by:** [`runtime::tests::simulate::a_lost_update_is_found_and_runs_again`](../../guizo/stack/runtime/src/simulate.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. `every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. The orders are those of tasks on one thread. Tested, not proved.
 - **Unix sockets, and waiting on any descriptor**: works<br>**Shown by:** [`runtime::tests::unix::one_thread_serves_two_connections_and_a_clock_at_once`](../../guizo/stack/runtime/src/net/unix.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Tested, not proved.
 - **Running a program under a limit of time and of output**: works<br>**Shown by:** [`unproved`](../../guizo/stack/runtime/src/process.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Written here, for that runtime. Linux only, in a build with `--unproved`. The program that passes a limit is killed, and those that it started are not.
-- **Tests in simulated time, and in every order that the tasks can take**: partly<br>**Shown by:** [simulate.rs](../../guizo/stack/runtime/src/simulate.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>`every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. Its tests pass on a machine of the project, and no public run has them yet. The orders are those of tasks on one thread.
 - **`async` closures that lend what they hold**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 
 ## Collections, text and numbers
@@ -214,6 +215,6 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 
 - **Programs for Linux on x86-64**: works<br>**Shown by:** [`run-proved-crate`](../../guizo/toolchain/try.sh)<br>**From:** Guizo<br>The record of the run names the systems that it was tried on.
 - **AnTT, the checker, on Linux on ARM64**: works<br>**Shown by:** [`build (linux)`](../../guizo/ci/antt-smoke.sh)<br>**From:** Guizo<br>The recorded run built Rattle's checker, checked its library, refused a false statement and passed all five test jobs on Linux on ARM64.
-- **Programs for ARM64**: partly<br>**Shown by:** [main.rt](../../rattle/compiler/cli/link_arm64/src/main.rt), [issue 27](https://github.com/guizo-lang/guizo/issues/27)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The program `link_arm64` of this tree turns the objects of a program into one for Linux on ARM64, and nothing about it is proved. The workflow `arm64` runs such programs there, and there is no record of it yet. The compiler to download does not have it, and there is nothing for macOS or for Windows on ARM64.
+- **Programs for Linux on ARM64**: works<br>**Shown by:** [`dialect_accepted_borrowed_calls__borrowed_calls`](../../rattle/compiler/cli/link_arm64/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>All 665 test programs of the run passed on an ARM64 machine. They are built on Linux on x86-64, by the program `link_arm64` of this tree, and nothing about them is proved. The compiler to download does not have it, and does not run on ARM64.
 - **AnTT, the checker, on macOS**: partly<br>**Shown by:** [ANTT_ON_A_MAC.md](../../guizo/docs/ANTT_ON_A_MAC.md)<br>**From:** Guizo<br>On Apple silicon it builds, checks its library and refuses a false statement. The December 25 run had 45 launcher failures and two elaborator failures. The full macOS test matrix still awaits a passing run.
 - **Programs for Windows**: partly<br>**Shown by:** [main.rt](../../rattle/compiler/cli/link_windows/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The program `link_windows` of this tree makes programs for Windows on Linux, and nothing about them is proved. The workflow `windows` runs them there, and there is no record of it yet. The compiler to download does not have it, and the compiler does not run on Windows.

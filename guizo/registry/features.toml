@@ -31,7 +31,7 @@ missing = "A check, while it builds, of types that grow without end"
 [[area]]
 id = "async"
 name = "Async"
-there = "`async fn`, `.await`, a runtime with timers and sockets, `select!`"
+there = "`async fn`, `.await`, a runtime with timers and sockets, `select!`, tests in every order of the tasks"
 missing = "`async` closures that lend what they hold"
 
 [[area]]
@@ -85,8 +85,8 @@ missing = "A review of the encryption, an interface on a screen"
 [[area]]
 id = "systems"
 name = "Systems"
-there = "Linux on a processor of the level x86-64-v3. Programs for Windows and for Linux on ARM64 in part, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS"
-missing = "A recorded run on Windows and on ARM64, the compiler itself on any of them, and programs for macOS"
+there = "Linux on a processor of the level x86-64-v3. Programs for Linux on ARM64, and in part for Windows, from this tree alone. The checker alone also on ARM64: on Linux, and in part on macOS"
+missing = "A recorded run on Windows, the compiler itself on any of them, and programs for macOS"
 
 # The language
 
@@ -456,11 +456,13 @@ note = "One thread. It is tested, and only its queue of tasks is proved. A task 
 [[feature]]
 area = "async"
 name = "Tests in simulated time, and in every order that the tasks can take"
-state = "partly"
+state = "works"
 origin = "runtime"
+run = "async"
+test = "runtime::tests::simulate::a_lost_update_is_found_and_runs_again"
 file = "guizo/stack/runtime/src/simulate.rs"
 shows = "pub fn every_order"
-note = "`every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. Its tests pass on a machine of the project, and no public run has them yet. The orders are those of tasks on one thread."
+note = "Written here, for that runtime. `every_order` gives the first order that breaks the promise of a test, and `replay` runs it again. The orders are those of tasks on one thread. Tested, not proved."
 
 [[feature]]
 area = "async"
@@ -1656,13 +1658,14 @@ note = "The recorded run built Rattle's checker, checked its library, refused a 
 
 [[feature]]
 area = "systems"
-name = "Programs for ARM64"
-state = "partly"
+name = "Programs for Linux on ARM64"
+state = "works"
 origin = "rattle"
+run = "arm64"
+test = "dialect_accepted_borrowed_calls__borrowed_calls"
 file = "rattle/compiler/cli/link_arm64/src/main.rt"
 shows = "aarch64-linux"
-note = "The program `link_arm64` of this tree turns the objects of a program into one for Linux on ARM64, and nothing about it is proved. The workflow `arm64` runs such programs there, and there is no record of it yet. The compiler to download does not have it, and there is nothing for macOS or for Windows on ARM64."
-issue = 27
+note = "All 665 test programs of the run passed on an ARM64 machine. They are built on Linux on x86-64, by the program `link_arm64` of this tree, and nothing about them is proved. The compiler to download does not have it, and does not run on ARM64."
 
 [[feature]]
 area = "systems"

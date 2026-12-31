@@ -1,0 +1,73 @@
+<!-- Copyright 2026 Caio Figueirôa -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# Guizo and Blood, side by side
+
+[Blood](https://github.com/anomalyco/blood) is a young language for fast native programs, under the MIT license. People ask which of the two to use. This page answers with what each project says of itself, and with what we measured.
+
+What it says of Blood comes from its own pages and source at [commit 63a0c19](https://github.com/anomalyco/blood/tree/63a0c19c18d48c8789183b847d10446208451af2), version 0.0.28, read on 31 December 2026. Each line links to the sentence. What it says of Guizo links to the row, the test or the record that shows it. Both projects change every week: [tell us](https://github.com/guizo-project/guizo/issues) if a line is wrong, and it gets corrected.
+
+## In short
+
+**Choose Guizo when a mistake must not reach the program.** You write what a function promises, and `guizo prove` writes the program only if a proof shows that the promise holds for every input. In Blood, contracts "are checked while the program runs. [They are not proofs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L31)", and its ownership checker "[still accepts some unsafe programs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L28)".
+
+**Choose Guizo when you know Rust.** The source is Rust's, much of its standard library is there, and [some crates of Cargo build](../crates/README.md). Blood has a syntax and packages of its own.
+
+**Choose Blood when you work on a Mac, or want a native interface or a finished set of everyday tools today.** It is ahead there, and [the list below](#where-blood-is-ahead) says where.
+
+Neither is ready for work that matters. Blood calls itself "[early pre-alpha](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L20)", and Guizo is an alpha that no person has audited, with [known ways to fool its checker](KNOWN_LIMITATIONS.md).
+
+## What you can be sure of
+
+| | Blood | Guizo |
+|---|---|---|
+| **A promise on a function** | `requires` and `ensures` are [checked while the program runs](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L31). A broken one stops the program | [Proved for every input](FEATURES.md) before there is a program. A broken one is named, and no program is written |
+| **Safe code that corrupts memory** | [Known gaps](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L28), with no list of them | Ruled out by the proof when you use `guizo prove`, if [what is taken on trust](GUARANTEES.md#taken-on-trust) is right. Each open fault [is listed](KNOWN_LIMITATIONS.md). `guizo build` proves nothing, and says so |
+| **A promise on what the whole program reads and writes** | We found none | [Proved for `cat`](../../rattle/tests/programs/cat/src/main.rt), byte by byte |
+| **A program that never panics** | We found no such promise | [Proved for `cp`](../../rattle/tests/programs/cp/src/main.rt), except when memory runs out |
+| **Threads** | The compiler limits [what a task can share](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/concurrency.md#L32) | A proved program has no undefined behavior [in any order of its threads](../../rattle/docs/THREAT_MODEL.md) |
+| **An example to look at** | Its `compress` is tested | [A zlib compressor and decompressor](../../rattle/examples/zlib/README.md), proved down to the machine code: what you pack comes back equal. It came with Rattle |
+| **A sum that does not fit** | [Stops the program](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/traps.md#L19) | Stops the program, or is proved not to happen |
+| **A second opinion** | A checker of certificates inside the compiler, "[not a proof assistant](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/compiler/prove/README.md#L5)" | [Two checkers](GUARANTEES.md), written apart, read the same proofs |
+| **The archive that you download** | A SHA-256 | A SHA-256 and [a signed statement](https://guizo-lang.org/install/#first) of the run that made it |
+
+## The language
+
+| | Blood | Guizo |
+|---|---|---|
+| **Syntax** | Its own | Rust's, with contracts beside the code |
+| **`dyn`, associated types, generic methods in a trait** | [None](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/traps.md#L41) | [All three](FEATURES.md) |
+| **Patterns on a slice or a range** | [None](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/language.md#L25) | [Both](FEATURES.md) |
+| **A closure that captures, kept in a field** | [Refused](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/ownership.md#L32) | [Works](FEATURES.md), in a box |
+| **`+` for a type of your own** | [Built in only](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/language.md#L41) | [Works](FEATURES.md) |
+| **Lifetimes** | [No syntax for them](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/ownership.md#L3): the checker works them out | As in Rust |
+| **Code that exists already** | C, by a declaration | C, crates that `rustc` builds, and [some crates of Cargo](../crates/README.md) with no change |
+
+## Tests
+
+| | Blood | Guizo |
+|---|---|---|
+| **Tests of tasks** | One order of the tasks for each seed, [in simulated time](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/concurrency.md#L6) | [Every order that the tasks can take](../stack/runtime/README.md), in simulated time, and the first one that breaks the test runs again |
+| **Made input, shrunk to a small example** | [Yes](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L13), for any type that can be drawn | [`check`](../community/testing/crates/check/README.md), with proved contracts, for bytes, integers and text |
+| **Fuzzing** | [By a flag of the test](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/docs/guide/testing.md#L39) | [`guizo fuzz`](../cargo/README.md), led by coverage |
+| **Coverage by lines** | We found none | [`guizo coverage`](../cargo/README.md) |
+| **A proof in the place of a test** | No | Yes |
+
+## Where Blood is ahead
+
+- **Machines.** Its compiler runs on [macOS, Linux on x86-64 and ARM64, and Windows as an experiment](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L54). Guizo's runs on Linux on x86-64 alone. From there it makes programs for Linux on ARM64, where [all 665 of a public run passed](../measurements/arm64-run-53001688287.json), and for Windows in part.
+- **Checks after a small change.** It reports [about 0.2 seconds in 3.6 million lines](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L25). We have no measurement at that size.
+- **Safe by default.** Its checks are always on. In Guizo the strong promise takes `guizo prove`: the language of Rattle, built without a proof, can corrupt memory.
+- **Packages that you download.** They [reach no file, no network and no native code](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/.github/SECURITY.md#L29) unless you say so. Guizo has nothing like it.
+- **Libraries.** Its repository has 94 packages, made to fit together. Ours has fewer, and most of them are tested and not proved.
+- **Native interfaces.** It draws windows on the GPU, and we do not.
+- **Encryption for real use.** It wraps [AWS-LC](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L229), a library that people audited. Guizo's own is an experiment.
+- **Tools.** A linter that corrects what it finds, a profiler, a command that shows a symbol and who calls it, a manual inside the program, and editor files for Zed, Neovim and Sublime Text. The formatter is the exception: Blood says that it "[is not implemented yet](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/compiler/drive/cli_parse.blood#L1546)", and Guizo has one in this repository, though not yet in the compiler that you download.
+
+## What we did about it
+
+We read Blood to learn from it, and this list is work and not a verdict. [Tests in every order that the tasks can take](../stack/runtime/README.md) came first, since Blood tries one order for each seed.
+
+Blood is "[not taking outside pull requests](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L254)". Guizo [takes yours](https://github.com/guizo-project/guizo/contribute), and each correction carries the name of who wrote it.
+
+Guizo is not affiliated with Blood or with Anthropic. AI agents wrote most of what the fork added.

@@ -88,7 +88,7 @@ State of the smoke test: the first run is recorded ([run 50668799626](https://gi
 
 Two workflows build test programs on Linux on x86-64 and run them on the other system: `windows` on Windows Server 2025, and `arm64` on Linux on ARM64. Each builds the compiler of the tree first, with `guizo/ci/stage-one.sh`: one stage, without proofs, by the compiler that the site offers. That one cannot do it alone, since it has no linker for another system. Then `guizo/ci/windows.sh` or `guizo/ci/arm64.sh` builds the programs. What they print and their exit status are compared with what their tests ask for on Linux. A program that ends in another way on that system is in a table with the reason, and one that is there and passes is an error too. Nothing about these programs is proved.
 
-`guizo/ci/system-record.sh KIND RUN` writes the record of a run. There is none yet. With Wine, `guizo/ci/windows_run.py FOLDER RESULTS --wine` tries the programs for Windows on Linux. Wine is not Windows, so that is no record of anything.
+`guizo/ci/system-record.sh KIND RUN` writes the record of a run. On ARM64, all 665 programs passed on 2026-12-31 (MEASURED, one run, [run 53001688287](https://github.com/guizo-project/guizo/actions/runs/53001688287)). There is no record for Windows yet. With Wine, `guizo/ci/windows_run.py FOLDER RESULTS --wine` tries the programs for Windows on Linux. Wine is not Windows, so that is no record of anything.
 
 ## What runs when the workflow of the small program changes
 
