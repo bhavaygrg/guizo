@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 153 things that you may look for in a language. 115 work, 28 work in part, and 10 are not there yet.
+This page has 153 things that you may look for in a language. 115 work, 29 work in part, and 9 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -98,8 +98,8 @@ Most of this is not our work. Of the 115 that work, 82 came with Rattle, which A
 - **What a terminal shows after a program wrote to it**: works<br>**Shown by:** [`terminal::tests::recorded_screens_show_what_fleetmates_reads_from_them`](../../guizo/stack/terminal/src/lib.rs)<br>**From:** [vt100-rust](https://github.com/doy/vt100-rust)<br>A library to build with, and not part of `std`. It keeps the rows, the cursor and the colours, and does no IO. It does not wrap lines again at a new size. Tested, not proved.
 - **Regular expressions that give back their groups**: works<br>**Shown by:** [`regex_lite::tests::groups_are_found_by_their_names`](../../guizo/stack/regex-lite/src/string.rs)<br>**From:** [regex](https://github.com/rust-lang/regex)<br>A library to build with, and not part of `std`. A search takes time in the length of the pattern times that of the text. `(?i)`, `\d` and `\w` are those of ASCII. Tested, not proved.
 - **The normal forms of Unicode (NFC, NFD, NFKC, NFKD)**: works<br>**Shown by:** [`normalization::tests::each_character_of_the_file`](../../guizo/stack/normalization/src/lib.rs)<br>**From:** [unicode-normalization](https://github.com/unicode-rs/unicode-normalization)<br>A library to build with, and not part of `std`. It passes the whole test file of the Unicode Consortium. Tested, not proved.
+- **Contracts for most of the library**: partly<br>**Shown by:** [contracts.py](../../guizo/tools/guizo_tools/contracts.py)<br>**From:** Guizo<br>All of the library is proved safe, and more than half of its public functions promise more than that: `python3 guizo/tools/run.py contracts` counts them. What some iterators yield, and most of `os` and of the files, have no contract, so a proof of yours may have nothing to lean on there.
 - **Allocators of your own**: partly<br>**Shown by:** [`//library/arena/tests/vector:vector_test`](../../rattle/library/arena/tests/vector/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>`Vec` and `Box` take one. `String`, the maps, `VecDeque`, `Rc` and `Arc` do not.
-- **Contracts for most of the library**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>The library is proved safe. Few of its functions promise more than that, so a proof of yours may have nothing to lean on.
 
 ## Files, time and threads
 

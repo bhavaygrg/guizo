@@ -38,7 +38,7 @@ missing = "`async` closures that lend what they hold"
 id = "library"
 name = "Collections, text and numbers"
 there = "`Vec`, maps, sets, strings, formatting, SIMD"
-missing = "Contracts for most of it"
+missing = "Contracts for the rest of it"
 
 [[area]]
 id = "system"
@@ -700,10 +700,11 @@ note = "A library to build with, and not part of `std`. It passes the whole test
 [[feature]]
 area = "library"
 name = "Contracts for most of the library"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "**Contracts for most of that library.**"
-note = "The library is proved safe. Few of its functions promise more than that, so a proof of yours may have nothing to lean on."
+state = "partly"
+origin = "guizo"
+file = "guizo/tools/guizo_tools/contracts.py"
+shows = "def count(root: Path)"
+note = "All of the library is proved safe, and more than half of its public functions promise more than that: `python3 guizo/tools/run.py contracts` counts them. What some iterators yield, and most of `os` and of the files, have no contract, so a proof of yours may have nothing to lean on there."
 
 [[feature]]
 area = "library"
