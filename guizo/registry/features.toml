@@ -1478,20 +1478,24 @@ note = "Errors come from `guizo check`. Definitions, references, completion and 
 [[feature]]
 area = "tools"
 name = "Checking every state of a model"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "model::tests::the_way_to_a_broken_promise_is_the_shortest"
 file = "guizo/stack/model/src/lib.rs"
 shows = "pub fn check"
-note = "It gives the shortest way to a broken promise, and says `Part` when it met a limit. Its tests pass on a machine of the project, and no public run has them yet. It is tested, not proved."
+note = "It gives the shortest way to a broken promise, and says `Part` when it met a limit. Tested, not proved."
 
 [[feature]]
 area = "tools"
 name = "Tests with files, a clock and an environment in memory, and each call failing in its turn"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "world::tests::every_failure_finds_the_call_whose_failure_loses_something"
 file = "guizo/stack/world/src/failures.rs"
 shows = "pub fn every_failure"
-note = "The program has to use the traits of `world` in place of `std::fs`. There are no links, no permissions and no sockets in memory. Its tests pass on a machine of the project, and no public run has them yet."
+note = "The program has to use the traits of `world` in place of `std::fs`. There are no links, no permissions and no sockets in memory. Tested, not proved."
 
 [[feature]]
 area = "tools"
@@ -1500,16 +1504,18 @@ state = "partly"
 origin = "guizo"
 file = "guizo/stack/allocations/src/lib.rs"
 shows = "pub fn at_most"
-note = "The program names the allocator that counts, and only the thread that asks is counted. With Guizo a `#[test]` can't do that, since the program that runs the tests has the default allocator: a small program has to ask. Its tests pass on a machine of the project, and no public run has them yet."
+note = "The program names the allocator that counts, and only the thread that asks is counted. With Guizo a `#[test]` can't do that, since the program that runs the tests has the default allocator: a small program has to ask."
 
 [[feature]]
 area = "tools"
 name = "Checking that a test finds the faults that it is there for"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "breaks::tests::a_fault_that_no_check_finds_is_named"
 file = "guizo/stack/breaks/src/lib.rs"
 shows = "pub fn all_found"
-note = "You write the versions with a fault. Nothing makes them for you. Its tests pass on a machine of the project, and no public run has them yet."
+note = "You write the versions with a fault. Nothing makes them for you. Tested, not proved."
 
 # Libraries for programs
 
@@ -1710,47 +1716,57 @@ note = "Pages, forms, routes, a database, sign-in and signed sessions, from sepa
 [[feature]]
 area = "programs"
 name = "Exact decimal numbers and integers of any size"
-state = "partly"
+state = "works"
 origin = "number"
+run = "stack"
+test = "number::tests::every_operation_answers_what_python_answers"
 file = "guizo/stack/number/src/decimal.rs"
 shows = "pub struct Decimal"
-note = "Sums, products, division and rounding agree with the `decimal` of Python on 4,400 cases, on a machine of the project. No public run has them yet. There is no square root and no logarithm. Tested, not proved."
+note = "Sums, products, division and rounding agree with the `decimal` of Python on 4,400 cases. There is no square root and no logarithm. Tested, not proved."
 
 [[feature]]
 area = "programs"
 name = "Trying again, a limit on calls, and a pool of connections"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "retry::tests::a_call_that_fails_twice_is_made_three_times_and_takes_the_waits"
 file = "guizo/stack/retry/src/backoff.rs"
 shows = "pub async fn again"
-note = "Waits that double and are drawn at random, exact rates for all or for each key, and a pool with a limit, for the tasks of one thread. Its tests pass on a machine of the project, and no public run has them yet. `client` does not use it yet. Tested, not proved."
+note = "Waits that double and are drawn at random, exact rates for all or for each key, and a pool with a limit, for the tasks of one thread. `client` does not use it yet. Tested, not proved."
 
 [[feature]]
 area = "programs"
 name = "ZIP archives, read and written"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "zip::tests::what_is_written_is_read"
 file = "guizo/stack/zip/src/read.rs"
 shows = "pub fn open(bytes"
-note = "Agrees with the `zipfile` of Python both ways on 300 archives, on a machine of the project. No public run has it yet. No encryption, no Zip64, and the whole archive is in memory. Tested, not proved."
+note = "Agrees with the `zipfile` of Python both ways on 300 archives, on a machine of the project. That comparison has no public run, and the tests of the library do. No encryption, no Zip64, and the whole archive is in memory. Tested, not proved."
 
 [[feature]]
 area = "programs"
 name = "XML, read and written"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "xml::tests::what_is_written_reads_back_the_same"
 file = "guizo/stack/xml/src/reader.rs"
 shows = "pub fn parse(bytes"
-note = "With namespaces, and without a DTD, a schema or XPath. Takes and refuses the same documents as the parser of Python on 40,000 drawn from a seed, on a machine of the project. No public run has it yet. Tested, not proved."
+note = "With namespaces, and without a DTD, a schema or XPath. Takes and refuses the same documents as the parser of Python on 40,000 drawn from a seed, on a machine of the project. That comparison has no public run, and the tests of the library do. Tested, not proved."
 
 [[feature]]
 area = "programs"
 name = "A server of tools for AI agents (MCP)"
-state = "partly"
+state = "works"
 origin = "guizo"
+run = "stack"
+test = "mcp::tests::a_whole_talk_goes_as_the_protocol_says"
 file = "guizo/stack/mcp/src/server.rs"
 shows = "pub fn serve("
-note = "Tools over standard input and output, in versions 2025-06-18 and 2025-11-25. No resources, prompts or HTTP. A script that plays the agent passes on a machine of the project. No agent has used it, and no public run has it yet. Tested, not proved."
+note = "Tools over standard input and output, in versions 2025-06-18 and 2025-11-25. No resources, prompts or HTTP. A script that plays the agent passes on a machine of the project. No agent has used it. Tested, not proved."
 
 [[feature]]
 area = "programs"
