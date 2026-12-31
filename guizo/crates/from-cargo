@@ -1,0 +1,526 @@
+#!/usr/bin/env python3
+# Copyright 2026 Caio Figueirôa
+# SPDX-License-Identifier: Apache-2.0
+"""from-cargo: makes a package of Guizo from a package of Cargo and everything that it depends on.
+
+  from-cargo [-p NAME]... [--manifest-path Cargo.toml] [--to FOLDER] [--dev]
+
+Cargo says which versions, features and build scripts there are, so its lock file holds. This program
+copies the sources to FOLDER, `target/guizo` by default, and changes the copies only:
+
+  - a crate with a file in `ported/` gets that patch, for what the compiler does not take as it is;
+  - what a crate of macros writes, derives among it, is written out before the compiler sees the file: this
+    program builds `expand` with the crates of macros of the project, and runs it on the copies;
+  - a `cfg` that a build script turns on becomes a feature, because the compiler has no `--cfg`;
+  - of two versions of one crate, the older ones get a name with the version.
+
+It then writes `Rattle.json`, so `cargo-guizo build`, `run`, `check` and `test` work in FOLDER. A build
+script runs when Cargo runs it, as in every build of that package. Nothing here is proved.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TARGET = "x86_64-unknown-linux-gnu"
+LIBRARIES = {"lib", "rlib", "dylib", "cdylib", "staticlib"}
+# Every macro has to mean the same type by TokenStream, so there is one version of each of these.
+SHARED = {("proc-macro2", 1), ("quote", 1), ("unicode-ident", 1), ("syn", 2), ("syn", 3)}
+
+
+def die(text):
+    sys.exit("from-cargo: " + text)
+
+
+def run(command, **more):
+    done = subprocess.run(command, stdout=subprocess.PIPE, text=True, encoding="utf-8", **more)
+    if done.returncode != 0:
+        die("`%s` ended with %d" % (" ".join(map(str, command)), done.returncode))
+    return done.stdout
+
+
+def metadata(words):
+    return json.loads(run(words + ["--format-version", "1", "--filter-platform", TARGET]))
+
+
+def cargo(args, *words):
+    """A command of Cargo with the choices of the user. `metadata` has no -p: it always says everything."""
+    command = [os.environ.get("CARGO", "cargo"), *words, "--manifest-path", str(args.manifest_path)]
+    for flag, values in (("--features", args.features), ("-p", args.package if words[0] != "metadata" else [])):
+        for value in values:
+            command += [flag, value]
+    command += ["--no-default-features"] if args.no_default_features else []
+    return command + (["--offline"] if args.offline else [])
+
+
+def rust_name(text):
+    return text.replace("-", "_")
+
+
+def library_of(package):
+    """The library target of a package, or None. A crate of macros is one too."""
+    return next((t for t in package["targets"] if (LIBRARIES | {"proc-macro"}) & set(t["kind"])), None)
+
+
+def wanted(meta, names):
+    """The ids of the packages that were asked for: the ones of the workspace without names."""
+    if not names:
+        root = meta["resolve"].get("root")
+        return [root] if root else list(meta["workspace_members"])
+    found = []
+    for name in names:
+        ids = [p["id"] for p in meta["packages"] if p["name"] == name and p["id"] in meta["workspace_members"]]
+        ids = ids or [p["id"] for p in meta["packages"] if p["name"] == name]
+        if len(ids) != 1:
+            die("%d packages are named %s" % (len(ids), name))
+        found += ids
+    return found
+
+
+def below(node, dev):
+    """[(name in the source, id)] of what a package needs to run, without what only its build script needs."""
+    kinds = {None, "dev"} if dev else {None}
+    return [(d["name"], d["pkg"]) for d in node["deps"] if any(k["kind"] in kinds for k in d["dep_kinds"])]
+
+
+def closure(nodes, roots, dev):
+    """The packages that are reached, with what each one depends on, dependencies first."""
+    done, order = {}, []
+
+    def visit(one, path):
+        if one in done:
+            return
+        if one in path:
+            die("a circle of packages: " + " > ".join(path))
+        links = below(nodes[one], dev and one in roots)
+        for _, other in links:
+            if other != one:
+                visit(other, path + [one])
+        done[one] = links
+        order.append(one)
+
+    for root in roots:
+        visit(root, [])
+    return order, done
+
+
+def crate_names(packages, order):
+    """{id: the name of its crate}. A name is of one crate only, and the newest version has it."""
+    versions = defaultdict(list)
+    for one in order:
+        library = library_of(packages[one])
+        if library:
+            versions[rust_name(library["name"]).lower()].append(one)
+    names = {}
+    for name, ids in versions.items():
+        ids.sort(key=lambda i: numbers(packages[i]["version"]))
+        for one in ids[:-1]:
+            names[one] = "%s_v%s" % (name, re.sub(r"[^a-z0-9]", "_", packages[one]["version"].lower()))
+        names[ids[-1]] = name
+    return names
+
+
+def built(args, needed):
+    """{id: what its build script said}, from Cargo itself. Nothing runs if no package has one."""
+    if not needed:
+        return {}
+    said = {}
+    for line in run(cargo(args, "check") + ["--message-format=json"]).splitlines():
+        message = json.loads(line)
+        if message.get("reason") == "build-script-executed":
+            said[message["package_id"]] = message
+    return said
+
+
+def end_of(text, start):
+    """The place after the `)` that belongs to the `(` before start. Strings are skipped."""
+    depth, at = 1, start
+    while at < len(text) and depth:
+        if text[at] == '"':
+            at = text.index('"', at + 1)
+        depth += {"(": 1, ")": -1}.get(text[at], 0)
+        at += 1
+    return at
+
+
+def feature_of(cfg):
+    return "cfg_" + re.sub(r"\W+", "_", cfg).strip("_")
+
+
+def cfgs_as_features(text, cfgs):
+    """The text with each cfg of a build script as a feature, wherever a condition is written."""
+    out, last = [], 0
+    for match in re.finditer(r"\b(?:cfg|cfg_attr)!?\s*\(", text):
+        if match.start() < last:
+            continue
+        end = end_of(text, match.end())
+        part = text[match.end():end]
+        for cfg in cfgs:
+            name, _, value = cfg.partition("=")
+            found = r'(?<![\w"])%s(?!\w)' % re.escape(name)
+            found += r'\s*=\s*%s' % re.escape(value) if value else r'(?!\s*[=("!:])'
+            part = re.sub(found, 'feature = "%s"' % feature_of(cfg), part)
+        out += [text[last:match.end()], part]
+        last = end
+    return "".join(out) + text[last:]
+
+
+def with_includes(text, out):
+    """The text with the files that a build script wrote in it, because the compiler has no `include!`."""
+    written = r'include!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"OUT_DIR"\s*\)\s*,\s*"/?([^"]+)"\s*,?\s*\)\s*,?\s*\)(\s*;)?'
+
+    def put(match):
+        inside = (out / match[1]).read_text(encoding="utf-8")
+        value = text[:match.start()].rstrip()[-1:] in ("=", "(", ",", "&", "[")
+        return "(%s)%s" % (inside, match[2] or "") if value else inside
+
+    return re.sub(written, put, text)
+
+
+def variables(package, crate):
+    """What Cargo gives to `env!`."""
+    version = package["version"]
+    numbers, _, pre = version.split("+")[0].partition("-")
+    major, minor, patch = numbers.split(".")
+    return {
+        "CARGO_PKG_NAME": package["name"], "CARGO_PKG_VERSION": version, "CARGO_PKG_VERSION_MAJOR": major,
+        "CARGO_PKG_VERSION_MINOR": minor, "CARGO_PKG_VERSION_PATCH": patch, "CARGO_PKG_VERSION_PRE": pre,
+        "CARGO_PKG_AUTHORS": ":".join(package.get("authors") or []),
+        "CARGO_PKG_DESCRIPTION": package.get("description") or "",
+        "CARGO_PKG_HOMEPAGE": package.get("homepage") or "",
+        "CARGO_PKG_REPOSITORY": package.get("repository") or "",
+        "CARGO_PKG_LICENSE": package.get("license") or "",
+        "CARGO_MANIFEST_DIR": str(Path(package["manifest_path"]).parent), "CARGO_CRATE_NAME": crate,
+    }
+
+
+def copy_package(package, folder):
+    """Copies a package, without what a build made, without links and without the packages in it."""
+    source = Path(package["manifest_path"]).parent
+
+    def left_out(where, names):
+        here = Path(where)
+        return [n for n in names if n in (".git", "target") or (here / n).is_symlink()
+                or (here / n / "Cargo.toml").is_file()]
+
+    shutil.copytree(source, folder, ignore=left_out)
+
+
+def root_in_place(folder, package, target, kind):
+    """Puts the root of a target where the compiler looks for it: src/lib.rs or src/main.rs."""
+    source = Path(package["manifest_path"]).parent
+    root = folder / Path(target["src_path"]).relative_to(source)
+    text = root.read_text(encoding="utf-8")
+    place = folder / "src"
+    if root.parent != place:
+        # The modules of a root are beside it, so they come with it.
+        shutil.copytree(root.parent, place, dirs_exist_ok=True, ignore=shutil.ignore_patterns("src"))
+    for other in ("lib.rs", "main.rs", "lib.rt", "main.rt"):
+        (place / other).unlink(missing_ok=True)
+    final = place / kind
+    final.write_text(text, encoding="utf-8", newline="")
+    return final
+
+
+def numbers(version):
+    return [int(n) for n in re.split(r"[-+]", version)[0].split(".")]
+
+
+def patch(folder, package, patches):
+    """Gives a crate its patch. The one of another version will do if it fits without a doubt."""
+    for file in folder.rglob("*.rs"):
+        lines = file.read_bytes()
+        if b"\r\n" in lines:
+            file.write_bytes(lines.replace(b"\r\n", b"\n"))
+
+    def fits(file, *more):
+        command = ["patch", "-p1", "--fuzz=0", "-s", "-f", "--no-backup-if-mismatch", "-d", str(folder)]
+        return subprocess.run(command + ["-i", str(file.resolve()), *more], stdout=subprocess.DEVNULL).returncode == 0
+
+    found = {}
+    for file in patches.glob(package["name"] + "-*.patch"):
+        version = file.stem[len(package["name"]) + 1:]
+        if version[:1].isdigit():
+            found[version] = file
+    own = package["version"]
+    if own in found:
+        if not fits(found[own]):
+            die("%s does not fit the sources" % found[own].name)
+        return True
+    near = [v for v in found if numbers(v)[0] == numbers(own)[0]]
+    for version in sorted(near, key=lambda v: abs(numbers(v)[-1] - numbers(own)[-1])):
+        if fits(found[version], "--dry-run"):
+            return fits(found[version])
+    if near:
+        newest = max(near, key=numbers)
+        print("from-cargo: %s %s goes without a patch. There is one for %s: cargo update -p %s --precise %s" % (
+            package["name"], own, newest, package["name"], newest), file=sys.stderr)
+    return False
+
+
+# Macros
+
+def macros_in(package):
+    """[(kind, name, attributes that go with it, function)] of a crate of macros, from the text of its root."""
+    text = Path(library_of(package)["src_path"]).read_text(encoding="utf-8")
+    found = []
+    for match in re.finditer(r"#\s*\[\s*proc_macro(_derive|_attribute)?\b\s*(\()?", text):
+        said = text[match.end():end_of(text, match.end())] if match[2] else ""
+        function = re.search(r"\bpub\s+fn\s+(\w+)", text[match.end():])
+        if not function:
+            continue
+        kind = {"_derive": "derive", "_attribute": "attribute", None: "function"}[match[1]]
+        helpers = re.search(r"\battributes\s*\(([^)]*)\)", said)
+        name = re.match(r"\s*(\w+)", said)[1] if kind == "derive" else function[1]
+        found.append((kind, name, re.findall(r"\w+", helpers[1]) if helpers else [], function[1]))
+    return found
+
+
+def without_marks(text):
+    """The root of a crate of macros as an ordinary library: the attributes that mark a macro are gone."""
+    out, last = [], 0
+    for match in re.finditer(r"#\s*\[\s*proc_macro(?:_derive|_attribute)?\b\s*(\()?", text):
+        end = text.index("]", end_of(text, match.end()) if match[1] else match.end()) + 1
+        out += [text[last:match.start()], "\n" * text.count("\n", match.start(), end)]
+        last = end
+    return "".join(out) + text[last:]
+
+
+def write_stub(folder, macros):
+    """What stands for a crate of macros in the program: its names, so that a `use` of them still holds."""
+    lines = ["// Written by from-cargo. The macros of this crate ran before the compiler."]
+    for _, name, _, _ in macros:
+        lines += ["#[macro_export]", "macro_rules! %s {" % name,
+                  "    ($($t:tt)*) => { compile_error!(\"from-cargo did not write out `%s`\"); };" % name, "}"]
+    (folder / "src").mkdir(parents=True)
+    (folder / "src" / "lib.rs").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="")
+
+
+def macro_program(args, packages, nodes, wanted_macros, said):
+    """Builds `expand` with these crates of macros in it, and returns the program."""
+    here = metadata([os.environ.get("CARGO", "cargo"), "metadata", "--locked", "--manifest-path",
+                     str(HERE / "expand" / "Cargo.toml")] + (["--offline"] if args.offline else []))
+    packages = dict(packages, **{p["id"]: p for p in here["packages"]})
+    ours = {n["id"]: n for n in here["resolve"]["nodes"]}
+    shared = {(p["name"], numbers(p["version"])[0]): p["id"] for p in here["packages"]}
+
+    def same(one):
+        key = (packages[one]["name"], numbers(packages[one]["version"])[0])
+        return shared[key] if key in SHARED else one
+
+    # A shared package gets what every version of it was asked for.
+    merged = {}
+    for one, node in [*nodes.items(), *ours.items()]:
+        entry = merged.setdefault(same(one), {"id": same(one), "features": set(), "deps": {}})
+        entry["features"] |= set(node["features"])
+        for link in node["deps"]:
+            if any(k["kind"] is None for k in link["dep_kinds"]):
+                entry["deps"][link["name"]] = dict(link, pkg=same(link["pkg"]))
+    merged = {i: dict(n, deps=list(n["deps"].values())) for i, n in merged.items()}
+    driver = here["resolve"]["root"]
+    order, links = closure(merged, sorted(wanted_macros) + [d["pkg"] for d in merged[driver]["deps"]], False)
+    names = crate_names(packages, order)
+    args.in_program = {one: names[one] for one in wanted_macros}
+
+    key = hashlib.sha256()
+    for one in order:
+        key.update(("%s %s\n" % (one, sorted(merged[one]["features"]))).encode())
+    for file in [Path(__file__), *sorted(HERE.glob("expand/**/*.rs")), *sorted(HERE.glob("proc_macro/**/*.rs")),
+                 *sorted(args.ported.glob("*.patch"))]:
+        key.update(file.read_bytes())
+    folder = args.to / "macros"
+    program, stamp = folder / "target/debug/expand", folder / "key"
+    if program.is_file() and stamp.is_file() and stamp.read_text() == key.hexdigest():
+        return program
+
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / "crates").mkdir(parents=True)
+    shutil.copytree(HERE / "proc_macro", folder / "crates" / "proc_macro")
+    shutil.copytree(HERE / "expand" / "src", folder / "crates" / "expand" / "src")
+    crates = {"proc_macro": {"path": "crates/proc_macro", "edition": "2021", "deps": ["proc_macro2"]}}
+    table = ["// Written by from-cargo.", "use proc_macro2::TokenStream;", "",
+             "pub enum Run {", "    One(fn(TokenStream) -> TokenStream),",
+             "    Two(fn(TokenStream, TokenStream) -> TokenStream),", "}", "",
+             "pub struct Entry {", "    pub kind: &'static str,", "    pub name: &'static str,",
+             "    pub package: &'static str,", "    pub helpers: &'static [&'static str],", "    pub run: Run,", "}",
+             "",
+             "pub fn table() -> Vec<Entry> {", "    vec!["]
+    for one in order:
+        package, name = packages[one], names[one]
+        features = set(merged[one]["features"])
+        if package["name"] in ("proc-macro2", "quote"):
+            features.discard("proc-macro")
+        script = {} if one in shared.values() else said.get(one, {})
+        if package["name"] == "proc-macro2":
+            script = {"cfgs": ["span_locations"]}  # What its build script says of the feature that `expand` asks for.
+        entry, _, root = make_crate(args, folder, name, package, library_of(package), "lib.rs", links[one], names,
+                                    script, features)
+        if package["name"] not in ("proc-macro2", "unicode-ident"):
+            entry["deps"].append("proc_macro")
+        if one in wanted_macros:
+            root.write_text(without_marks(root.read_text(encoding="utf-8")), encoding="utf-8", newline="")
+            for kind, macro, helpers, function in macros_in(package):
+                run_as = "Run::%s(%s::%s)" % ("Two" if kind == "attribute" else "One", name, function)
+                table.append('        Entry { kind: "%s", name: "%s", package: "%s", helpers: &[%s], run: %s },'
+                             % (kind, macro, name, ", ".join('"%s"' % h for h in helpers), run_as))
+        crates[name] = entry
+    table += ["    ]", "}", ""]
+    (folder / "crates/expand/src/table.rs").write_text("\n".join(table), encoding="utf-8", newline="")
+    crates["expand"] = {"path": "crates/expand", "edition": "2021",
+                        "deps": sorted({names[i] for i in wanted_macros} | {"proc_macro2", "quote", "syn"})}
+    write_manifest(folder, "expand", "0.1.0", crates)
+    print("from-cargo: building the macros of the project: %s" % ", ".join(sorted(names[i] for i in wanted_macros)),
+          file=sys.stderr)
+    done = subprocess.run([sys.executable, str(args.cargo_guizo), "build"], cwd=folder)
+    if done.returncode != 0 or not program.is_file():
+        die("the macros of the project do not build. Their sources are in %s" % folder)
+    stamp.write_text(key.hexdigest())
+    return program
+
+
+def write_manifest(folder, name, version, crates):
+    manifest = {"name": name, "version": version, "crates": crates}
+    (folder / "Rattle.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                                        encoding="utf-8", newline="")
+
+
+# Crates
+
+def make_crate(args, to, name, package, target, kind, links, names, said, features):
+    """Writes the folder of one crate. Returns its entry in the manifest, whether it has a patch, and its root."""
+    folder = to / "crates" / name
+    copy_package(package, folder)
+    patched = patch(folder, package, args.ported)
+    root = root_in_place(folder, package, target, kind)
+    cfgs, features = said.get("cfgs", []), list(features)
+    env = variables(package, name)
+    env.update((k, v) for k, v in said.get("env", []))
+    if said.get("out_dir"):
+        shutil.copytree(said["out_dir"], folder / "out")
+        env["OUT_DIR"] = str(folder / "out")
+        for file in (folder / "src").rglob("*.rs"):
+            text = file.read_text(encoding="utf-8")
+            file.write_text(with_includes(text, folder / "out"), encoding="utf-8", newline="")
+    if cfgs:
+        for file in (folder / "src").rglob("*.rs"):
+            text = file.read_text(encoding="utf-8")
+            file.write_text(cfgs_as_features(text, cfgs), encoding="utf-8", newline="")
+        features += [feature_of(cfg) for cfg in cfgs]
+    others = sorted((extern, names[one]) for extern, one in links if one in names and names[one] != extern)
+    if others:
+        with open(root, "a", encoding="utf-8", newline="") as file:
+            file.write("\n" + "".join("extern crate %s as %s;\n" % (b, a) for a, b in others))
+    entry = {"path": folder.relative_to(to).as_posix(), "edition": target["edition"],
+             "features": sorted(set(features)), "env": env,
+             "deps": sorted({names[one] for _, one in links if one in names}) + ["alloc"]}
+    return entry, patched, root
+
+
+def expand(args, program, folder, entry, reached, names, listed):
+    """Runs the macros that this crate can reach. reached: {id of a crate of macros: the names that lead to it}"""
+    command = [str(program)] + (["--test"] if args.dev else [])
+    command += [w for f in entry["features"] for w in ("--feature", f)]
+    for one, roots in sorted(reached.items()):
+        for kind, name, _, _ in listed[one]:
+            command += ["--macro", "%s:%s:%s:%s" % (kind, name, args.in_program[one], ",".join(sorted(roots)))]
+    files = sorted(str(f) for f in folder.rglob("*.rs") if "src" in f.relative_to(folder).parts
+                   or "out" in f.relative_to(folder).parts)
+    run(command + files, env=dict(os.environ, **entry["env"]))
+
+
+def options():
+    parser = argparse.ArgumentParser(prog="from-cargo", description=__doc__.partition("\n")[0])
+    parser.add_argument("-p", "--package", action="append", default=[])
+    parser.add_argument("--manifest-path", type=Path, default=Path("Cargo.toml"))
+    parser.add_argument("--features", action="append", default=[])
+    parser.add_argument("--no-default-features", action="store_true")
+    parser.add_argument("--offline", action="store_true", help="ask Cargo not to use the network")
+    parser.add_argument("--dev", action="store_true", help="with what only the tests of the packages need")
+    parser.add_argument("--to", type=Path, default=Path("target/guizo"))
+    parser.add_argument("--ported", type=Path, default=HERE / "ported", help="the folder of the patches")
+    parser.add_argument("--cargo-guizo", type=Path, default=HERE.parent / "cargo" / "cargo-guizo",
+                        help="what builds the macros of the project")
+    return parser.parse_args()
+
+
+def empty_folder(folder):
+    """The folder of the copies, without those of an earlier run. Nobody else's files go."""
+    mark = folder / "made-by-from-cargo"
+    if folder.exists() and any(folder.iterdir()):
+        if not mark.is_file():
+            die("%s has files and was not made by this program" % folder)
+        shutil.rmtree(folder / "crates", ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    mark.write_text("A run of from-cargo replaces what is here.\n", encoding="utf-8", newline="")
+    return folder.resolve()
+
+
+def main():
+    args = options()
+    if not args.manifest_path.is_file():
+        die("there is no %s" % args.manifest_path)
+    meta = metadata(cargo(args, "metadata"))
+    packages = {p["id"]: p for p in meta["packages"]}
+    macros = {i for i, p in packages.items() if any("proc-macro" in t["kind"] for t in p["targets"])}
+    whole = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    # What only a crate of macros needs is not in the program.
+    nodes = {i: dict(n, deps=[] if i in macros else n["deps"]) for i, n in whole.items()}
+    roots = wanted(meta, args.package)
+    order, links = closure(nodes, roots, args.dev)
+    macros &= set(order)
+    names = crate_names(packages, order)
+    listed = {one: macros_in(packages[one]) for one in macros}
+    scripts = order + (closure(whole, sorted(macros), False)[0] if macros else [])
+    said = built(args, [i for i in scripts if any("custom-build" in t["kind"] for t in packages[i]["targets"])])
+
+    args.to = empty_folder(args.to)
+    program = None
+    if macros:
+        program = macro_program(args, packages, whole, macros, said)
+    # {package: {crate of macros: the names in its source that lead there}}
+    reach = {}
+    for one in order:
+        reach[one] = defaultdict(set)
+        for extern, other in links[one]:
+            for macro in {other} if other in macros else reach[other]:
+                reach[one][macro].add(extern)
+
+    crates, patched, written = {}, set(), 0
+    for one in order:
+        package = packages[one]
+        if one in macros:
+            write_stub(args.to / "crates" / names[one], listed[one])
+            crates[names[one]] = {"path": "crates/" + names[one], "edition": "2021", "tests": False, "deps": []}
+            continue
+        targets = [(names[one], library_of(package), "lib.rs")] if one in names else []
+        for target in package["targets"] if one in roots else []:
+            if "bin" in target["kind"]:
+                name = rust_name(target["name"]).lower()
+                targets.append((name + "_bin" if name in names.values() else name, target, "main.rs"))
+        for name, target, kind in targets:
+            own, reached = list(links[one]), {m: set(r) for m, r in reach[one].items()}
+            if kind == "main.rs" and one in names:
+                own.append((rust_name(library_of(package)["name"]), one))
+            entry, changed, _ = make_crate(args, args.to, name, package, target, kind, own, names, said.get(one, {}),
+                                           nodes[one]["features"])
+            if reached:
+                expand(args, program, args.to / entry["path"], entry, reached, names, listed)
+                written += 1
+            if one not in roots:
+                entry["tests"] = False
+            crates[name] = entry
+            patched |= {package["name"]} if changed else set()
+    first = packages[roots[0]]
+    write_manifest(args.to, re.sub(r"[^a-z0-9]", "", first["name"].lower()), first["version"].split("-")[0], crates)
+    print("%s: %d crates, %d with a patch, %d read for macros" % (args.to, len(crates), len(patched), written))
+
+
+if __name__ == "__main__":
+    main()

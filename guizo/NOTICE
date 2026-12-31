@@ -141,3 +141,8 @@ guizo/learn
   modified version of Rattle, at commit 5df780472f4eddcf3474e9d632e3d56067ed9c72, under Apache-2.0, Copyright 2026
   Rattle contributors. Rishi Jindal wrote it. The programs of guizo/learn/rattle come from its rattle/tests/learn and
   rattle/tests/repairs. Each file of code that the fork changed says so.
+
+guizo/crates/ported
+  Patches for crates of crates.io, with lines of the crates that they change. The first line of each patch names the
+  crate, its licence and its repository. The code is of the authors of those crates, and their licences are in the
+  folder licenses there.

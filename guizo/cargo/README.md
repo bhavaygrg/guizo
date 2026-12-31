@@ -12,6 +12,8 @@ This runs the tests of a program, times it, shows which lines ran, looks for inp
 - **Level**<br>PORTED. It is a program in Python, and no proof is about it
 - **Tests**<br>The ones that came with it, without those [named below](#what-was-left-out), and [`test_guizo.py`](tests/test_guizo.py)
 
+A project of Cargo with crates from crates.io starts with [`from-cargo`](../crates/README.md).
+
 ## Use it
 
 `guizo test`, `guizo bench`, `guizo coverage` and `guizo fuzz` came with v0.1.0-alpha.5 of [the toolchain](../toolchain/README.md), and need Python 3.11 or later. They call `cargo-guizo`, in the same folder `bin`. The others are commands of `cargo-guizo`. If you have Cargo, `cargo guizo` is the same command.

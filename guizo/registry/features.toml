@@ -68,7 +68,7 @@ missing = "A proof for every safe program, and time"
 id = "command"
 name = "The command `guizo`"
 there = "`new`, `check`, `prove`, `run` and `test`"
-missing = "Crates from crates.io"
+missing = "Most crates from crates.io"
 
 [[area]]
 id = "tools"
@@ -245,9 +245,11 @@ note = "The dialect is close to Rust, and not all of it. Expect to edit what you
 [[feature]]
 area = "language"
 name = "Procedural macros"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "no procedural macro or build script"
+state = "partly"
+origin = "guizo"
+file = "guizo/crates/from-cargo"
+shows = "what a crate of macros writes, derives among it, is written out before the compiler sees the file"
+note = "The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`."
 
 [[feature]]
 area = "language"
@@ -1243,7 +1245,16 @@ run = "cargo"
 test = "run-with-package"
 file = "guizo/cargo/cargo-guizo"
 shows = "def cmd_add("
-note = "Packages come from a folder, an archive or a git repository, and there is a lock file. Nothing comes from crates.io. The command is `cargo-guizo`."
+note = "Packages come from a folder, an archive or a git repository, and there is a lock file. The command is `cargo-guizo`."
+
+[[feature]]
+area = "command"
+name = "Crates from crates.io"
+state = "partly"
+origin = "guizo"
+file = "guizo/crates/tests/compare.py"
+shows = "Both have to print the same bytes and end with the same status."
+note = "`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2` and some more. Most crates do not build yet."
 
 # Tools
 

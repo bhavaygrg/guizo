@@ -993,7 +993,7 @@ class Build(Base):
             self.assertNotIn("Downloading", err)
             # `test` has no such option: it uses what that build left in `target`, and asks no server
             write(folder / "tests/api.rt", "fn main() {}\n")
-            code, out, err = self.run_in(folder, "test", "--no-run", "--compiler", str(self.compiler))
+            code, out, err = self.run_in(folder, "test", "--no-run", "--no-doc", "--compiler", str(self.compiler))
             self.assertEqual(code, 0, out + err)
 
     def test_check_run_and_coverage_take_archives_too_and_a_path_from_the_folder_you_are_in(self):
@@ -1088,6 +1088,67 @@ class Build(Base):
             self.assertIn("a name has only lowercase letters", err)
             self.assertFalse((folder / "target/packages").exists(), (name, version))
             shutil.rmtree(folder)
+
+
+class RustCrates(Base):
+    """What `Rattle.json` says of a crate that came from Cargo: its features, edition and variables, and
+    that its tests are not for this package to run."""
+
+    def crate_with(self, **entry):
+        folder = self.two_crates()
+        manifest = json.loads((folder / "Rattle.json").read_text(encoding="utf-8"))
+        manifest["crates"]["app_a"].update(entry)
+        write(folder / "Rattle.json", json.dumps(manifest))
+        return folder
+
+    def test_every_step_that_reads_the_crate_gets_its_options(self):
+        folder = self.crate_with(features=["std", "a-b"], edition="2018", env={"CARGO_PKG_VERSION": "1.2 b"})
+        code, _, err = self.build(folder)
+        self.assertEqual(code, 0, err)
+        wanted = ["--feature", "app_a/a-b", "--feature", "app_a/std", "--edition", "app_a/2018",
+                  "--env", "app_a/CARGO_PKG_VERSION=1.2 b"]
+        with_them = [c for c in (call[0] for call in self.fake.calls) if "--feature" in c]
+        for command in with_them:
+            start = command.index("--feature")
+            self.assertEqual(command[start:start + len(wanted)], wanted)
+        for step in ("interface", "build"):
+            self.assertIn(step, [c[1] for c in with_them])
+        for command in with_them:
+            if command[1] != "build":
+                self.assertEqual(command[command.index("--crate-name") + 1], "app_a")
+
+    def test_a_crate_without_options_has_none(self):
+        code, _, err = self.build(self.two_crates())
+        self.assertEqual(code, 0, err)
+        for command, _ in self.fake.calls:
+            self.assertFalse({"--feature", "--edition", "--env"} & set(command))
+
+    def test_options_that_cannot_be_are_refused(self):
+        for entry, words in (({"features": "std"}, "`features` of the crate `app_a`"),
+                             ({"features": ["--output"]}, "list of names of features"),
+                             ({"edition": 2021}, "`edition` of the crate `app_a`"),
+                             ({"edition": "2022"}, "has to be \"2015\""),
+                             ({"env": ["A"]}, "`env` of the crate `app_a`"),
+                             ({"env": {"A=B": "c"}}, "object of names and texts"),
+                             ({"env": {"A": 1}}, "object of names and texts"),
+                             ({"tests": "no"}, "`tests` of the crate `app_a`")):
+            with self.subTest(entry):
+                code, _, err = self.build(self.crate_with(**entry))
+                self.assertEqual((code, words in err), (1, True), err)
+                shutil.rmtree(self.work / "app")
+        self.assertEqual(self.fake.calls, [])
+
+    def test_the_tests_of_a_crate_can_be_left_out(self):
+        for entry, wanted in (({}, ["app", "app_a", "app_b"]), ({"tests": False}, ["app", "app_b"])):
+            with self.subTest(entry):
+                self.fake.calls.clear()
+                folder = self.crate_with(**entry)
+                write(folder / "crates/app_a/src/lib.rt", "/// ```\n/// app_a::a();\n/// ```\npub fn a() {}\n")
+                self.run_in(folder, "test", "--no-run", "--no-doc", "--compiler", str(self.compiler))
+                asked = [c[c.index("--crate-name") + 1] for c in self.fake.commands("test-list")]
+                self.assertEqual(sorted(asked), wanted)
+                self.assertEqual("app_a" in cargo_guizo.collect_doc_tests(folder), not entry)
+                shutil.rmtree(folder)
 
 
 class Windows(Base):

@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 151 things that you may look for in a language. 115 work, 25 work in part, and 11 are not there yet.
+This page has 152 things that you may look for in a language. 115 work, 27 work in part, and 10 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -44,9 +44,9 @@ Most of this is not our work. Of the 115 that work, 82 came with Rattle, which A
 - **Raw pointers**: works<br>**Shown by:** [`//tests/dialect/raw_writes:raw_writes_test`](../../rattle/tests/dialect/raw_writes/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **A panic when a sum overflows**: works<br>**Shown by:** [`//tests/dialect/panics:add_test`](../../rattle/tests/dialect/panics/add.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>A panic ends the process. Nothing unwinds, and no destructor runs.
 - **Files that end in `.rs`**: works<br>**Shown by:** [`//tests/dialect/edition_2018:edition_2018_test`](../../rattle/tests/dialect/edition_2018/src/main.rs)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The dialect is close to Rust, and not all of it. Expect to edit what you bring.
+- **Procedural macros**: partly<br>**Shown by:** [from-cargo](../../guizo/crates/from-cargo)<br>**From:** Guizo<br>The compiler has none. `from-cargo` runs the macros of a project in a program of their own and gives the compiler what they wrote. The derives of `serde`, `thiserror`, `strum` and `bytemuck` work, and `async-trait`.
 - **`union`, `static mut` and `repr(packed)`**: partly<br>**Shown by:** [main.rt](../../rattle/tests/dialect/unions/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has them, and `unsafe` is asked for to name a `static mut`.
 - **`include_bytes!`**: partly<br>**Shown by:** [literals.rt](../../rattle/tests/dialect/scopes/src/literals.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>The compiler to download does not have it yet. The one that this tree builds has it.
-- **Procedural macros**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)
 - **`asm!`**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>There are whole functions in assembly instead, in [C and Rust](#c-and-rust).
 
 ## Types and traits
@@ -166,7 +166,8 @@ Most of this is not our work. Of the 115 that work, 82 came with Rattle, which A
 - **`guizo new`**: works<br>**Shown by:** [`page-write`](../../guizo/toolchain/try.sh)<br>**From:** Guizo
 - **A refusal of an axiom that nobody allowed**: works<br>**Shown by:** [`own-axiom`](../../guizo/toolchain/try.sh)<br>**From:** Guizo
 - **`guizo test`**: works<br>**Shown by:** [`test`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>A test proves nothing.
-- **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. Nothing comes from crates.io. The command is `cargo-guizo`.
+- **Packages, and the commands of Cargo**: partly<br>**Shown by:** [`run-with-package`](../../guizo/cargo/cargo-guizo)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Packages come from a folder, an archive or a git repository, and there is a lock file. The command is `cargo-guizo`.
+- **Crates from crates.io**: partly<br>**Shown by:** [compare.py](../../guizo/crates/tests/compare.py)<br>**From:** Guizo<br>`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2` and some more. Most crates do not build yet.
 
 ## Tools
 

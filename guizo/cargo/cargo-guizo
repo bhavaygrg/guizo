@@ -3720,7 +3720,8 @@ def run_own_tests(jobs, packages, args):
         job = Build(argparse.Namespace(manifest_path=None, folder=folder, compiler=args.compiler,
                                        offline=False), "test")
         job.out = own_path(job.out / "unit", job.root)
-        own = [c for c in job.project.crates.values() if c.package is job.project.package and c.group == "bin"]
+        own = [c for c in job.project.crates.values()
+               if c.package is job.project.package and c.group == "bin" and c.tested]
         try:
             for crate in own:
                 result = run_crate_tests(job, crate, words, args.no_run, tally)
@@ -4175,8 +4176,11 @@ def doc_crates(package):
 def collect_doc_tests(package):
     """{crate name: [DocTest]} for the libraries of the package, in file and line order."""
     tests = {}
+    crates = _json_object(package / MANIFEST).get("crates")
     for name, root, _ in doc_crates(package):
         found = []
+        if crates[name].get("tests") is False:
+            continue
         for file, prefix, text in module_files(root):
             blocks, _ = scan_doc_comments(text)
             shown = file.relative_to(package).as_posix()
@@ -6170,6 +6174,8 @@ class Crate:
         self.name, self.folder, self.root, self.kind = name, folder, root, kind
         self.deps, self.package = deps, package
         self.test_deps = []  # what only the package's own tests and examples may use besides
+        self.tested = True  # not of a crate that says `"tests": false`, which somebody else has to test
+        self.options = []  # the features, the edition and the variables of its `.rs` files
         self.group, self.shown = "bin", name  # what `--bin` picks, and the name that a user sees
         self.sources = folder / "src"  # every file below it counts for a build being fresh
         self.output = (name,)  # the program's place in the profile's folder
@@ -6206,6 +6212,26 @@ def _crate_path(folder, text, where):
     return folder if text == "." else folder.joinpath(*[p for p in text.split("/") if p != "."])
 
 
+_FEATURE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_+.-]*\Z")
+_VARIABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+def _crate_options(name, entry, where):
+    """The options of the compiler for `features`, `edition` and `env` of a crate, which are about its
+    `.rs` files: what Cargo would give to rustc for them."""
+    features, edition, env = entry.get("features", []), entry.get("edition"), entry.get("env", {})
+    if type(features) is not list or any(type(f) is not str or not _FEATURE.match(f) for f in features):
+        die("`features` of %s has to be a list of names of features" % where)
+    if edition is not None and edition not in ("2015", "2018", "2021", "2024"):
+        die("`edition` of %s has to be \"2015\", \"2018\", \"2021\" or \"2024\"" % where)
+    if type(env) is not dict or any(not _VARIABLE.match(k) or type(v) is not str or "\0" in v
+                                    for k, v in env.items()):
+        die("`env` of %s has to be an object of names and texts" % where)
+    options = [part for f in sorted(set(features)) for part in ("--feature", "%s/%s" % (name, f))]
+    options += ["--edition", "%s/%s" % (name, edition)] if edition else []
+    return options + [part for k in sorted(env) for part in ("--env", "%s/%s=%s" % (name, k, env[k]))]
+
+
 def _read_crates(project, package, manifest, manifest_file):
     crates = manifest.get("crates")
     if type(crates) is not dict or not crates:
@@ -6234,6 +6260,10 @@ def _read_crates(project, package, manifest, manifest_file):
         kind, root = found[0]
         project.crates[name] = Crate(name, folder, root, kind, deps, package)
         project.crates[name].test_deps = test_deps
+        project.crates[name].options = _crate_options(name, entry, where)
+        project.crates[name].tested = entry.get("tests", True)
+        if type(project.crates[name].tested) is not bool:
+            die("`tests` of %s has to be true or false" % where)
 
 
 _PROGRAM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*\Z")
@@ -6790,6 +6820,7 @@ class Build:
         command += ["--crate-name", crate.name, "--output", path(part),
                     "--library-crates", ",".join(libraries)]
         command += ["%s=%s.rti" % (lib, self.compiler.library(lib)) for lib in libraries]
+        command += [part for name in order for part in self.project.crates[name].options]
         return command + [self.listed(name, path(self.project.crates[name].root)) for name in order]
 
     # a program that calls the C library
@@ -6910,7 +6941,7 @@ class Build:
         """The commands of `library`, with each path of the project as `path` names it."""
         libs = self.libraries()
         common = ["--library-crates", ",".join(libs), "--crate-name", crate.name] + self.target_flags()
-        interfaces = self.interfaces(crate, [below[dep] for dep in direct], path)
+        interfaces = self.interfaces(crate, [below[dep] for dep in direct], path) + crate.options
         root = path(root)
         exe = str(self.compiler.exe)
         commands = [
@@ -6944,7 +6975,7 @@ class Build:
         command = [str(self.compiler.exe), "test-list", "--library-crates", ",".join(libs),
                    "--crate-name", crate.name, "--output", self.path(out)]
         status, shown, err = self.run(command + self.interfaces(crate, self.own_deps(crate), self.path)
-                                       + [self.path(crate.root)])
+                                       + crate.options + [self.path(crate.root)])
         if status != 0 and err.strip() == "error: `%s` has no tests" % crate.name:
             return []
         self.show_output(shown, err)

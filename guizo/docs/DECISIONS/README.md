@@ -19,6 +19,7 @@ Architecture decision records. One file per decision, numbered in order, never r
 | [0013](0013-sockets-of-virtual-machines.md) | A program may open a socket between a virtual machine and its host. | Accepted |
 | [0014](0014-one-source-for-other-systems.md) | A program for macOS or Windows is built by `rustc`, from the source that Guizo builds for Linux. | Accepted |
 | [0015](0015-the-core-of-open-rattle.md) | The core of Open Rattle is taken whole, and a file is compared with it too. | Accepted |
+| [0016](0016-macros-before-the-compiler.md) | The macros of a crate run in a program of their own, before the compiler. | Accepted |
 
 ## When a record is needed
 

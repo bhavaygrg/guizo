@@ -1,0 +1,109 @@
+bytemuck 1.25.2, Zlib OR Apache-2.0 OR MIT, https://github.com/Lokathor/bytemuck
+Changed by the Guizo project so that its compiler takes the crate. The code is of its authors.
+
+--- a/src/allocation.rs
++++ b/src/allocation.rs
+@@ -559,7 +559,7 @@
+ }
+ 
+ /// An extension trait for `TransparentWrapper` and alloc types.
+-pub trait TransparentWrapperAlloc<Inner: ?Sized>:
++pub trait TransparentWrapperAlloc<Inner>:
+   TransparentWrapper<Inner>
+ {
+   /// Convert a vec of the inner type into a vec of the wrapper type.
+@@ -769,7 +769,7 @@
+   }
+ }
+ 
+-impl<I: ?Sized, T: ?Sized + TransparentWrapper<I>> TransparentWrapperAlloc<I>
++impl<I, T: TransparentWrapper<I>> TransparentWrapperAlloc<I>
+   for T
+ {
+ }
+--- a/src/internal.rs
++++ b/src/internal.rs
+@@ -353,7 +353,7 @@
+ pub(crate) unsafe fn try_cast_slice<A: Copy, B: Copy>(
+   a: &[A],
+ ) -> Result<&[B], PodCastError> {
+-  let input_bytes = core::mem::size_of_val::<[A]>(a);
++  let input_bytes = a.len() * size_of::<A>();
+   // Note(Lokathor): everything with `align_of` and `size_of` will optimize away
+   // after monomorphization.
+   if align_of::<B>() > align_of::<A>()
+@@ -381,7 +381,7 @@
+ pub(crate) unsafe fn try_cast_slice_mut<A: Copy, B: Copy>(
+   a: &mut [A],
+ ) -> Result<&mut [B], PodCastError> {
+-  let input_bytes = core::mem::size_of_val::<[A]>(a);
++  let input_bytes = a.len() * size_of::<A>();
+   // Note(Lokathor): everything with `align_of` and `size_of` will optimize away
+   // after monomorphization.
+   if align_of::<B>() > align_of::<A>()
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -96,7 +96,7 @@
+ use core::arch::wasm32;
+ #[cfg(target_arch = "x86")]
+ use core::arch::x86;
+-#[cfg(target_arch = "x86_64")]
++#[cfg(all(target_arch = "x86_64", feature = "core_arch"))]
+ use core::arch::x86_64;
+ //
+ use core::{
+--- a/src/pod.rs
++++ b/src/pod.rs
+@@ -136,7 +136,7 @@
+ );
+ 
+ impl_unsafe_marker_for_simd!(
+-  #[cfg(target_arch = "x86_64")]
++  #[cfg(all(target_arch = "x86_64", feature = "core_arch"))]
+   unsafe impl Pod for x86_64::{
+     __m128i, __m128, __m128d,
+     __m256i, __m256, __m256d,
+--- a/src/transparent.rs
++++ b/src/transparent.rs
+@@ -121,7 +121,7 @@
+ /// #[transparent(usize)]
+ /// struct Wrapper(usize, MyZst); // MyZst does not implement Zeroable
+ /// ```
+-pub unsafe trait TransparentWrapper<Inner: ?Sized> {
++pub unsafe trait TransparentWrapper<Inner>: Sized {
+   /// Convert the inner type into the wrapper type.
+   #[inline]
+   fn wrap(s: Inner) -> Self
+--- a/src/zeroable_in_option.rs
++++ b/src/zeroable_in_option.rs
+@@ -50,8 +50,6 @@
+         unsafe impl<$($ArgTy,)* R> ZeroableInOption for unsafe fn($($ArgTy,)*) -> R {}
+         unsafe impl<$($ArgTy,)* R> ZeroableInOption for extern "C" fn($($ArgTy,)*) -> R {}
+         unsafe impl<$($ArgTy,)* R> ZeroableInOption for unsafe extern "C" fn($($ArgTy,)*) -> R {}
+-        unsafe impl<$($ArgTy,)* R> ZeroableInOption for extern "system" fn($($ArgTy,)*) -> R {}
+-        unsafe impl<$($ArgTy,)* R> ZeroableInOption for unsafe extern "system" fn($($ArgTy,)*) -> R {}
+         #[cfg(all(target_os="windows", target_arch = "x86"))]
+         unsafe impl<$($ArgTy,)* R> ZeroableInOption for extern "stdcall" fn($($ArgTy,)*) -> R {}
+         #[cfg(all(target_os="windows", target_arch = "x86"))]
+--- a/src/zeroable.rs
++++ b/src/zeroable.rs
+@@ -65,10 +65,6 @@
+ // `T: ?Sized where <T as core::ptr::Pointee>::Metadata: Zeroable`.
+ unsafe impl<T> Zeroable for *mut T {}
+ unsafe impl<T> Zeroable for *const T {}
+-unsafe impl<T> Zeroable for *mut [T] {}
+-unsafe impl<T> Zeroable for *const [T] {}
+-unsafe impl Zeroable for *mut str {}
+-unsafe impl Zeroable for *const str {}
+ 
+ unsafe impl<T: ?Sized> Zeroable for PhantomData<T> {}
+ unsafe impl Zeroable for PhantomPinned {}
+@@ -215,7 +211,7 @@
+ );
+ 
+ impl_unsafe_marker_for_simd!(
+-  #[cfg(target_arch = "x86_64")]
++  #[cfg(all(target_arch = "x86_64", feature = "core_arch"))]
+     unsafe impl Zeroable for x86_64::{
+         __m128i, __m128, __m128d,
+         __m256i, __m256, __m256d,

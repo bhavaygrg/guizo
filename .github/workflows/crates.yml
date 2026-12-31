@@ -1,0 +1,65 @@
+# Copyright 2026 Caio Figueirôa
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds small projects that use crates of crates.io with Cargo and with the published compiler, and asks that
+# the two programs print the same. guizo/crates/README.md says how, and what does not work.
+#
+# It runs code that other people wrote, so it has no secret and can only read.
+name: crates
+
+on:
+  push:
+    branches: [main, guizo/try-crates]
+    paths:
+      - "guizo/crates/**"
+      - "guizo/cargo/cargo-guizo"
+      - "guizo/toolchain/released.toml"
+      - ".github/workflows/crates.yml"
+  pull_request:
+    paths:
+      - "guizo/crates/**"
+      - "guizo/cargo/cargo-guizo"
+      - "guizo/toolchain/released.toml"
+      - ".github/workflows/crates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            guizo
+      # The version and its sum are the ones that the site offers: guizo/toolchain/released.toml names the record.
+      - name: The published compiler
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          record=guizo/measurements/$(sed -n 's/^record = "\(.*\)"$/\1/p' guizo/toolchain/released.toml)
+          version=$(jq -er .build_info.version "$record")
+          archive=guizo-x86_64-linux.tar.zst
+          sum=$(jq -er --arg file "$archive" '.files[] | select(.file == $file) | .sha256' "$record")
+          gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --dir "$RUNNER_TEMP"
+          echo "$sum  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar --zstd -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/unpacked"
+          rm "$RUNNER_TEMP/$archive"
+          echo "GUIZO_HOME=$RUNNER_TEMP/unpacked/guizo-x86_64-linux" >> "$GITHUB_ENV"
+          echo "The compiler is of $version." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The same program with both
+        shell: bash
+        run: |
+          cargo --version
+          python3 -B guizo/crates/tests/compare.py | tee compared.txt
+          { echo '```'; cat compared.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
