@@ -150,7 +150,7 @@ jobs:
       - name: The tables of targeted mutations fit the code
         run: python3 guizo/tools/run.py mutation-gate --check guizo/ci/mutations/ci-shell.tsv guizo/ci/mutations/tools-py.tsv
       - name: Each targeted mutation of a CI script is noticed
-        run: python3 guizo/tools/run.py mutation-gate --markdown "$GITHUB_STEP_SUMMARY" guizo/ci/mutations/ci-shell.tsv
+        run: python3 guizo/tools/run.py mutation-gate --timeout 240 --markdown "$GITHUB_STEP_SUMMARY" guizo/ci/mutations/ci-shell.tsv
       - name: Each targeted mutation of a tool is noticed
         if: ${{ !cancelled() }}
         run: python3 guizo/tools/run.py mutation-gate --markdown "$GITHUB_STEP_SUMMARY" guizo/ci/mutations/tools-py.tsv
