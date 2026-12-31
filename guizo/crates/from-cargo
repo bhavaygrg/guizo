@@ -501,6 +501,75 @@ def write_manifest(folder, name, version, crates):
 
 # Crates
 
+def inside(text, start):
+    """The place of the `>` that closes the `<` before start."""
+    depth, at = 1, start
+    while at < len(text) and depth:
+        depth += {"<": 1, ">": 0 if text[at - 1] in "-=" else -1}.get(text[at], 0)
+        at += 1
+    return at - 1
+
+
+def with_any(text):
+    """The text where a function that asks for `type_name::<E>()` of its own `E` says that `E` is `Any`. The compiler
+    reads the name from what `Any` gives, and a caller has a type without borrows there in almost every program."""
+    for match in reversed(list(re.finditer(r"\btype_name::<(\w+)>\(\)", text))):
+        heads = list(re.finditer(r"\bfn\s+\w+\s*(<)?", text[:match.start()]))
+        if not heads or not heads[-1][1]:
+            continue
+        start = heads[-1].end()
+        end = inside(text, start)
+        one = re.search(r"(?:^|,)\s*%s\s*(:?)" % match[1], text[start:end])
+        if not one:
+            continue
+        # The bounds end at the comma of the next parameter, which is outside every bracket.
+        at, depth = start + one.end(), 0
+        while at < end and (depth or text[at] != ","):
+            depth += 1 if text[at] in "<([" else -1 if text[at] in ")]" or (text[at] == ">" and text[at - 1] != "-") else 0
+            at += 1
+        if not re.search(r"\bAny\b", text[start + one.end():at]):
+            bounds = text[:at].rstrip()
+            text = bounds + (" + " if one[1] else ": ") + "::core::any::Any" + text[len(bounds):]
+    return text
+
+
+def with_unsafe_changes(text):
+    """The text of an edition before 2024, where `env::set_var` and `env::remove_var` are safe to call. The compiler has
+    them as 2024 does, so each call gets an `unsafe` block."""
+    out, last = [], 0
+    for match in re.finditer(r"(?<![\w:])(?:(?:::)?std::)?env::(?:set_var|remove_var)\s*\(", text):
+        begun = text.rfind("\n", 0, match.start()) + 1
+        if match.start() < last or "//" in text[begun:match.start()] or re.search(r"unsafe\s*\{\s*$", text[:match.start()]):
+            continue
+        depth, at, quoted = 1, match.end(), False
+        while at < len(text) and depth:
+            if quoted:
+                at += text[at] == "\\"
+                quoted = text[at:at + 1] != '"'
+            else:
+                quoted = text[at] == '"'
+                depth += {"(": 1, ")": -1}.get(text[at], 0)
+            at += 1
+        out += [text[last:match.start()], "unsafe { ", text[match.start():at], " }"]
+        last = at
+    return "".join(out) + text[last:]
+
+
+def with_static_boxes(text):
+    """The text where a closure's parameter `Box<dyn Trait>` is `Box<dyn Trait + 'static>`. The compiler takes the first
+    one for a box that may borrow, and then refuses to give it to a thread."""
+    def fixed(match):
+        said, at = match[0], 0
+        while (at := said.find("Box<dyn ", at)) >= 0:
+            at += len("Box<")
+            end = inside(said, at)
+            if not re.search(r"\+\s*'\w+\s*$", said[at:end]):
+                said = said[:end] + " + 'static" + said[end:]
+        return said
+
+    return re.sub(r"(?<=[(=,{])(\s*(?:move\s+)?)\|[^|;{}]*:[^|;{}]*\bBox<dyn [^|;{}]*\|", fixed, text)
+
+
 def make_crate(args, to, name, package, target, kind, links, names, said, features):
     """Writes the folder of one crate. Returns its entry in the manifest, whether it has a patch, and its root."""
     folder = to / "crates" / name
@@ -511,6 +580,13 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
     for file in (folder / "src").rglob("*.rs"):
         text = file.read_text(encoding="utf-8")
         changed = of_an_edition(text, target["edition"])
+        if changed != text:
+            file.write_text(changed, encoding="utf-8", newline="")
+    for file in (folder / "src").rglob("*.rs") if not package["source"] else ():
+        text = file.read_text(encoding="utf-8")
+        changed = with_static_boxes(with_any(text))
+        if target["edition"] < "2024":
+            changed = with_unsafe_changes(changed)
         if changed != text:
             file.write_text(changed, encoding="utf-8", newline="")
     cfgs, features = said.get("cfgs", []), list(features)
