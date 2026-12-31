@@ -1,5 +1,6 @@
 // Copyright 2026 Open Rattle contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: the functions that `Command` calls.
 
 //! The Windows functions that a program may import: a closed list, the DLL and the name of each. Windows code
 //! declares them in `unsafe extern "win64"` blocks, and the link refuses a function that is not here (see

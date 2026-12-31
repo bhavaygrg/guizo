@@ -146,3 +146,9 @@ guizo/crates/ported
   Patches for crates of crates.io, with lines of the crates that they change. The first line of each patch names the
   crate, its licence and its repository. The code is of the authors of those crates, and their licences are in the
   folder licenses there.
+
+rattle/library/unproved/windows and four programs of rattle/tests/windows/library
+  From rattle/library/windows and rattle/tests/windows of lambda-world-zen/rattle-zen
+  (https://github.com/lambda-world-zen/rattle-zen), a modified version of Rattle, at commit
+  7ba930c0da791bd5e48c6f04a87bb947c404acfa, under Apache-2.0, Copyright 2026 Qubitpage. Each file says that the fork
+  changed it.

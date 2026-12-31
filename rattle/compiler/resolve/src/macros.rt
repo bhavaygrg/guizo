@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: an `Index` impl for `str` or a slice.
 
 //! Expanding the calls outside bodies.
 //!
