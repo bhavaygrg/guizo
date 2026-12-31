@@ -9,7 +9,7 @@
 
 **Guizo is a language close to Rust in which a program carries its own proof.** The proof is checked from the compiler's intermediate form down to a model of the machine code ([what is trusted](../guizo/docs/TRUSTED_COMPUTING_BASE.md)).
 
-It is an independent, unofficial fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic published as a research preview and does not maintain. Here, faults get corrected: [each correction](https://guizo-lang.org/faults/) has a test that fails without it. The compiler installs with one command.
+It is an independent, unofficial fork of [Rattle](https://github.com/anthropics/rattle), which Anthropic published as a research preview and does not maintain. Here, faults get corrected: [each correction](https://guizo-lang.org/faults/) has a test that fails without it. The compiler installs with one command. See how it compares with [Rattle](#why-not-plain-rattle), with [Blood](#why-not-blood) and with [the other forks](#which-fork-is-for-you).
 
 Experimental and not audited. Not affiliated with Anthropic. AI agents wrote most of what the fork added.
 
