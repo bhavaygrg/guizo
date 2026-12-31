@@ -1628,6 +1628,15 @@ note = "Agrees with the `zipfile` of Python both ways on 300 archives, on a mach
 
 [[feature]]
 area = "programs"
+name = "XML, read and written"
+state = "partly"
+origin = "guizo"
+file = "guizo/stack/xml/src/reader.rs"
+shows = "pub fn parse(bytes"
+note = "With namespaces, and without a DTD, a schema or XPath. Takes and refuses the same documents as the parser of Python on 40,000 drawn from a seed, on a machine of the project. No public run has it yet. Tested, not proved."
+
+[[feature]]
+area = "programs"
 name = "A small SQL database in one file"
 state = "works"
 origin = "db"

@@ -22,6 +22,7 @@ zip:zip:compress
 ws:ws:http,compress
 json:json:
 number:number:
+xml:xml:
 csv:csv:
 toml:toml:
 ui-web:ui_web:ui,ui_state,json

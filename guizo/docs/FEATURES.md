@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 158 things that you may look for in a language. 129 work, 23 work in part, and 6 are not there yet.
+This page has 159 things that you may look for in a language. 129 work, 24 work in part, and 6 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -213,6 +213,7 @@ Most of this is not our work. Of the 129 that work, 84 came with Rattle, which A
 - **Exact decimal numbers and integers of any size**: partly<br>**Shown by:** [decimal.rs](../../guizo/stack/number/src/decimal.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>Sums, products, division and rounding agree with the `decimal` of Python on 4,400 cases, on a machine of the project. No public run has them yet. There is no square root and no logarithm. Tested, not proved.
 - **Trying again, a limit on calls, and a pool of connections**: partly<br>**Shown by:** [backoff.rs](../../guizo/stack/retry/src/backoff.rs)<br>**From:** Guizo<br>Waits that double and are drawn at random, exact rates for all or for each key, and a pool with a limit, for the tasks of one thread. Its tests pass on a machine of the project, and no public run has them yet. `client` does not use it yet. Tested, not proved.
 - **ZIP archives, read and written**: partly<br>**Shown by:** [read.rs](../../guizo/stack/zip/src/read.rs)<br>**From:** Guizo<br>Agrees with the `zipfile` of Python both ways on 300 archives, on a machine of the project. No public run has it yet. No encryption, no Zip64, and the whole archive is in memory. Tested, not proved.
+- **XML, read and written**: partly<br>**Shown by:** [reader.rs](../../guizo/stack/xml/src/reader.rs)<br>**From:** Guizo<br>With namespaces, and without a DTD, a schema or XPath. Takes and refuses the same documents as the parser of Python on 40,000 drawn from a seed, on a machine of the project. No public run has it yet. Tested, not proved.
 - **An interface on a screen or in a browser**: partly<br>**Shown by:** [`ui_window::tests::a_window_paints_on_a_server_and_hears_a_click`](../../guizo/stack/ui/src/lib.rs)<br>**From:** [open-rattle](https://github.com/openrattleorg/rattle)<br>It makes the HTML of a page. An app can also run on the server and drive the page in the browser, show in a terminal, or open a window on Linux, with a part of CSS and no pictures. A counter runs in the browser as WebAssembly, but only with a compiler built from this repository: the one to download does not write that yet. Tested, not proved, and the counter has no hosted run yet.
 
 ## Systems
