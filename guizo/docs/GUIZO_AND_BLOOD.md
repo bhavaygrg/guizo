@@ -62,8 +62,16 @@ Neither is ready for work that matters. Blood calls itself "[early pre-alpha](ht
 
 The same programs go to Guizo, Blood and Rust on one public machine: nine faults, eight programs to time, and how long a check and a build take. [The page of the comparison](../against-blood/README.md) has the tables, the sources, and the command to run it all yourself. It shows where Blood is faster too.
 
+In [the run of 31 December 2026](../measurements/against-blood-run-53029336810.json), with v0.1.0-alpha.7 and Blood 0.0.28:
+
+- **Faults.** Guizo refused all nine before the program ran. Blood refused four, stopped in three when the program ran, and in the last two only on the input that shows the fault.
+- **Speed.** Guizo was faster in four of the eight programs, Blood in two, and two were about the same.
+- **Builds.** 0.17 seconds with Guizo and 0.91 with Blood, for 5,884 lines from nothing.
+- **Checks.** 5.32 seconds with Guizo, which has every proof in them, and 0.15 with Blood, which proves nothing about what a program computes.
+
 ## Where Blood is ahead
 
+- **Two of the eight programs.** Planets that pull each other took Guizo 1.4 times as long, and sorting numbers 1.2 times.
 - **Machines.** Its compiler runs on [macOS, Linux on x86-64 and ARM64, and Windows as an experiment](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L54). Guizo's runs on Linux on x86-64 alone. From there it makes programs for Linux on ARM64, where [all 665 of a public run passed](../measurements/arm64-run-53001688287.json), and for Windows, where [574 passed and 12 are known to differ](../measurements/windows-run-53010959776.json). Nothing about those programs is proved.
 - **Checks after a small change.** It reports [about 0.2 seconds in 3.6 million lines](https://github.com/anomalyco/blood/blob/63a0c19c18d48c8789183b847d10446208451af2/README.md#L25). We have no measurement at that size.
 - **Safe by default.** Its checks are always on. In Guizo the strong promise takes `guizo prove`: the language of Rattle, built without a proof, can corrupt memory.

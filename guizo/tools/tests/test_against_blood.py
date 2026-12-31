@@ -35,6 +35,12 @@ class AgainstBlood(unittest.TestCase):
         self.assertEqual(results.beside(1.0, 2.0), "2.0 times as slow")
         self.assertEqual(results.beside(3.0, 2.0), "**1.5 times as fast**")
 
+    def test_a_fault_that_all_refuse_puts_nobody_ahead(self):
+        name = "05_index_past_the_end"
+        for others, shown in ((REFUSED, "Refused before it runs"), (RUNS, "**Refused before it runs**")):
+            bad = {"rust": others, "blood": RUNS, "guizo": REFUSED}
+            self.assertTrue(results.safety({"safety": {name: {"bad": bad}}}).endswith(f"| {shown} |"))
+
     def test_a_fault_that_guizo_proves_is_an_error(self):
         name = "05_index_past_the_end"
         right = {"safety": {name: {"bad": {"guizo": REFUSED}, "good": {"guizo": RUNS}}}}

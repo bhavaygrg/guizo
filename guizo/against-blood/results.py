@@ -114,7 +114,9 @@ def safety(result):
     for name, kinds in result["safety"].items():
         bad = kinds["bad"]
         row = [WORDS[ended(bad[tool])] if tool in bad else "Not tried" for tool in ("rust", "blood", "guizo")]
-        lines.append(f"| {SAFETY[name]} | {row[0]} | {row[1]} | {'**' + row[2] + '**' if ended(bad['guizo']) == 'refused' else row[2]} |")
+        # (in bold only where Guizo alone refuses it: where all three do, nobody is ahead)
+        alone = row[2] == WORDS["refused"] and WORDS["refused"] not in row[:2]
+        lines.append(f"| {SAFETY[name]} | {row[0]} | {row[1]} | {'**' + row[2] + '**' if alone else row[2]} |")
     return "\n".join(lines)
 
 
