@@ -7,7 +7,8 @@
 # is sent, unless the user names an index; `test` runs the #[test] functions without Bazel; a folder
 # with src/main.rt or src/lib.rt needs no Rattle.json; each command says that it proved nothing; its
 # own files are in ~/.cargo-guizo; a crate can name a library of Cargo in `rust`; `doctor` and `watch`
-# are from commit 4f36dbef49b2921158e45ac58736b33c6f5cbd3e.
+# are from commit 4f36dbef49b2921158e45ac58736b33c6f5cbd3e; `fmt` and `doc` start the formatter and
+# the page writer of the toolchain.
 #
 # Copyright 2026 Zdgsd
 # SPDX-License-Identifier: Apache-2.0
@@ -8797,6 +8798,78 @@ def cmd_watch(args):
         sys.exit(_BUILD_INTERRUPTED)
 
 
+# --- fmt and doc -------------------------------------------------------------
+
+def _tool(name, variable):
+    """The program `name` of the toolchain: the file that `variable` names, else the one beside this command, else the
+    one of ~/.guizo. Never one of the project or of PATH."""
+    given = os.environ.get(variable)
+    if given:
+        if not os.path.isfile(given):
+            die("%s names %s, which is no file" % (variable, q(given)))
+        return str(Path(given).resolve())
+    home = _home()
+    places = [Path(__file__).resolve().parent] + ([home / ".guizo" / "bin"] if home else [])
+    for folder in places:
+        if (folder / name).is_file():
+            return str(folder / name)
+    die("there is no %s beside this command or in ~/.guizo/bin. An archive of Guizo packed after v0.1.0-alpha.7 has "
+        "it, and %s can name another one" % (name, variable))
+
+
+def _sources(root):
+    """The .rt files below `root` that are of the project: none of target, of a hidden folder or through a link."""
+    return sorted(Path(path) for path in watched_files(root) if path.endswith(".rt"))
+
+
+def cmd_fmt(args):
+    """Lay out the .rt files of the package or workspace with the formatter of Rattle."""
+    _safe_streams()
+    here = find_manifest(args.manifest_path).parent
+    found = locate(here)
+    root = here if found is None else found[0].root
+    formatter = _tool("guizo-fmt", "GUIZO_FMT")
+    files = _sources(root)
+    if not files:
+        die("there is no .rt file below %s" % root)
+    if not args.check:
+        sys.exit(1 if subprocess.call([formatter] + [str(path) for path in files]) else 0)
+    # The formatter writes in place, so it gets copies, and the files of the project are only read.
+    with tempfile.TemporaryDirectory() as folder:
+        copies = []
+        for number, path in enumerate(files):
+            copies.append(Path(folder) / ("%d.rt" % number))
+            copies[-1].write_bytes(path.read_bytes())
+        status = subprocess.call([formatter] + [str(path) for path in copies])
+        differing = [path for path, copy in zip(files, copies) if path.read_bytes() != copy.read_bytes()]
+        for path in differing:
+            print("Diff in %s" % path.relative_to(root))
+        if status:
+            for number, path in enumerate(files):
+                say("Note", "%s is %d.rt above" % (path.relative_to(root), number))
+    sys.exit(1 if status or differing else 0)
+
+
+def cmd_doc(args):
+    """Write the pages of the crate from its doc comments, into target/doc."""
+    _safe_streams()
+    here = find_manifest(args.manifest_path).parent
+    found = locate(here)
+    root = here if found is None else found[0].root
+    program = _tool("guizo-doc", "GUIZO_DOC")
+    target = root / "target"
+    out = target / "doc"
+    for folder in (target, out):
+        if is_link(folder):
+            die("%s is a link, and nothing is written through one" % folder)
+    out.mkdir(parents=True, exist_ok=True)
+    say("Documenting", str(here))
+    status = subprocess.call([program, str(here), str(out)])
+    if status:
+        sys.exit(status if status > 0 else 1)
+    say("Finished", str(out / "index.html"))
+
+
 # --- new and init ----------------------------------------------------------
 
 MAIN_RT = """\
@@ -9697,6 +9770,22 @@ def main():
     p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
     p.add_argument("--target-dir", metavar="DIR", help="the output folder to remove")
     p.set_defaults(fn=cmd_clean)
+
+    p = sub.add_parser(
+        "fmt", help="lay out the .rt files, as cargo fmt does",
+        description="Format every .rt file of the package or workspace with the formatter of Rattle. target, "
+                    "hidden files and links are not looked at. It refuses a file rather than change what it means.")
+    p.add_argument("--check", action="store_true",
+                   help="write nothing, name each file that would change, and end with 1 if there is one")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
+    p.set_defaults(fn=cmd_fmt)
+
+    p = sub.add_parser(
+        "doc", help="write pages from the doc comments, as cargo doc does",
+        description="Write one page for each public module of this package's crate into target/doc. It reads the "
+                    "text and compiles nothing. The crates below it get no pages.")
+    p.add_argument("--manifest-path", metavar="FILE", help="the Rattle.json to read")
+    p.set_defaults(fn=cmd_doc)
 
     p = sub.add_parser(
         "doctor", help="say whether a build can start here, and what is missing",

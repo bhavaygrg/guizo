@@ -33,6 +33,7 @@ Apache License 2.0.
 bin/cargo-guizo is cargo rattle of Open Rattle, https://github.com/openrattleorg/rattle, changed for this
 compiler, Copyright 2026 Zdgsd, under the Apache License 2.0. Open Rattle is not affiliated with Guizo.
 
-bin/guizo-lsp is built of stack/lsp and stack/json of Open Rattle, changed, and editor/ is the extension of the
+bin/guizo-doc is built of stack/docs of Open Rattle, under the same license, and bin/guizo-fmt of tools/format of
+Rattle. bin/guizo-lsp is built of stack/lsp and stack/json of Open Rattle, changed, and editor/ is the extension of the
 same stack/lsp, Copyright 2026 Open Rattle contributors, under the Apache License 2.0. No proof of them was
 checked. guizo/stack/README.md of the commit names their authors.

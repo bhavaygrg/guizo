@@ -1256,7 +1256,7 @@ run = "cargo"
 test = "run-with-package"
 file = "guizo/cargo/cargo-guizo"
 shows = "def cmd_add("
-note = "Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. There is no `doc` and no `fmt`. The command is `cargo-guizo`."
+note = "Packages come from a folder, an archive or a git repository, and there is a lock file. There is no central registry like crates.io, so a package is published by a push to its own repository. `fmt` and `doc` are in an archive packed after v0.1.0-alpha.7, and `doc` writes the pages of one crate, not of those below it. No public run of them is recorded yet. The command is `cargo-guizo`."
 
 [[feature]]
 area = "command"
@@ -1329,7 +1329,7 @@ run = "original-tests"
 test = "//tools/format/tests:format_tests_test"
 file = "rattle/tools/format/tests/src/lib.rt"
 shows = "what formatting keeps"
-note = "It is not in the archive that you install."
+note = "An archive packed after v0.1.0-alpha.7 has it, as `guizo fmt`, built with no proof. No public run of that packing is recorded yet."
 
 [[feature]]
 area = "tools"

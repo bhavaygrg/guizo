@@ -227,6 +227,21 @@ answers run-command $'from the child\nSome(3)' 0 run "$work/starts.rt"
 refused prove-command '`Command` starts another program, which no proof covers yet' prove -o "$work/starts" "$work/starts.rt"
 [ ! -e "$work/starts" ] || fail "a program that starts another one was refused, and was written"
 
+# The formatter and the page writer, on the new program. They need the Python of `guizo test`.
+if env -i PATH=/usr/bin:/bin python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2> /dev/null; then
+  cp -r "$home/new" "$work/page/laid"
+  sed -i 's/    paid - price/      paid-price/' "$work/page/laid/src/main.rt"
+  if guizo fmt-check fmt "$work/page/laid" --check; then
+    fail "guizo fmt --check must end with 1 on a file that is not laid out"
+  fi
+  guizo fmt fmt "$work/page/laid" || fail "guizo fmt did not end well"
+  cmp -s "$home/new/src/main.rt" "$work/page/laid/src/main.rt" || fail "guizo fmt did not lay the file out again"
+  guizo doc doc "$work/page/laid" || fail "guizo doc did not end well"
+  grep -qF 'nothing_is_kept' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
+    grep -qF 'A program with a promise' "$work/page/laid/target/doc/index.html" 2> /dev/null ||
+    fail "guizo doc wrote no page with the comment of the program"
+fi
+
 # The language server, spoken to as an editor does. It needs a Python, which not every system has.
 here=$(cd "$(dirname "$0")" && pwd)
 if env -i PATH=/usr/bin:/bin python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2> /dev/null; then

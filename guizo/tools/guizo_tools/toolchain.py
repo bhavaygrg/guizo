@@ -31,7 +31,7 @@ CONTRACTS = ("contracts", "contracts.below", "contracts.layouts", "contracts.rec
 # What only some crates have.
 OPTIONAL = ("baseline.rto", "rtm", "theorem", "typing", "test-list")
 STEPS = {"RattleBodies": "bodies", "RattleTheorem": "theorem", "RattleVerdict": "verdict"}
-COMMANDS = ("rattle", "guizo", "guizo-lsp")
+COMMANDS = ("rattle", "guizo", "guizo-lsp", "guizo-fmt", "guizo-doc")
 TOP = (
     "BUILD-INFO", "COMMIT", "LICENSE", "NOTICE", "UPSTREAM_COMMIT", "examples/hello.rt",
     "examples/installments/mistake.diff", "examples/installments/proofs/Lib.antt",

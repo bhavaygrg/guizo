@@ -98,6 +98,8 @@ mv "$rattle/build/checked.tar.gz" "$out/$recorded"
 step library bazel build "${take[@]}" "${crates[@]/#///library/}"
 step code bazel build "${take[@]}" --output_groups=code "${crates[@]/#///library/}"
 
+# The formatter of the base, which `guizo fmt` starts. It is built with no proof, as its BUILD file says.
+step format bazel build "${take[@]}" //tools/format/cli:rattle_format
 mkdir -p "$rattle/$probe/src"
 cp "$rattle/tests/programs/hello/src/main.rt" "$rattle/$probe/src/main.rt"
 cat > "$rattle/$probe/BUILD.bazel" << 'END'
@@ -127,6 +129,10 @@ rm -rf "${rattle:?}/$probe"
 install -m 755 "$compiler" "$stage/bin/rattle"
 install -m 755 "$here/guizo" "$stage/bin/guizo"
 install -m 755 "$root/guizo/cargo/cargo-guizo" "$stage/bin/cargo-guizo"
+install -m 755 "$rattle/bazel-bin/tools/format/cli/rattle_format" "$stage/bin/guizo-fmt"
+# The page writer of guizo/stack/docs, which `guizo doc` starts, built as the server below.
+GUIZO_HOME=$stage "$root/guizo/stack/build.sh" "$root/guizo/stack/docs/src/main.rs" "$stage/bin/guizo-doc" docs
+chmod 755 "$stage/bin/guizo-doc"
 # The language server, of guizo/stack/lsp, built here with the compiler that is packed. No proof of it is checked.
 GUIZO_HOME=$stage "$root/guizo/stack/build.sh" "$root/guizo/stack/lsp/src/main.rs" "$stage/bin/guizo-lsp" lsp
 chmod 755 "$stage/bin/guizo-lsp"

@@ -49,6 +49,7 @@ CHANGED = {
         "its own files are in ~/.cargo-guizo",
         "a crate can name a library of Cargo in `rust`",
         "`doctor` and `watch` are from commit 4f36dbef49b2921158e45ac58736b33c6f5cbd3e",
+        "`fmt` and `doc` start the formatter and the page writer of the toolchain",
     ],
     "tests/real_compiler.py": ["it takes an installation of Guizo, and makes no package"],
     "tests/test_real_compiler.py": ["the tests of the package that real_compiler.py made are gone"],
