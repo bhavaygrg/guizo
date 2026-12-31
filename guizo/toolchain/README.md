@@ -50,6 +50,7 @@ The example splits a price into parts, and promises for every price that the par
 | `guizo bench [FOLDER]` | Since v0.1.0-alpha.5. Times the programs in `benches/` |
 | `guizo coverage [FOLDER]` | Since v0.1.0-alpha.5. Runs the program, or with `--test` the tests, and shows which lines ran |
 | `guizo fuzz run TARGET` | Since v0.1.0-alpha.5. Gives a program in `fuzz/fuzz_targets/` inputs that it makes up, until one crashes it |
+| `guizo lsp` | After v0.1.0-alpha.7. The language server, which an editor starts: see [In your editor](#in-your-editor) |
 | `guizo bazel CHECKOUT` | Prepares a checkout of Guizo, so that Bazel there neither builds the compiler nor proves the library again. It downloads the recorded proofs, a file of its own. They serve only the commit in `~/.guizo/COMMIT`: on other sources Bazel proves the library again |
 | `guizo version` | Says which build this is |
 
@@ -91,6 +92,44 @@ This makes a folder with a program that gives change, proves it, and prints 750.
 - [The primer](https://github.com/guizo-project/guizo/blob/main/antt/docs/primer.md) on AnTT, the proof assistant that contracts and proofs are written in.
 - [The skills](https://github.com/guizo-project/guizo/tree/main/skills), for an AI agent that writes them.
 
+## In your editor
+
+The archives packed after v0.1.0-alpha.7 have a language server, `bin/guizo-lsp`, which `guizo lsp` starts. It is **EXPERIMENTAL**: it was built with the compiler of the archive, no proof of it was checked, and it is the [`lsp` of Open Rattle](https://github.com/guizo-project/guizo/blob/main/guizo/stack/README.md#a-language-server-for-programs), changed. It shows errors as you type, goes to a definition, shows a declaration on hover, finds references, completes names and renames. Only the errors come from the compiler: all else goes by names, and not by types.
+
+Open the folder of the program, the one that has `src/main.rt`. The errors are those of `guizo check .`, so a crate with only `src/lib.rt` gets none this way. The command runs in a copy of the folder that has the unsaved text, made of links: a command that writes to a file of it writes to yours, and `guizo check` writes to none. `guizo lsp --no-check` looks for no errors, and after `--` you can give another command.
+
+Neovim 0.11, in `init.lua`:
+
+```lua
+vim.filetype.add({ extension = { rt = "rattle" } })
+vim.lsp.config("guizo", { cmd = { vim.fn.expand("~/.guizo/bin/guizo"), "lsp" }, filetypes = { "rattle" }, root_markers = { "src" } })
+vim.lsp.enable("guizo")
+```
+
+Helix, in `~/.config/helix/languages.toml`, with `~/.guizo/bin` in the `PATH`:
+
+```toml
+[language-server.guizo]
+command = "guizo"
+args = ["lsp"]
+
+[[language]]
+name = "rattle"
+scope = "source.rattle"
+file-types = ["rt"]
+roots = []
+language-servers = ["guizo"]
+```
+
+VS Code: start it with `code --extensionDevelopmentPath=$HOME/.guizo/editor/vscode FOLDER`, and put these in your own settings, with the whole path of your home folder in place of `HOME_FOLDER`:
+
+```json
+"rattle-lsp.path": "HOME_FOLDER/.guizo/bin/guizo-lsp",
+"rattle-lsp.check": ["HOME_FOLDER/.guizo/bin/guizo", "check", "."]
+```
+
+The packing speaks the protocol with the server, as an editor does: [lsp-try.py](https://github.com/guizo-project/guizo/blob/main/guizo/toolchain/lsp-try.py). None of the three editors was tried with this archive.
+
 ## What a verdict says
 
 `guizo prove` ends well only when the compiler gave the program a verdict: its contracts were proved, for the source that you wrote. The proofs were checked by the compiler itself. AnTT's own checker, asked apart from the compiler, would say more, and that takes [a checkout](https://github.com/guizo-project/guizo/blob/main/rattle/README.md). What a verdict does not cover, such as time, the operating system and the hardware, is in Rattle's [THREAT_MODEL.md](https://github.com/guizo-project/guizo/blob/main/rattle/docs/THREAT_MODEL.md).
@@ -103,6 +142,8 @@ A program without a contract, such as `hello.rt`, can have a verdict too. It the
 |---|---|
 | `bin/rattle` | The compiler |
 | `bin/guizo` | The command above |
+| `bin/guizo-lsp` | The language server. After v0.1.0-alpha.7 |
+| `editor/vscode` | The extension for VS Code that starts it |
 | `bin/cargo-guizo` | The command that tests, measures and handles packages, in Python. Since v0.1.0-alpha.5 |
 | `toolchain/root` | The logic, and the library in compiled form with its contracts and theorems |
 | `toolchain/steps` | The three commands of a proof, as Bazel runs them, with blanks for the program |

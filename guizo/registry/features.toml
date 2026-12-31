@@ -1379,7 +1379,7 @@ state = "partly"
 origin = "lsp"
 file = "guizo/stack/lsp/src/lib.rs"
 shows = "a language server for Rattle source files"
-note = "Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. It is not in the archive that you install: you build it. Tested, not proved."
+note = "Errors come from `guizo check`. Definitions, references, completion and renaming go by names, and not by types. The packing puts it in the archive as `guizo lsp`, after v0.1.0-alpha.7, which does not have it. No public run of that is recorded yet, and no editor was tried with it. Tested, not proved."
 
 # Libraries for programs
 

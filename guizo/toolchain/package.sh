@@ -127,6 +127,12 @@ rm -rf "${rattle:?}/$probe"
 install -m 755 "$compiler" "$stage/bin/rattle"
 install -m 755 "$here/guizo" "$stage/bin/guizo"
 install -m 755 "$root/guizo/cargo/cargo-guizo" "$stage/bin/cargo-guizo"
+# The language server, of guizo/stack/lsp, built here with the compiler that is packed. No proof of it is checked.
+GUIZO_HOME=$stage "$root/guizo/stack/build.sh" "$root/guizo/stack/lsp/src/main.rs" "$stage/bin/guizo-lsp" lsp
+chmod 755 "$stage/bin/guizo-lsp"
+mkdir -p "$stage/editor/vscode"
+cp "$root"/guizo/stack/lsp/editor/{client.js,language.json,main.js,package.json,rattle.tmLanguage.json} "$stage/editor/vscode/"
+cp "$root/guizo/stack/LICENSE" "$stage/editor/LICENSE"
 cp -r "$rattle/build/notices" "$stage/notices"
 cp "$root/LICENSE" "$stage/LICENSE"
 cp "$rattle/tests/programs/hello/src/main.rt" "$stage/examples/hello.rt"

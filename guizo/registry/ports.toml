@@ -594,17 +594,17 @@ used_by = ["guizo/stack/notes"]
 [[port]]
 name = "lsp"
 origin = "open-rattle"
-commit = "bb6e3cf11ffa11708186ffb9928490b528d508d2"
+commit = "4f36dbef49b2921158e45ac58736b33c6f5cbd3e"
 licence = "Apache-2.0"
 licence_file = "guizo/stack/LICENSE"
 paths = ["guizo/stack/lsp"]
-changes = "The folder src and the folder editor, which a test reads, were taken. Each source starts with a note of where it came from. check.rs, shadow.rs and tests.rs are edited by guizo/stack/take.py, which writes the notes and compares every file: a shell opens the file for the output of the check, a check that is stopped takes with it what it started, and the copy of the workspace has its name and a path that comes again. Two tests were added. Its page was not taken."
+changes = "The folder src and the folder editor, which a test reads, were taken. Each source starts with a note of where it came from. The .rt sources are named .rs here, without the line that names their dialect, and maps of keys that others may choose have a seed drawn at random. check.rs, shadow.rs and tests.rs are edited by guizo/stack/take.py, which writes the notes and compares every file: a shell opens the file for the output of the check, a check that is stopped takes with it what it started, and the copy of the workspace has its name and a path that comes again. Two tests were added. Its page was not taken."
 level = "PORTED"
 property = "Nothing is proved. Its own tests stand beside it, and the workflow stack runs them."
 classification = "EXPERIMENTAL"
 cryptographic = false
-ported = "2026-12-29"
-compared = "2026-12-30"
+ported = "2026-12-31"
+compared = "2026-12-31"
 evidence = ["guizo/stack/README.md"]
 used_by = []
 

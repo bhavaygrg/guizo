@@ -227,6 +227,17 @@ answers run-command $'from the child\nSome(3)' 0 run "$work/starts.rt"
 refused prove-command '`Command` starts another program, which no proof covers yet' prove -o "$work/starts" "$work/starts.rt"
 [ ! -e "$work/starts" ] || fail "a program that starts another one was refused, and was written"
 
+# The language server, spoken to as an editor does. It needs a Python, which not every system has.
+here=$(cd "$(dirname "$0")" && pwd)
+if env -i PATH=/usr/bin:/bin python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2> /dev/null; then
+  cp -r "$home/new" "$work/page/served"
+  echo "== lsp: the server, as an editor speaks to it"
+  keep lsp /usr/bin:/bin python3 "$here/lsp-try.py" "$work/home/.guizo/bin/guizo" "$work/page/served" ||
+    fail "guizo lsp did not answer as an editor needs"
+else
+  echo "== lsp: not tried, there is no python3 of version 3.10 or later here"
+fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures thing(s) went wrong:"
   cat "$out/failures.txt"

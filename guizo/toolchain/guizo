@@ -21,6 +21,7 @@ usage: guizo prove [OPTION]... PROGRAM
        guizo run [OPTION]... PROGRAM [ARGUMENT]...
        guizo test|bench|coverage|fuzz [FOLDER] [OPTION]...
        guizo new FOLDER
+       guizo lsp [--no-check | -- CHECK...]
        guizo bazel CHECKOUT
        guizo version
 
@@ -42,6 +43,9 @@ proofs/.
   new      makes a folder with a small program, a promise and its proof, for you to change
   bazel    puts the compiler in a checkout of Guizo, and the recorded proofs too, which it downloads,
            so that Bazel there neither builds the compiler nor proves the library again
+  lsp      the language server, which an editor starts. It finds errors with `guizo check .` in the
+           folder that the editor opened, with --no-check it looks for none, and after -- stands another
+           command for it. The server is EXPERIMENTAL, and no proof of it was checked
   version  says which build this is
 
 options:
@@ -179,6 +183,19 @@ in_cargo_style() {
     fi
   fi
   exec "$python" "$home/bin/cargo-guizo" "$command" "$@"
+}
+
+# Becomes the language server, which speaks with an editor over its input and output.
+lsp() {
+  local server=$home/bin/guizo-lsp
+  [ -x "$server" ] || die "$server is missing"
+  case ${1:-} in
+    "") exec "$server" -- "$home/bin/guizo" check . ;;
+    --no-check) [ $# = 1 ] || die "--no-check takes no other words"; exec "$server" ;;
+    --) [ $# -ge 2 ] || die "-- needs the command that finds errors"; exec "$server" "$@" ;;
+    -h | --help) usage ;;
+    *) die "\`guizo lsp\` has no option $1" ;;
+  esac
 }
 
 # Reads the options of prove, check, build and run, and the program. What comes after the program is left in
@@ -356,6 +373,10 @@ case $command in
     ;;
   new)
     new "$@"
+    exit
+    ;;
+  lsp)
+    lsp "$@"
     exit
     ;;
   test | bench | coverage | fuzz) in_cargo_style "$command" "$@" ;;

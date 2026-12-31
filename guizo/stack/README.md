@@ -113,7 +113,7 @@ Each crate is built from one source with two compilers, the published one of thi
 
 <!-- A list, because a table of these cells is wider than the page. Each item starts with: Library. -->
 
-- **[`lsp`](lsp/src/lib.rs)**<br>**What it does:** A language server for programs, and an extension for VS Code: [see below](#a-language-server-for-programs)<br>**Tests that pass with Guizo:** 36 · **With `rustc`:** 36<br>**Who wrote it:** noler-projects, Qsai Wolf, ggerasimenkov
+- **[`lsp`](lsp/src/lib.rs)**<br>**What it does:** A language server for programs, and an extension for VS Code: [see below](#a-language-server-for-programs)<br>**Tests that pass with Guizo:** 80 · **With `rustc`:** 80<br>**Who wrote it:** noler-projects, Qsai Wolf, ggerasimenkov
 - **[`docs`](docs/src/lib.rs)**<br>**What it does:** Writes a page for each module of a crate from its doc comments, as rustdoc does<br>**Tests that pass with Guizo:** 9 · **With `rustc`:** 9<br>**Who wrote it:** noler-projects, Alec Fritsch
 - **[`bindgen`](bindgen/src/lib.rs)**<br>**What it does:** Reads a C header and writes the declarations for a program that calls it<br>**Tests that pass with Guizo:** 17 · **With `rustc`:** 17<br>**Who wrote it:** noler-projects, Qsai Wolf, Simon Driescher
 - **[`cbindgen`](cbindgen/src/lib.rs)**<br>**What it does:** Writes a C header for the functions that a crate exports, and names those that it leaves out<br>**Tests that pass with Guizo:** 18 · **With `rustc`:** 18<br>**Who wrote it:** noler-projects, Qsai Wolf
@@ -209,7 +209,7 @@ The tests of `postgres` play the server themselves. On 2026-12-29 a program buil
 
 An editor starts the program `lsp` and speaks the Language Server Protocol with it. It shows errors as you type, goes to a definition, shows a declaration with its contract and its comment, finds references, completes names, lists what a file declares, and renames. Only the errors come from the compiler. All else goes by names and scopes, and never by types, so it can offer more than one answer, and it refuses a rename that is not sure.
 
-Build it, and leave it where it can stay. That is not a folder of `~/.guizo`, which an update of the toolchain replaces whole:
+[The toolchain](../toolchain/README.md#in-your-editor) packed after v0.1.0-alpha.7 has it as `guizo lsp`, with what to write in Neovim, Helix and VS Code. With an earlier one, build it, and leave it where it can stay. That is not a folder of `~/.guizo`, which an update of the toolchain replaces whole:
 
 ```sh
 mkdir -p ~/.local/bin
@@ -234,6 +234,8 @@ For VS Code, start it with `code --extensionDevelopmentPath=$PWD/guizo/stack/lsp
 ```
 
 The command runs when typing pauses, in a copy of the folder that has the unsaved text. The copy is made of links, so a command that writes to a file of it writes to yours. `guizo check` writes to none. The first check of a crate proves all of it, and the next ones what changed.
+
+Its sources are `.rt` files in Open Rattle, and `.rs` files here without the line that names the dialect, so that `rustc` builds them too.
 
 What was changed here: a shell opens the file for what the command prints, because the library of v0.1.0-alpha.7 can't give a `File` to a `Command`. The copy has the name of your folder, and a path that comes again, so that `guizo check` finds what it kept. And a check that is stopped takes with it all that it started.
 
