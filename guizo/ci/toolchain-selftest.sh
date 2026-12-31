@@ -255,6 +255,15 @@ if cmp -s "$work/hello.rt" "$work/hello.before" && cmp -s "$split/proofs/Lib.ant
 chmod 600 "$work/reserved"
 ask nothing 0 'none of its proofs was checked' build -o "$work/reserved" "$hello"
 if [ -x "$work/reserved" ] && [ "$("$work/reserved")" = hello ]; then ok "a program over an empty file can run"; else bad "a program over an empty file can't run"; fi
+# /dev/shm has files like any other: what was there goes, and the new program has its list.
+if [ -d /dev/shm ] && [ -w /dev/shm ]; then
+  shared=$(mktemp -d /dev/shm/guizo-selftest.XXXXXX)
+  trap 'rm -rf "${shared:?}" "${work:?}"' EXIT
+  : > "$shared/program"
+  chmod 600 "$shared/program"
+  ask nothing 0 'installments is proved' prove --axiom Prim.Axiom.lem -o "$shared/program" "$split"
+  if [ -x "$shared/program" ] && [ -f "$shared/program.axioms" ]; then ok "a program in /dev/shm can run and has its list"; else bad "a program in /dev/shm can't run, or has no list"; fi
+fi
 ask nothing 0 'none of its proofs was checked' build -o /dev/null "$hello"
 if [ -n "$(find "$work" -name '.guizo.*')" ]; then bad "a folder of -o stays"; else ok "no folder of -o stays"; fi
 

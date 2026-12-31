@@ -333,8 +333,8 @@ check_output() {
 # an earlier program goes.
 give_output() {
   local scratch
-  # A device or a pipe is written to, and never replaced.
-  if [[ $output == /dev/* ]] || { [ -e "$output" ] && [ ! -f "$output" ]; }; then
+  # A device or a pipe is written to, and never replaced. The files of /dev/shm are files like any other.
+  if [[ $output == /dev/* && $output != /dev/shm/* ]] || { [ -e "$output" ] && [ ! -f "$output" ]; }; then
     cp "$program" "$output"
     return
   fi
