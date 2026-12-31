@@ -13,3 +13,10 @@ text = "`Stdio::from` did not take the ends of `std::io::pipe`, and `std::proces
 files = [
   "rattle/library/std/src/process/child.rt",
 ]
+
+[[tests]]
+text = "`primitive.with(..)`, where `primitive: &P` and `P: With<u8>`, took the method of an impl for all types whose bound fails for `&P`, and was then refused. It finds that of `P` now. Two cases of the type checker call a method so."
+files = [
+  "rattle/compiler/traits/src/probing.rt",
+  "rattle/compiler/typeck/tests/cases/accepted.rt",
+]
