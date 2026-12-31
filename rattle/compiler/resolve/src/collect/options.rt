@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: corrections lossy-casts, constant-values, older-editions, unpinned-lookup and
 // tried-never of guizo/registry/corrections.toml.
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! What a crate or a module says of itself, and the settings that follow from that.
 //!
@@ -155,6 +156,14 @@ impl CrateSettings {
         settings
     }
 
+    pub(crate) fn has_rs_file(&self) -> bool {
+        self.extensions.values().any(|it| *it == Extension::Rs)
+    }
+
+    pub(crate) fn is_in_rs_file(&self, names: &Names, module: ItemId) -> bool {
+        self.extension_of(names, module) == Extension::Rs
+    }
+
     fn picked(&self, names: &Names, module: ItemId) -> Settings {
         let mut next = Some(module);
         while !self.by_module.is_empty()
@@ -169,11 +178,15 @@ impl CrateSettings {
     }
 
     pub(crate) fn conditions_in(&self, names: &Names, module: ItemId) -> Conditions<'_> {
-        let extension = match self.extensions.get(&module) {
+        self.extension_of(names, module)
+            .conditions(&self.configuration)
+    }
+
+    fn extension_of(&self, names: &Names, module: ItemId) -> Extension {
+        match self.extensions.get(&module) {
             Some(&own) => own,
             None => declared_in(names, &self.extensions, module).unwrap_or(Extension::Rt),
-        };
-        extension.conditions(&self.configuration)
+        }
     }
 
     pub(crate) fn is_same(&self, other: &CrateSettings) -> bool {

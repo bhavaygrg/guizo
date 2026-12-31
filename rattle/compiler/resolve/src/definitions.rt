@@ -1,6 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 // Modified by the Guizo project: correction passed-over-impls of guizo/registry/corrections.toml.
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! Everything that a crate's bodies are checked against.
 
@@ -34,7 +35,7 @@ use crate::definitions::index::{Index, Listing, filing_of};
 use crate::definitions::paths::Paths;
 use crate::macros::known::KnownMacro;
 use crate::macros::uncertain::UncertainMacros;
-use crate::names::{Names, Namespace, Position, is_loose_item};
+use crate::names::{Names, Namespace, Position, Target, is_loose_item};
 use crate::resolver::{Bounded, Forms, ImplNames, Inherited, OuterVariable};
 use crate::{BuildTarget, Error, Interface};
 use base::{ItemId, KeyFilter, Name, SmallVec};
@@ -46,7 +47,7 @@ use std::sync::Arc;
 use traits::may_overlap;
 use types::{
     Flaw, Head, Item, ItemKind, Items, LangItem, Origin, Part, Settings, Sort, Table, Ty, View,
-    is_kinded,
+    Visibility, is_kinded,
 };
 
 /// The crate's items and names, and those of its dependencies. It holds no positions, and no edit
@@ -176,6 +177,43 @@ impl Definitions {
     /// Whether one of the crate's own items is where `Drop` is implicit.
     pub fn has_implicit_drop(&self, id: ItemId) -> bool {
         matches!(self.home(id), Some(home) if self.settings_of(home.module).implicit_drop)
+    }
+
+    pub fn has_rs_file(&self) -> bool {
+        self.settings.has_rs_file()
+    }
+
+    /// Whether one of the crate's own items is in a `.rs` file.
+    pub fn is_in_rs_file(&self, id: ItemId) -> bool {
+        matches!(self.home(id), Some(home) if self.settings.is_in_rs_file(&self.names, home.module))
+    }
+
+    /// The crate's own functions and statics that another crate can name by a path. It leaves out those that
+    /// only a glob import gives.
+    pub fn exported_values(&self) -> Vec<ItemId> {
+        let (mut modules, mut values) = (HashSet::new(), Vec::new());
+        modules.insert(self.names.root());
+        let mut grows = true;
+        while grows {
+            grows = false;
+            for binding in self.names.added() {
+                if binding.visibility == Visibility::Public
+                    && let Target::Module(id) = binding.target
+                    && modules.contains(&binding.parent)
+                {
+                    grows |= modules.insert(id);
+                }
+            }
+        }
+        for binding in self.names.added() {
+            if binding.visibility == Visibility::Public
+                && binding.namespace == Namespace::Values
+                && modules.contains(&binding.parent)
+            {
+                values.push(binding.target.id());
+            }
+        }
+        values
     }
 
     pub fn bounded(&self) -> &Bounded {

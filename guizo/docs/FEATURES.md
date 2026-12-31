@@ -2,7 +2,7 @@
 
 # What works today
 
-This page has 153 things that you may look for in a language. 126 work, 22 work in part, and 5 are not there yet.
+This page has 153 things that you may look for in a language. 126 work, 23 work in part, and 4 are not there yet.
 
 | State | What it takes |
 |---|---|
@@ -62,7 +62,7 @@ Most of this is not our work. Of the 126 that work, 82 came with Rattle, which A
 - **Destructors, and values that must be used up**: works<br>**Shown by:** [`//tests/programs/linear:linear_test`](../../rattle/tests/programs/linear/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
 - **More than one impl of a trait for a type, each with a name**: works<br>**Shown by:** [`//tests/language/named_impls:named_impls_test`](../../rattle/tests/language/named_impls/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Rust does not have this.
 - **Pinned borrows, `&pin mut`**: works<br>**Shown by:** [`//tests/language/pins/inferred:inferred_test`](../../rattle/tests/language/pins/inferred/src/main.rt)<br>**From:** [Rattle](https://github.com/anthropics/rattle)
-- **A check, while it builds, of types that grow without end**: not yet<br>**Shown by:** [what says so](../../rattle/docs/REFERENCE.md)<br>A generic type that is too large, or that contains itself, may build and then stop the program as it runs, even a proved one.
+- **A check, while it builds, of types that grow without end**: partly<br>**Shown by:** [endless_types.stderr](../../rattle/tests/errors/dialect/endless_types.stderr)<br>**From:** [Rattle](https://github.com/anthropics/rattle)<br>Written here. A function in a `.rs` file that calls itself with a larger type each time is refused, if its calls stay inside one crate. A call of a bound's method, of a `dyn` or by way of another crate isn't followed. Such a type may still build and then stop the program as it runs, even a proved one.
 
 ## Async
 

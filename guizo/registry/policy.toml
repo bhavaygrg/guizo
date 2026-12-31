@@ -729,7 +729,7 @@ reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a
 [[divergence]]
 path = "rattle/compiler/cli/src/messages/compile.rt"
 kind = "modified"
-reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a `transmute` is refused that changes how a call passes a struct. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction guard-lets of guizo/registry/corrections.toml: a guard after alternatives holds any number of `let`s."
+reason = "Correction transmuted-signatures of guizo/registry/corrections.toml: a `transmute` is refused that changes how a call passes a struct. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction guard-lets of guizo/registry/corrections.toml: a guard after alternatives holds any number of `let`s. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 path = "rattle/compiler/elaborate/src/walk/transmutes.rt"
@@ -851,7 +851,7 @@ reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps 
 [[divergence]]
 path = "rattle/compiler/resolve/src/collect/options.rt"
 kind = "modified"
-reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps the low bits in a build that makes no proof. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction older-editions of guizo/registry/corrections.toml: a file of an older edition gets the captures, the `into_iter()`, the prelude and the type of a jump of that edition. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Correction tried-never of guizo/registry/corrections.toml: the value of `?` that only bounds name is `!` in edition 2024."
+reason = "Correction lossy-casts of guizo/registry/corrections.toml: `as` keeps the low bits in a build that makes no proof. Correction constant-values of guizo/registry/corrections.toml: a constant is a pattern by its value. Correction older-editions of guizo/registry/corrections.toml: a file of an older edition gets the captures, the `into_iter()`, the prelude and the type of a jump of that edition. Correction unpinned-lookup of guizo/registry/corrections.toml: method lookup in the dialect pins no value that dereferences to another. Correction tried-never of guizo/registry/corrections.toml: the value of `?` that only bounds name is `!` in edition 2024. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 paths = [
@@ -1628,7 +1628,7 @@ paths = [
   "rattle/compiler/typeck/src/checker/sizes.rt",
 ]
 kind = "modified"
-reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to."
+reason = "Correction passed-over-impls of guizo/registry/corrections.toml: a call that would go past an impl with a `?Sized` parameter that Rust takes is refused, unless that impl only passes the call on. And `size_of_val` of a struct that ends with a `?Sized` parameter is taken again: `checker/sizes.rt` looks at what the reference leads to. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 path = "rattle/compiler/resolve/src/resolver.rt"

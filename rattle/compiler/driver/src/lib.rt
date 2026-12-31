@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by the Guizo project: a function in a `.rs` file that calls itself with a larger type each time is refused.
 
 //! Compiles one crate, by running the passes as the engine's queries.
 //!
@@ -22,6 +23,7 @@ mod callees;
 mod checked;
 mod codegen_interface;
 mod constants;
+mod endless;
 mod error;
 mod evaluate;
 mod front;

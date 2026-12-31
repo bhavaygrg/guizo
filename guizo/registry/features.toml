@@ -26,7 +26,7 @@ missing = "Procedural macros, `union`, inline `asm!`"
 id = "types"
 name = "Types and traits"
 there = "Generics, trait objects, `impl Trait`, destructors, and values that must be used up"
-missing = "A check, while it builds, of types that grow without end"
+missing = "A check, while it builds, of every type that grows without end"
 
 [[area]]
 id = "async"
@@ -386,10 +386,11 @@ shows = "fn touch(&pin mut self)"
 [[feature]]
 area = "types"
 name = "A check, while it builds, of types that grow without end"
-state = "not yet"
-file = "rattle/docs/REFERENCE.md"
-shows = "**A build-time check of generic code"
-note = "A generic type that is too large, or that contains itself, may build and then stop the program as it runs, even a proved one."
+state = "partly"
+origin = "rattle"
+file = "rattle/tests/errors/dialect/endless_types.stderr"
+shows = "so there is no end to the types that it needs"
+note = "Written here. A function in a `.rs` file that calls itself with a larger type each time is refused, if its calls stay inside one crate. A call of a bound's method, of a `dyn` or by way of another crate isn't followed. Such a type may still build and then stop the program as it runs, even a proved one."
 
 # Async
 

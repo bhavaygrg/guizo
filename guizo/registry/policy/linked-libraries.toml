@@ -10,7 +10,7 @@ paths = [
   "rattle/tests/errors/foreign/link.stderr",
 ]
 kind = "modified"
-reason = "A `#[link(name = \"..\")]` on a block of C functions names a library, which `rattle shims` writes for the program that runs the linker."
+reason = "A `#[link(name = \"..\")]` on a block of C functions names a library, which `rattle shims` writes for the program that runs the linker. A function in a `.rs` file that calls itself with a larger type each time is refused while the crate builds."
 
 [[divergence]]
 paths = [
