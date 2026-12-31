@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds four small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds five small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -29,6 +29,28 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
 - [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap` and `flate2`
+
+- [**`bridge`**](tests/bridge/src/main.rs)<br>`rusqlite`, with SQLite, in a crate [that stays in Rust](#a-crate-that-stays-in-rust)
+
+## A crate that stays in Rust
+
+Some crates will not build here soon: `wgpu`, `winit`, `ring`, `rusqlite`, and others that are large or have C or assembly below them. Put what you use of them in a crate of your project, and mark that crate in its `Cargo.toml`:
+
+```toml
+[package.metadata.guizo]
+built-by = "rustc"
+```
+
+`rustc` then builds that crate, with all that is below it, and Guizo builds the others. **The source is the same for Cargo, which reads nothing of this mark.** `from-cargo` reads what the `lib.rs` of the crate offers, and writes a crate of the same name that calls it, with [`across.py`](across.py).
+
+- **Goes over as it is**<br>Numbers, `bool`, `&str`, and slices of numbers
+- **Goes over as a copy, in bytes**<br>`String`, `char`, `Vec`, `Option`, `Result`, `Box`, tuples, arrays, and each `struct` or `enum` whose fields are all public and of these types
+- **Stays on its side**<br>A `struct` with a private field. The program can own it, borrow it, call its methods, and get it in an `Option` or a `Result`
+- **Refused, with a message**<br>Functions that are generic, `async` or `unsafe`, closures, trait objects, a `&mut` to what goes over as a copy, `&str` as a result, and what is in a module of the crate
+
+A type that stays is not `Send` or `Sync` for the program. If it is one in Rust, say so with `send = ["Name"]` or `sync = ["Name"]` below `built-by`. `rustc` refuses it if that is not true. Traits don't go over, but for the derives of the standard library.
+
+A panic on the Rust side ends the program. [Decision 0017](../docs/DECISIONS/0017-libraries-in-rust.md) says why this is there, and [a window](../examples/window/README.md) shows the same thing with the calls written by hand.
 
 ## How it works
 

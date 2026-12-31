@@ -64,6 +64,7 @@ jobs:
         shell: bash
         run: |
           cargo --version
+          python3 -B -m unittest discover -s guizo/crates/tests
           python3 -B guizo/crates/tests/compare.py | tee compared.txt
           { echo '```'; cat compared.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # There is no screen here: Xvfb is one that nobody sees, and Mesa paints on the processor.

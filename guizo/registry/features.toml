@@ -1263,7 +1263,7 @@ state = "partly"
 origin = "guizo"
 file = "guizo/examples/window/Rattle.json"
 shows = "\"rust\": \"screen\""
-note = "A crate names a folder of Cargo, and calls it by an `extern \"Rust\"` block. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved."
+note = "A crate names a folder of Cargo, and calls it by an `extern \"Rust\"` block, or `from-cargo` writes the calls. SQLite, `ring`, and [a window](../examples/window/README.md) with `winit` and `wgpu` work so. Numbers, text and slices cross, and a `Vec` doesn't. Linux alone, and nothing is proved."
 
 # Tools
 

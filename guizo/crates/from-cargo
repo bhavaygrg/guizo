@@ -12,7 +12,9 @@ copies the sources to FOLDER, `target/guizo` by default, and changes the copies 
   - what a crate of macros writes, derives among it, is written out before the compiler sees the file: this
     program builds `expand` with the crates of macros of the project, and runs it on the copies;
   - a `cfg` that a build script turns on becomes a feature, because the compiler has no `--cfg`;
-  - of two versions of one crate, the older ones get a name with the version.
+  - of two versions of one crate, the older ones get a name with the version;
+  - a crate with `built-by = "rustc"` in its `[package.metadata.guizo]` stays in Rust with all that is below it,
+    and the others get a crate that calls it: across.py writes that one.
 
 It then writes `Rattle.json`, so `cargo-guizo build`, `run`, `check` and `test` work in FOLDER. A build
 script runs when Cargo runs it, as in every build of that package. Nothing here is proved.
@@ -29,6 +31,8 @@ from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import across  # noqa: E402
 TARGET = "x86_64-unknown-linux-gnu"
 LIBRARIES = {"lib", "rlib", "dylib", "cdylib", "staticlib"}
 # Every macro has to mean the same type by TokenStream, so there is one version of each of these.
@@ -67,6 +71,14 @@ def rust_name(text):
 def library_of(package):
     """The library target of a package, or None. A crate of macros is one too."""
     return next((t for t in package["targets"] if (LIBRARIES | {"proc-macro"}) & set(t["kind"])), None)
+
+
+def for_rustc(package):
+    """What `[package.metadata.guizo]` says of a crate that stays in Rust, or None."""
+    said = (package["metadata"] or {}).get("guizo") or {}
+    if said.get("built-by", "rustc") != "rustc":
+        die("`built-by` of %s can only be \"rustc\"" % package["name"])
+    return said if "built-by" in said else None
 
 
 def wanted(meta, names):
@@ -165,7 +177,7 @@ def cfgs_as_features(text, cfgs):
         part = text[match.end():end]
         for cfg in cfgs:
             name, _, value = cfg.partition("=")
-            found = r'(?<![\w"])%s(?!\w)' % re.escape(name)
+            found = r'(?<![\w"-])%s(?![\w-])' % re.escape(name)  # The name of a feature can have it as a part.
             found += r'\s*=\s*%s' % re.escape(value) if value else r'(?!\s*[=("!:])'
             part = re.sub(found, 'feature = "%s"' % feature_of(cfg), part)
         out += [text[last:match.end()], part]
@@ -522,8 +534,11 @@ def main():
     whole = {n["id"]: dict(n, features=sorted(used[n["id"]]), deps=[d for d in n["deps"] if d["pkg"] in used])
              for n in meta["resolve"]["nodes"] if n["id"] in used}
     # What only a crate of macros needs is not in the program.
-    nodes = {i: dict(n, deps=[] if i in macros else n["deps"]) for i, n in whole.items()}
-    roots = [i for i in wanted(meta, args.package) if i in used]
+    outside = {i: for_rustc(packages[i]) for i in whole if for_rustc(packages[i]) is not None}
+    nodes = {i: dict(n, deps=[] if i in macros or i in outside else n["deps"]) for i, n in whole.items()}
+    roots = [i for i in wanted(meta, args.package) if i in used and i not in outside]
+    if not roots:
+        die("nothing is left for Guizo to build")
     order, links = closure(nodes, roots, args.dev)
     macros &= set(order)
     names = crate_names(packages, order)
@@ -547,6 +562,16 @@ def main():
         if one in macros:
             write_stub(args.to / "crates" / names[one], listed[one])
             crates[names[one]] = {"path": "crates/" + names[one], "edition": "2021", "tests": False, "deps": []}
+            continue
+        if one in outside:
+            package = dict(package, folder=Path(package["manifest_path"]).parent)
+            try:
+                crates[names[one]] = across.write_halves(args.to, names[one], package, library_of(package),
+                                                         nodes[one]["features"], Path(meta["workspace_root"]) / "Cargo.lock",
+                                                         outside[one])
+            except across.Refused as why:
+                die("%s is for rustc to build, and not all that it offers can be called from Guizo:\n  %s"
+                    % (package["name"], why))
             continue
         targets = [(names[one], library_of(package), "lib.rs")] if one in names else []
         for target in package["targets"] if one in roots else []:
