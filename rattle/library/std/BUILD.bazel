@@ -13,6 +13,7 @@ rattle_library(
     unproved = [
         "error-unproved",
         "object-unproved",
+        "os-unix-process-command",
         "os-unproved",
         "process-child",
         "process-launch",

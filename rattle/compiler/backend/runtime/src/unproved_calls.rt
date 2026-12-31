@@ -22,6 +22,9 @@ use object::{Definition, Object};
 ///
 /// `exit_group_at_once` has the number of `exit_group`, which the theorem covers, and is for a child of `fork`. A
 /// program that links C has C's `exit` in place of the routine of `exit_group`, and keeps this one.
+///
+/// The four after it change the group or the user of the process that calls them. `std` calls them in a child of `fork`,
+/// or right before an `execve`.
 pub const UNPROVED_CALLS: &[(&str, u16, u8)] = &[
     ("fork", 57, 0),
     ("execve", 59, 0),
@@ -30,6 +33,10 @@ pub const UNPROVED_CALLS: &[(&str, u16, u8)] = &[
     ("rt_sigaction", 13, 1),
     ("rt_sigprocmask", 14, 1),
     ("exit_group_at_once", 231, 0),
+    ("setpgid", 109, 3),
+    ("setuid", 105, 1),
+    ("setgid", 106, 1),
+    ("setgroups", 116, 0),
     // What a crate that stands for the C library asks for, as `library/unproved/linux_calls` declares it. These can take
     // memory away from the program, end it from outside or change what a signal does.
     ("mmap", 9, 28),
