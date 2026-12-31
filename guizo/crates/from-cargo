@@ -663,19 +663,100 @@ def put_stand_in(to, name, folder, package, features, lock, links, names):
                    "deps": [behind, *sorted(names[one] for _, one in links), "alloc", "std"]}, behind: entry}
 
 
+FRAGMENTS = {"ident": r"(?:r#)?\w+", "literal": r'(?:"(?:[^"\\]|\\.)*"|\w+)', "meta": r"[^\]]*",
+             "path": r"(?:r#)?\w+(?:\s*::\s*(?:r#)?\w+)*"}
+
+
+def without_comments(text):
+    """The text with spaces in the place of each comment, so that every other place stays where it was."""
+    return re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*|/\*.*?\*/',
+                  lambda one: one[0] if one[0][0] == '"' else re.sub(r"[^\n]", " ", one[0]), text, flags=re.S)
+
+
+def past_bracket(text, start):
+    """The place after the bracket that belongs to the one before start, whichever of the three it is."""
+    depth, at = 1, start
+    while at < len(text) and depth:
+        if text[at] == '"':
+            at = re.compile(r'"(?:[^"\\]|\\.)*"', re.S).match(text, at).end()
+            continue
+        depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(text[at], 0)
+        at += 1
+    return at
+
+
+def matcher(pattern):
+    """A regular expression for the pattern of a `macro_rules!`, and its names. Each name is a group. One inside of a
+    `$( )*` has the text of all the turns."""
+    out, at, names = [], 0, []
+    while at < len(pattern):
+        name = re.compile(r"\$(\w+)\s*:\s*(\w+)").match(pattern, at)
+        if pattern[at].isspace():
+            at += 1
+        elif name:
+            out.append("(?P<%s>%s)" % (name[1], FRAGMENTS.get(name[2], ".+?")))
+            names.append(name[1])
+            at = name.end()
+        elif pattern.startswith("$(", at):
+            end = past_bracket(pattern, at + 2)
+            inside, inner = matcher(pattern[at + 2:end - 1])
+            tail = re.compile(r"\s*([^\s*+?])?\s*([*+?])").match(pattern, end)
+            if not tail or len(inner) > 1:
+                raise ValueError("a repetition")
+            turn = re.sub(r"\(\?P<\w+>", "(?:", inside)
+            between = r"\s*(?:%s\s*)?" % re.escape(tail[1]) if tail[1] else r"\s*"
+            out.append("(%s(?:%s%s)%s)" % ("?P<%s>" % inner[0] if inner else "?:", turn, between, tail[2]))
+            names += inner
+            at = tail.end()
+        else:
+            word = re.compile(r"\w+|.").match(pattern, at)
+            out.append(re.escape(word[0]))
+            at = word.end()
+    return r"\s*".join(out), names
+
+
+def turns_of(text, at):
+    """What the names of the `macro_rules!` around the place at stand for, in each call of it: a crate can write its
+    derives with one."""
+    for rules in re.finditer(r"\bmacro_rules!\s*(\w+)\s*[({]", text):
+        end = past_bracket(text, rules.end())
+        if not rules.start() < at < end:
+            continue
+        arm = text.index("(", rules.end())
+        pattern, names = matcher(text[arm + 1:past_bracket(text, arm + 1) - 1])
+        turns = []
+        for call in re.finditer(r"(?m)^\s*%s!\s*[({]" % re.escape(rules[1]), text):
+            said = text[call.end():past_bracket(text, call.end()) - 1]
+            match = re.fullmatch(r"\s*%s\s*" % pattern, said, re.S)
+            if not match:
+                raise ValueError("%s!(%s)" % (rules[1], " ".join(said.split())[:60]))
+            turns.append({name: match[name] or "" for name in names})
+        return turns
+    raise ValueError("a name that no `macro_rules!` gives")
+
+
 def macros_in(package):
     """[(kind, name, attributes that go with it, function)] of a crate of macros, from the text of its root."""
-    text = Path(library_of(package)["src_path"]).read_text(encoding="utf-8")
+    root = library_of(package)["src_path"]
+    text = without_comments(Path(root).read_text(encoding="utf-8"))
     found = []
     for match in re.finditer(r"#\s*\[\s*proc_macro(_derive|_attribute)?\b\s*(\()?", text):
         said = text[match.end():end_of(text, match.end())] if match[2] else ""
-        function = re.search(r"\bpub\s+fn\s+(\w+)", text[match.end():])
+        function = re.search(r"\bpub\s+fn\s+(\$?\w+)", text[match.end():])
         if not function:
             continue
         kind = {"_derive": "derive", "_attribute": "attribute", None: "function"}[match[1]]
-        helpers = re.search(r"\battributes\s*\(([^)]*)\)", said)
-        name = re.match(r"\s*(\w+)", said)[1] if kind == "derive" else function[1]
-        found.append((kind, name, re.findall(r"\w+", helpers[1]) if helpers else [], function[1]))
+        helpers = re.search(r"\battributes\s*\((.*)\)", said, re.S)
+        name = re.match(r"\s*(\$?\w+)", said) if kind == "derive" else function
+        try:
+            if not name:
+                raise ValueError("a derive that has no name")
+            turns = turns_of(text, match.start()) if "$" in name[1] + function[1] else [{}]
+        except ValueError as error:
+            die("%s: from-cargo can't read %s" % (root, error))
+        for turn in turns:
+            fill = lambda what: re.sub(r"\$(\w+)", lambda one: turn.get(one[1], one[0]), what)  # noqa: B023
+            found.append((kind, fill(name[1]), re.findall(r"\w+", fill(helpers[1])) if helpers else [], fill(function[1])))
     return found
 
 
