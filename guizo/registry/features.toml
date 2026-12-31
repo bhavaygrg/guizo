@@ -1254,7 +1254,7 @@ state = "partly"
 origin = "guizo"
 file = "guizo/crates/tests/compare.py"
 shows = "Both have to print the same bytes and end with the same status."
-note = "`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2` and some more. Most crates do not build yet."
+note = "`from-cargo` builds a project of Cargo with its dependencies, and has a patch for each crate that needs one: `serde`, `serde_json`, `thiserror`, `anyhow`, `regex`, `indexmap`, `flate2`, `libc`, `hashbrown`, `sha2` and some more. Most crates do not build yet."
 
 [[feature]]
 area = "command"

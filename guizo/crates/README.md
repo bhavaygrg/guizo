@@ -21,7 +21,7 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 
 ## What was tried
 
-[`tests/compare.py`](tests/compare.py) builds five small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
+[`tests/compare.py`](tests/compare.py) builds eleven small projects with Cargo and with Guizo and compares what the two programs print. In a run of [the workflow `crates`](../../.github/workflows/crates.yml) they have to print the same bytes.
 
 <!-- A list, because a table of these cells is wider than the page. -->
 
@@ -29,8 +29,13 @@ If `from-cargo` says that a crate goes without a patch and there is one for anot
 - [**`derives`**](tests/derives/src/main.rs)<br>`serde` and `thiserror` with their derives: renamed and left out fields, tagged enums, unknown fields refused
 - [**`macros`**](tests/macros/src/main.rs)<br>`async-trait`, `strum` and `bytemuck` with their macros
 - [**`collections`**](tests/collections/src/main.rs)<br>`smallvec`, `indexmap` and `flate2`
-
+- [**`tables`**](tests/tables/src/main.rs)<br>`hashbrown` in three versions at once, `indexmap` and `lru`
+- [**`encodings`**](tests/encodings/src/main.rs)<br>`base64` in two versions, `itoa`, `ryu` and `serde_ignored`
+- [**`hashes`**](tests/hashes/src/main.rs)<br>`sha1` and `sha2` in two versions each, `crc32fast` and `adler2`. Nobody has reviewed how these behave with secrets
+- [**`system`**](tests/system/src/main.rs)<br>`libc`, `memmap2`, and `getrandom` in two versions
+- [**`labels`**](tests/labels/src/main.rs)<br>`displaydoc` and `zerofrom` with their derives
 - [**`bridge`**](tests/bridge/src/main.rs)<br>`rusqlite`, with SQLite, in a crate [that stays in Rust](#a-crate-that-stays-in-rust)
+- [**`blocks`**](tests/blocks/src/main.rs)<br>`zstd`, through [a stand-in](#a-stand-in-for-a-crate)
 
 ## A crate that stays in Rust
 
@@ -44,13 +49,21 @@ built-by = "rustc"
 `rustc` then builds that crate, with all that is below it, and Guizo builds the others. **The source is the same for Cargo, which reads nothing of this mark.** `from-cargo` reads what the `lib.rs` of the crate offers, and writes a crate of the same name that calls it, with [`across.py`](across.py).
 
 - **Goes over as it is**<br>Numbers, `bool`, `&str`, and slices of numbers
-- **Goes over as a copy, in bytes**<br>`String`, `char`, `Vec`, `Option`, `Result`, `Box`, tuples, arrays, and each `struct` or `enum` whose fields are all public and of these types
+- **Goes over as a copy, in bytes**<br>`String`, `char`, `PathBuf`, `Duration`, `Vec`, `BTreeMap`, `Option`, `Result`, `Box`, tuples, arrays, and each `struct` or `enum` whose fields are all public and of these types
 - **Stays on its side**<br>A `struct` with a private field. The program can own it, borrow it, call its methods, and get it in an `Option` or a `Result`
-- **Refused, with a message**<br>Functions that are generic, `async` or `unsafe`, closures, trait objects, a `&mut` to what goes over as a copy, `&str` as a result, and what is in a module of the crate
+- **Left out, with a message**<br>Functions that are generic, `async` or `unsafe`, closures, trait objects, a `&mut` to what goes over as a copy, `&str` as a result, and what is in a module of the crate
 
 A type that stays is not `Send` or `Sync` for the program. If it is one in Rust, say so with `send = ["Name"]` or `sync = ["Name"]` below `built-by`. `rustc` refuses it if that is not true. Traits don't go over, but for the derives of the standard library.
 
 A panic on the Rust side ends the program. [Decision 0017](../docs/DECISIONS/0017-libraries-in-rust.md) says why this is there, and [a window](../examples/window/README.md) shows the same thing with the calls written by hand.
+
+## A stand-in for a crate
+
+A crate that many projects use doesn't have to be wrapped by each of them. The folder [`standins`](standins) has crates that take the place of one from crates.io. `NAME-VERSION/src` has the names of that crate, in the dialect, and `NAME-VERSION/rustc` is a crate that stays in Rust and uses the real one. `from-cargo` puts it in by itself, **and your project changes nothing**.
+
+- [**`zstd` 0.13**](standins/zstd-0.13/src/lib.rs)<br>`bulk::compress` and `decompress`, `encode_all`, `decode_all`, `copy_encode` and `copy_decode`. Not `Encoder`, `Decoder` or `zstd_safe`
+
+A stand-in has the part of its crate that somebody needed. What it leaves out gives an error that the name was not found. A patch for the version that you have comes before a stand-in.
 
 ## How it works
 
@@ -63,6 +76,8 @@ A panic on the Rust side ends the program. [Decision 0017](../docs/DECISIONS/001
 
 ## What does not work
 
+- `libc` has no unions, no statics and no functions with a variable number of arguments, such as `fcntl` and `ioctl`, and only the names of Linux with glibc.
+- `sha1` and `sha2` run without the instructions that the processor has for them, and a state of 0.11 can't be saved.
 - A type parameter can't be `str`, a slice or a `dyn`. With a `HashMap` of the library that is no trouble. With `IndexMap<&str, _>`, `map.get("a")` has to be `map.get(&"a")`, which Rust takes too.
 - A patch can leave out what the compiler has no way to say. That of `indexmap` has no slices of a map, for one. A program that uses such a part does not build.
 - The processor's vector instructions have no name here, so `memchr` and the crates above it run their plain code, which is slower.

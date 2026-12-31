@@ -15,6 +15,7 @@
 2. The program writes down what it calls. What crosses is what the compiler allows: numbers, `bool`, `&str`, slices of numbers, and types that it owns or borrows and can't look into.
 3. Cargo runs build scripts, which are programs of other people. For the project itself that is what `cargo build` does too. A package that came from elsewhere doesn't get it, unless the project names that package in `"runs_cargo"`.
 4. In a project of Cargo, a crate says in its own manifest that `rustc` builds it, and `from-cargo` writes the calls. What the compiler has no way to pass goes over as bytes, by a file that both sides have.
+5. For a crate of crates.io that many projects use, this repository can have a stand-in: the names of that crate, with the real one behind them in Rust. The project changes nothing. A stand-in says which part of its crate it has.
 
 ## Consequences
 

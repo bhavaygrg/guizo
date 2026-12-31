@@ -10,7 +10,7 @@ offers, and writes:
 
 Numbers, `&str` and slices of numbers go over as they are. A `struct` with a private field stays on its side, and
 the program holds it without looking in. All other values go over as bytes: `String`, `Vec`, `Option`, `Result`,
-tuples, arrays, and every `struct` or `enum` whose fields are all public and of such types.
+tuples, arrays, maps, paths, and every `struct` or `enum` whose fields are all public and of such types.
 """
 import json
 import re
@@ -18,12 +18,32 @@ import re
 INTEGERS = {"u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize"}
 NUMBERS = INTEGERS | {"f32", "f64"}
 SCALARS = NUMBERS | {"bool"}
+# What the wire takes besides those: {the name: (how many types it has, where it is)}.
+VALUES = {"String": (0, ""), "char": (0, ""), "u128": (0, ""), "i128": (0, ""), "Vec": (1, ""), "Option": (1, ""),
+          "Box": (1, ""), "Result": (2, ""), "BTreeMap": (2, "std::collections::"), "PathBuf": (0, "std::path::"),
+          "Duration": (0, "std::time::")}
 DERIVES = ("Clone", "Copy", "Debug", "Default", "Eq", "Hash", "Ord", "PartialEq", "PartialOrd")
 WIRE = '''//! Values as bytes. Both sides have this file, so what one writes the other reads.
+
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::path::PathBuf;
+use std::time::Duration;
 
 pub trait Wire: Sized {
     fn put(&self, to: &mut Vec<u8>);
     fn take(from: &mut &[u8]) -> Self;
+
+    fn put_all(values: &[Self], to: &mut Vec<u8>) {
+        for value in values {
+            value.put(to);
+        }
+    }
+
+    fn take_all(from: &mut &[u8], count: usize) -> Vec<Self> {
+        (0..count).map(|_| Self::take(from)).collect()
+    }
 }
 
 pub fn to_bytes<T: Wire>(value: &T) -> Vec<u8> {
@@ -35,9 +55,7 @@ pub fn to_bytes<T: Wire>(value: &T) -> Vec<u8> {
 pub fn slice_to_bytes<T: Wire>(values: &[T]) -> Vec<u8> {
     let mut to = Vec::new();
     values.len().put(&mut to);
-    for value in values {
-        value.put(&mut to);
-    }
+    T::put_all(values, &mut to);
     to
 }
 
@@ -50,6 +68,24 @@ fn first<'a>(from: &mut &'a [u8], count: usize) -> &'a [u8] {
     let (first, rest) = whole.split_at(count);
     *from = rest;
     first
+}
+
+impl Wire for u8 {
+    fn put(&self, to: &mut Vec<u8>) {
+        to.push(*self);
+    }
+
+    fn take(from: &mut &[u8]) -> Self {
+        first(from, 1)[0]
+    }
+
+    fn put_all(values: &[Self], to: &mut Vec<u8>) {
+        to.extend_from_slice(values);
+    }
+
+    fn take_all(from: &mut &[u8], count: usize) -> Vec<Self> {
+        first(from, count).to_vec()
+    }
 }
 
 macro_rules! integers {
@@ -68,7 +104,7 @@ macro_rules! integers {
     )*};
 }
 
-integers!(u8 1 u16 2 u32 4 u64 8 u128 16 i8 1 i16 2 i32 4 i64 8 i128 16);
+integers!(u16 2 u32 4 u64 8 u128 16 i8 1 i16 2 i32 4 i64 8 i128 16);
 
 macro_rules! by_another {
     ($($name:ty, $value:ident => $there:expr, $back:expr;)*) => {$(
@@ -116,14 +152,47 @@ impl Wire for String {
 impl<T: Wire> Wire for Vec<T> {
     fn put(&self, to: &mut Vec<u8>) {
         self.len().put(to);
-        for value in self {
+        T::put_all(self, to);
+    }
+
+    fn take(from: &mut &[u8]) -> Self {
+        let count = usize::take(from);
+        T::take_all(from, count)
+    }
+}
+
+impl Wire for Duration {
+    fn put(&self, to: &mut Vec<u8>) {
+        (self.as_secs(), self.subsec_nanos()).put(to);
+    }
+
+    fn take(from: &mut &[u8]) -> Self {
+        let (whole, rest) = Wire::take(from);
+        Duration::new(whole, rest)
+    }
+}
+
+impl Wire for PathBuf {
+    fn put(&self, to: &mut Vec<u8>) {
+        self.as_os_str().as_bytes().to_vec().put(to);
+    }
+
+    fn take(from: &mut &[u8]) -> Self {
+        PathBuf::from(OsString::from_vec(Wire::take(from)))
+    }
+}
+
+impl<K: Wire + Ord, V: Wire> Wire for BTreeMap<K, V> {
+    fn put(&self, to: &mut Vec<u8>) {
+        self.len().put(to);
+        for (key, value) in self {
+            key.put(to);
             value.put(to);
         }
     }
 
     fn take(from: &mut &[u8]) -> Self {
-        let count = usize::take(from);
-        (0..count).map(|_| T::take(from)).collect()
+        <Vec<(K, V)>>::take(from).into_iter().collect()
     }
 }
 
@@ -337,6 +406,7 @@ class Interface:
     def __init__(self, text):
         self.text, self.code = text, blank(text)
         self.opaque, self.plain, self.constants, self.functions, self.refused = {}, {}, [], [], []
+        self.uses = set()  # the names of the library that the copies need
         listed = items(self.text, self.code, 0, len(self.code))
         for attributes, header, body, public in listed:
             if public and re.match(r"pub (struct|enum|union)\b", header):
@@ -421,9 +491,9 @@ class Interface:
         head, inner = kind[0], kind[1:]
         if head == "array":
             self.data(kind[1])
-        elif (head in SCALARS | {"String", "char", "u128", "i128"} | set(self.plain) and not inner
-              or head in ("Vec", "Option", "Box") and len(inner) == 1 or head == "Result" and len(inner) == 2
-              or head == "tuple" and len(inner) <= 6):
+        elif (head in SCALARS | set(self.plain) and not inner or head == "tuple" and len(inner) <= 6
+              or head not in self.opaque and VALUES.get(head, (None, ""))[0] == len(inner)):
+            self.uses |= {VALUES[head][1] + head} if VALUES.get(head, (0, ""))[1] else set()
             for one in inner:
                 self.data(one)
         else:
@@ -476,6 +546,9 @@ class Interface:
                 return "&" + ("mut " if is_mut else "") + "Raw" + to[0], "&%s%%s.0" % ("mut " if is_mut else ""), "%s"
             if is_mut:
                 raise Refused("a `&mut` to a value that goes over as bytes")
+            if to == ("Path",):
+                self.uses |= {"std::path::Path"}
+                return "&[u8]", "&wire::to_bytes(&%s.to_path_buf())", "&wire::from_bytes::<std::path::PathBuf>(%s)"
             if to[0] == "slice":
                 self.data(to[1])
                 return "&[u8]", "&wire::slice_to_bytes(%s)", "&wire::from_bytes::<Vec<%s>>(%%s)" % written(to[1])
@@ -563,11 +636,9 @@ def declared(name, one):
 
 
 def halves(crate, side, text, markers):
-    """(the crate of Guizo, the library in Rust), for the crate `crate` whose `lib.rs` has `text`. `markers` says
-    which types are `Send` or `Sync`, by name."""
+    """(the crate of Guizo, the library in Rust, what was left out), for the crate `crate` whose `lib.rs` has `text`.
+    `markers` says which types are `Send` or `Sync`, by name."""
     faces = Interface(text)
-    if faces.refused:
-        raise Refused("\n  ".join(faces.refused))
     imports, rust, front = [], [], []
     for name, one in faces.opaque.items():
         marks = "".join(" + " + mark for mark in ("Send", "Sync") if name in markers.get(mark.lower(), []))
@@ -632,26 +703,27 @@ def halves(crate, side, text, markers):
         return "".join("    " + line if line.strip() else line for line in "\n".join(lines).splitlines(True))
 
     note = "// Written by from-cargo, from what the crate `%s` offers. `rustc` builds that crate.\n" % crate
-    program = (note + "#![allow(dead_code, non_snake_case)]\n\nmod wire;\nuse wire::Wire;\n\nmod raw {\n"
+    uses = "".join("use %s;\n" % name for name in sorted(faces.uses))
+    program = (note + "#![allow(dead_code, non_snake_case)]\n\nmod wire;\n%suse wire::Wire;\n\nmod raw {\n"
                '    #[rust_path = "%s"]\n    unsafe extern "Rust" {\n%s    }\n}\n\n'
                "fn taken(bytes: raw::Bytes) -> Vec<u8> {\n    let mut to = vec![0u8; raw::count(&bytes)];\n"
                "    raw::copy(&bytes, &mut to);\n    to\n}\n\n" % (
-                   side, "".join("        %s\n" % line for line in imports)))
+                   uses, side, "".join("        %s\n" % line for line in imports)))
     program += "".join(front) + "".join(wire_of(one, name) for name, one in faces.plain.items())
     program += "".join("impl %s {\n%s}\n\n" % (owner, shifted(found)) if owner else "\n".join(found) + "\n"
                        for owner, found in methods.items())
-    library = (note + "#![allow(dead_code, non_snake_case, unused_imports, clippy::all)]\n\nmod wire;\nuse wire::Wire;\n"
-               "use %s::*;\n\n" % crate + "\n".join(rust) + "\n"
+    library = (note + "#![allow(dead_code, non_snake_case, unused_imports, clippy::all)]\n\nmod wire;\n"
+               "%suse wire::Wire;\nuse %s::*;\n\n" % (uses, crate) + "\n".join(rust) + "\n"
                + "".join(wire_of(one, "%s::%s" % (crate, name)) for name, one in faces.plain.items()))
-    return program.rstrip() + "\n", library.rstrip() + "\n"
+    return program.rstrip() + "\n", library.rstrip() + "\n", faces.refused
 
 
 def write_halves(to, name, package, target, features, lock, markers):
-    """Writes both to `to/crates/name`. Returns the entry of the manifest."""
+    """Writes both to `to/crates/name`. Returns the entry of the manifest, and what was left out."""
     folder, side = to / "crates" / name, name + "_side"
     crate = target["name"].replace("-", "_")
     with open(target["src_path"], encoding="utf-8") as file:
-        program, library = halves(crate, side, file.read(), markers)
+        program, library, left_out = halves(crate, side, file.read(), markers)
     (folder / "src").mkdir(parents=True)
     (folder / "rust/src").mkdir(parents=True)
     manifest = ('[package]\nname = "%s"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies.%s]\n'
@@ -664,4 +736,4 @@ def write_halves(to, name, package, target, features, lock, markers):
     if lock.is_file():
         (folder / "rust/Cargo.lock").write_bytes(lock.read_bytes())
     return {"path": "crates/" + name, "edition": "2024", "rust": "crates/%s/rust" % name, "tests": False,
-            "deps": ["alloc", "std"]}
+            "deps": ["alloc", "std"]}, left_out

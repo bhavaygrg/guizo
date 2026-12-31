@@ -19,19 +19,19 @@ def halves(text, **markers):
 
 class Offered(unittest.TestCase):
     def test_numbers_and_slices_go_over_as_they_are(self):
-        program, library = halves("pub fn sum(of: &[f64], twice: bool) -> f64 { 0.0 }")
+        program, library, _ = halves("pub fn sum(of: &[f64], twice: bool) -> f64 { 0.0 }")
         self.assertIn("pub safe fn fn_sum(of: &[f64], twice: bool) -> f64;", program)
         self.assertIn("pub fn sum(of: &[f64], twice: bool) -> f64 {\n    raw::fn_sum(of, twice)\n}", program)
         self.assertIn("shelf::sum(of, twice)", library)
 
     def test_a_type_with_a_private_field_stays_and_one_without_is_copied(self):
-        program, _ = halves("pub struct Shelf { base: u8 }\n/// A book.\n#[derive(Clone, Serialize)]\n"
+        program, _, _ = halves("pub struct Shelf { base: u8 }\n/// A book.\n#[derive(Clone, Serialize)]\n"
                             "pub struct Book { pub title: String }")
         self.assertIn("pub struct Shelf(raw::RawShelf);", program)
         self.assertIn("/// A book.\n#[derive(Clone)]\npub struct Book {\n    pub title: String,\n}", program)
 
     def test_a_struct_with_a_field_that_cannot_go_over_stays(self):
-        program, _ = halves("pub struct Two { pub one: Vec<Rc<u8>> }\npub fn two() -> Two { todo!() }")
+        program, _, _ = halves("pub struct Two { pub one: Vec<Rc<u8>> }\npub fn two() -> Two { todo!() }")
         self.assertIn("pub struct Two(raw::RawTwo);", program)
 
     def test_threads_are_as_the_manifest_says(self):
@@ -40,16 +40,21 @@ class Offered(unittest.TestCase):
         self.assertIn("pub type RawShelf: Drop + Send;", halves(text, send=["Shelf"])[0])
 
     def test_what_is_private_or_in_a_comment_or_a_text_is_not_offered(self):
-        program, _ = halves('/* pub fn a() {} */ fn b() { "pub fn c() {}"; }\npub(crate) fn d() {}\n'
+        program, _, _ = halves('/* pub fn a() {} */ fn b() { "pub fn c() {}"; }\npub(crate) fn d() {}\n'
                             "// pub fn e() {}\nconst F: char = '{';\npub fn g() {}")
         self.assertEqual([line.split("(")[0] for line in program.splitlines() if line.startswith("pub fn ")], ["pub fn g"])
+
+    def test_paths_and_maps_bring_their_names(self):
+        program, library, _ = halves("pub fn of(at: &Path) -> BTreeMap<String, Duration> { todo!() }")
+        for name in ("std::path::Path", "std::collections::BTreeMap", "std::time::Duration"):
+            self.assertIn("use %s;\n" % name, program)
+            self.assertIn("use %s;\n" % name, library)
 
 
 class Refused(unittest.TestCase):
     def refused(self, text, why):
-        with self.assertRaises(across.Refused) as caught:
-            halves(text)
-        self.assertIn(why, str(caught.exception))
+        self.assertIn(why, "\n".join(halves(text + "\npub fn kept() {}")[2]))
+        self.assertIn("pub fn kept()", halves(text + "\npub fn kept() {}")[0])  # the others go over
 
     def test_each_thing_that_cannot_go_over_is_named(self):
         for text, why in (
