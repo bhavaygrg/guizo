@@ -6248,13 +6248,15 @@ def _crate_options(name, entry, where):
 _RECURSION_LIMIT = re.compile(r'(?m)^#!\[recursion_limit\s*=\s*"([0-9]{1,6})"\s*\]')
 
 
-def _search_depth(roots):
-    """The option that makes the compiler search as deep as the largest `#![recursion_limit = "N"]` of these files
-    says, as rustc does. The compiler reads past the attribute."""
-    found = [_RECURSION_LIMIT.search(r.read_text(encoding="utf-8", errors="replace"))
-             for r in roots if r.suffix == ".rs" and r.is_file()]
+def _limits(roots):
+    """The options that lift limits which rustc does not have, or which these files change: the compiler searches as
+    deep as the largest `#![recursion_limit = "N"]` of them says, and it reads past the attribute. In rustc a crate
+    can allow a constant of any number of steps, so with a `.rs` file among the roots the limit is far away."""
+    files = [r for r in roots if r.suffix == ".rs" and r.is_file()]
+    found = [_RECURSION_LIMIT.search(r.read_text(encoding="utf-8", errors="replace")) for r in files]
     deepest = max([int(m[1]) for m in found if m], default=0)
-    return ["--search-depth", str(deepest)] if deepest > 128 else []
+    options = ["--search-depth", str(deepest)] if deepest > 128 else []
+    return options + (["--max-constant-steps", "1000000000"] if files else [])
 
 
 def _rust_library(project, package, entry, where):
@@ -6869,7 +6871,7 @@ class Build:
                     "--library-crates", ",".join(libraries)]
         command += ["%s=%s.rti" % (lib, self.compiler.library(lib)) for lib in libraries]
         command += [part for name in order for part in self.project.crates[name].options]
-        command += _search_depth([self.project.crates[name].root for name in order])
+        command += _limits([self.project.crates[name].root for name in order])
         return command + [self.listed(name, path(self.project.crates[name].root)) for name in order]
 
     # a program that calls the C library
@@ -6987,7 +6989,7 @@ class Build:
         def command(path):
             return ([str(self.compiler.exe), "shims", "--library-crates", ",".join(self.libraries()),
                      "--crate-name", name, "--output", path(out)]
-                    + self.interfaces(crate, self.own_deps(crate), path) + crate.options + _search_depth([crate.root]) + [path(crate.root)])
+                    + self.interfaces(crate, self.own_deps(crate), path) + crate.options + _limits([crate.root]) + [path(crate.root)])
         order = crate_order(self.project, [name])
         key = self.key(order, command(self.place))
         if not self.is_fresh(name + ".shims", key, [out]):
@@ -7158,7 +7160,7 @@ class Build:
         libs = self.libraries()
         common = ["--library-crates", ",".join(libs), "--crate-name", crate.name] + self.target_flags()
         interfaces = self.interfaces(crate, [below[dep] for dep in direct], path) + crate.options
-        interfaces += _search_depth([crate.root])
+        interfaces += _limits([crate.root])
         root = path(root)
         exe = str(self.compiler.exe)
         commands = [
@@ -7192,7 +7194,7 @@ class Build:
         command = [str(self.compiler.exe), "test-list", "--library-crates", ",".join(libs),
                    "--crate-name", crate.name, "--output", self.path(out)]
         status, shown, err = self.run(command + self.interfaces(crate, self.own_deps(crate), self.path)
-                                       + crate.options + _search_depth([crate.root]) + [self.path(crate.root)])
+                                       + crate.options + _limits([crate.root]) + [self.path(crate.root)])
         if status != 0 and err.strip() == "error: `%s` has no tests" % crate.name:
             return []
         self.show_output(shown, err)
