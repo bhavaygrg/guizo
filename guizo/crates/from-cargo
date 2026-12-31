@@ -898,7 +898,8 @@ def end_of_type(text, start):
 def with_own_captures(text):
     """The text of an edition before 2024, where the `impl Trait` that a function returns holds only the lifetimes that
     its bounds name. The compiler goes by the rule of 2024, so each one gets a `use<..>` that says the older rule. In a
-    trait and its impls the two rules are one."""
+    trait and its impls the two rules are one. A lifetime that a reference in a bound can reach goes along, since the
+    compiler doesn't shorten it to the one that the bound names."""
     if "impl" not in text or "->" not in text:
         return text
     text, kept = hidden(text)
@@ -907,7 +908,10 @@ def with_own_captures(text):
         words = [re.sub(r"^\s*(?:#\[[^\]]*\]\s*)*(?:const\s+)?", "", g) for g in split_at(given, ",")]
         return [w for w in (re.split(r"[:=]", g)[0].strip() for g in words) if w and not w.startswith("'")]
 
-    blocks = []  # (where the body begins, where it ends, the names of its types, whether it is of a trait)
+    def lifetimes_of(given):
+        return list(dict.fromkeys(h for h in re.findall(r"'\w+", given) if h not in ("'_", "'static")))
+
+    blocks = []  # (where the body begins, where it ends, its parameters, whether it is of a trait)
     for match in re.finditer(r"(?m)^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?(impl|trait)\b", text):
         generics = re.match(r"\s*<", text[match.end():]) if match[1] == "impl" else None
         opened = closing(text, match.end() + generics.end(), "<>") if generics else match.end()
@@ -915,7 +919,7 @@ def with_own_captures(text):
         if begun < 0:
             continue
         given = text[match.end() + generics.end():opened - 1] if generics else ""
-        blocks.append((begun + 1, closing(text, begun + 1, "{}"), names_of(given),
+        blocks.append((begun + 1, closing(text, begun + 1, "{}"), given,
                        match[1] == "trait" or bool(re.search(r"\bfor\b(?!\s*<)", text[opened:begun]))))
 
     out, last = [], 0
@@ -934,14 +938,15 @@ def with_own_captures(text):
             continue
         outer = [b for b in blocks if b[0] <= match.start() < b[1]]
         own = names_of(text[match.end():opened - 1]) if match[1] else []
+        around = []
         if outer:
             # A function in the body of another one has nothing of the `impl` around both.
             before = text[outer[-1][0]:match.start()]
             if before.count("{") == before.count("}"):
                 if outer[-1][3]:
                     continue
-                own = outer[-1][2] + own
-        at = 0
+                own, around = names_of(outer[-1][2]) + own, lifetimes_of(outer[-1][2])
+        at, given = 0, split_at(text[opened + between.end():ended - 1], ",")
         while (one := re.compile(r"\bimpl\b").search(result, at)):
             end = end_of_type(result, one.end())
             # A reference that a closure is given or gives has a lifetime of its own.
@@ -949,8 +954,13 @@ def with_own_captures(text):
             bounds = re.sub(r"&(?!\s*')", "&'_ ", bounds)
             passed = {"'static", *re.findall(r"'\w+", " ".join(re.findall(r"\bfor\s*<([^>]*)>", bounds)))}
             held = [h for h in dict.fromkeys(re.findall(r"'\w+", bounds)) if h not in passed]
-            result = result[:end].rstrip() + " + use<%s>" % ", ".join(held + own) + result[len(result[:end].rstrip()):]
             at = one.end()
+            beside = [g for g in given if set(lifetimes_of(g)) & set(held)]
+            if any(re.search(r"&(?!\s*')|'_", g) for g in beside):
+                continue  # What goes along has no name.
+            if held:
+                held = list(dict.fromkeys(held + around + lifetimes_of(" ".join(beside))))
+            result = result[:end].rstrip() + " + use<%s>" % ", ".join(held + own) + result[len(result[:end].rstrip()):]
         size = end_of_type(text, begun) - begun
         out += [text[last:begun], result]
         last = begun + size
@@ -1037,6 +1047,12 @@ def expand(args, program, folder, entry, reached, names, listed):
     files = sorted(str(f) for f in folder.rglob("*.rs") if "src" in f.relative_to(folder).parts
                    or "out" in f.relative_to(folder).parts)
     run(command + files, env=dict(os.environ, **entry["env"]))
+    # What `#[tokio::test]` and the like write is the attribute that the compiler and `guizo test` look for.
+    for file in map(Path, files):
+        text = file.read_text(encoding="utf-8")
+        changed = re.sub(r"#\s*\[\s*::\s*(?:core|std)\s*::\s*prelude\s*::\s*v1\s*::\s*test\s*\]", "#[test]", text)
+        if changed != text:
+            file.write_text(changed, encoding="utf-8", newline="")
 
 
 def options():
