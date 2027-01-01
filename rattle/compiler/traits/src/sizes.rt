@@ -19,6 +19,7 @@ ghost { from Rattle.traits.specs.Solving use IsReady };
 ghost { from Rattle.types.specs.Arity use HasChild };
 ghost { from Rattle.types.specs.Closure.Closed use IsClosed };
 ghost { from Rattle.types.specs.Known use IsIn };
+ghost { from Rattle.types.specs.Ranges use HasBounds };
 ghost { from Rattle.types.specs.Table use Has, HasAny };
 
 use crate::Pretense;
@@ -439,6 +440,7 @@ fn asks_library(items: &Items, item: &Item, index: u32) -> bool
 
 /// Whether the header is `Trait for &T`, for a `T: ?Sized + Trait`.
 fn is_for_references(item: &Item, header: Ty, trait_id: ItemId) -> bool
+    requires bounds { HasBounds item.now.table item.now.generics.parameters }
     requires header { Has item.now.table header }
     requires subject { HasChild item.now.table header }
 {

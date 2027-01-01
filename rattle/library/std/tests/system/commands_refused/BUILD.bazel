@@ -4,9 +4,11 @@
 
 load("//tests:defs.bzl", "program_test")
 
+# It starts real programs, which no proof covers, so only a build with no theorem links it.
 program_test(
     name = "commands_refused",
     interpret = False,
     output = "expected.txt",
+    proved = False,
     deps = ["//library/std"],
 )

@@ -68,14 +68,6 @@ checker-calls-function_values-impl-Checker-is_fixed_by = record {
       × All (λ it. HasTy now.self.now.cx it.1) now.pairs;
 }
 
-abbrev pub checker-calls-function_values-impl-Checker-is_fixed_by :
-    goal.checker-calls-function_values-impl-Checker-is_fixed_by-given {0}
-checker-calls-function_values-impl-Checker-is_fixed_by = record {
-  loop-pairs = λ now.
-      All (λ it. Has now.table.now it.0) now.pairs
-      × All (λ it. HasTy now.self.now.cx it.1) now.pairs;
-}
-
 abbrev pub checker-calls-function_values-impl-Checker-leads_to_binder :
     goal.checker-calls-function_values-impl-Checker-leads_to_binder-given {0}
 checker-calls-function_values-impl-Checker-leads_to_binder = record {

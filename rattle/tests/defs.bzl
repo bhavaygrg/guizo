@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: see guizo/registry/policy/missing-proofs.toml.
 
 """Rules for testing the compiler on whole programs."""
 
@@ -155,7 +156,13 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
             tags = ["manual", "needs_loopback", "runs_program"] if loopback else ["manual", "needs_processor", "runs_program"] if kwargs.get("processor") else kwargs.get("tags", []) + ["runs_program"],
         )
     if interpret and not input:
-        interpreter_test(name = name + "_interpreter_test", program = name, status = status, output = output)
+        interpreter_test(
+            name = name + "_interpreter_test",
+            program = name,
+            status = status,
+            output = output,
+            tags = [tag for tag in kwargs.get("tags", []) if tag == "manual"],
+        )
 
 def joined_test(name, status = 0, **kwargs):
     """Joins a library to an image that has a foreign `main`. NAME_test runs that, as for a program."""

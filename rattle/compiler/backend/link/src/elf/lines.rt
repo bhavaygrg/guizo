@@ -290,7 +290,8 @@ impl<'a> Calls<'a> {
         let made = self.made_by(found);
         let mut in_code: HashMap<&str, usize> = HashMap::new();
         for it in &made {
-            *in_code.entry(it.1).or_insert(0) += 1;
+            let seen = in_code.entry(it.1).or_insert(0);
+            *seen = seen.saturating_add(1);
         }
         let mut in_source: HashMap<&str, Vec<&'b Call>> = HashMap::new();
         for call in &function.calls {
@@ -307,7 +308,7 @@ impl<'a> Calls<'a> {
             {
                 placed.push((*address, *call));
             }
-            *before += 1;
+            *before = before.saturating_add(1);
         }
         placed
     }

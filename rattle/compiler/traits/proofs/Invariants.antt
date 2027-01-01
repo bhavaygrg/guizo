@@ -149,11 +149,12 @@ pub from Rattle.traits.crate.invariants.Routes {𝓁} use
     routes-impl-Solver-a-hides_a_value, routes-impl-Solver-a-with_first_witnesses,
     routes-impl-Solver-a-with_kinds, routes-impl-Solver-a-without_witnesses, routes-root_of
 pub from Rattle.traits.crate.invariants.Sizes {𝓁} use
-    sizes-has_open_argument, sizes-has_plain_bounds, sizes-impl-Solver-has_unsized_blanket,
+    sizes-asks_library, sizes-impl-Solver-has_impl_for_references,
+    sizes-impl-Solver-has_plain_blanket, sizes-is_for_references, sizes-has_open_argument, sizes-impl-Solver-has_plain_bounds, sizes-impl-Solver-has_unsized_blanket,
     sizes-impl-Solver-has_written_impl, sizes-impl-Solver-match_type_widely,
     sizes-impl-Solver-match_widely, sizes-impl-Solver-has_own_unsized_impl,
     sizes-impl-Solver-may_fit_unsized, sizes-impl-Solver-may_meet_bounds,
-    sizes-impl-Solver-may_widen, sizes-is_plain_bound, sizes-mentions, sizes-only_borrows,
+    sizes-impl-Solver-may_widen, sizes-impl-Solver-is_plain_bound, sizes-mentions, sizes-impl-Solver-only_borrows,
     sizes-picks_form, sizes-push_listed, sizes-push_required, sizes-returns_inherited,
     sizes-traits_of_dyn
 pub from Rattle.traits.crate.invariants.Solver.ByImpl {𝓁} use
@@ -166,7 +167,8 @@ pub from Rattle.traits.crate.invariants.Solver.Cause {𝓁} use
     solver-cause-impl-Solver-a-cause, solver-cause-impl-Solver-a-failed_field,
     solver-cause-impl-Solver-a-first_failed, solver-cause-impl-Solver-a-near_miss
 pub from Rattle.traits.crate.invariants.Solver.Deducing {𝓁} use
-    solver-deducing-impl-Solver-fitting_assumptions, solver-deducing-impl-Solver-has_one_way,
+    solver-deducing-has_unknown_child, solver-deducing-impl-Solver-fitting_assumptions,
+    solver-deducing-impl-Solver-has_one_way, solver-deducing-impl-Solver-may_hold_unsized,
     solver-deducing-impl-Solver-possible_impls, solver-deducing-without_held,
     solver-deducing-impl-Solver-sole_deciding_trait
 pub from Rattle.traits.crate.invariants.Solver.DynCalls {𝓁} use

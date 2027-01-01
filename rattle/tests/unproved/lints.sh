@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Open Rattle contributors
 # SPDX-License-Identifier: Apache-2.0
+# Modified by the Guizo project: see guizo/registry/policy/missing-proofs.toml.
 
 # Checks what the lint step warns about, what it leaves alone, and how an attribute sets a lint.
 set -euo pipefail
@@ -319,7 +320,7 @@ fails each.rs \
 message='use `loop` instead of `while true` [while_true]'
 for file in while-true.rs while-true.rt; do
     cat > "$file" <<'END'
-#![allow(unused)]
+#![allow(unused, clippy::never_loop)]
 fn main() {
     while true { break; }
     'again: while /* always */ true { break 'again; }
@@ -341,7 +342,7 @@ END
         "$file:4:13 warning: $message"
 done
 
-printf '#![deny(while_true)]\nfn main() { while true { break; } }\n' > denied-while-true.rs
+printf '#![deny(while_true)] #![allow(clippy::never_loop)]\nfn main() { while true { break; } }\n' > denied-while-true.rs
 fails denied-while-true.rs "denied-while-true.rs:2:13 error: $message"
 
 # A contract uses a name too.
