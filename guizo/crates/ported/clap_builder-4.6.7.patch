@@ -438,6 +438,15 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
      {
 --- a/src/output/help_template.rs
 +++ b/src/output/help_template.rs
+@@ -780,7 +780,7 @@
+                 };
+                 let env_info = format!(
+                     "{ctx}[env: {ctx:#}{ctx_val}{}{}{ctx_val:#}{ctx}]{ctx:#}",
+-                    env.0.to_string_lossy(),
++                    std::path::Path::new(&env.0).display(),
+                     env_val
+                 );
+                 spec_vals.push(env_info);
 @@ -795,7 +795,7 @@
              let dvs = a
                  .default_vals
