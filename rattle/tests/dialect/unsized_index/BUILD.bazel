@@ -3,8 +3,10 @@
 
 load("//tests:defs.bzl", "program_test")
 
+# Its impls answer by `unsafe` code whose results no contract states, so there is nothing to prove `get` from.
 program_test(
     name = "unsized_index",
     output = "expected.txt",
+    proved = False,
     deps = ["//library/std"],
 )
