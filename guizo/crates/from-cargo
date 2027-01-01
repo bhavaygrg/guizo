@@ -379,8 +379,9 @@ def structs_behind_dyn(texts, traits):
     return {key: said for key, said in found.items() if key[1] or made.count(key[0]) == 1}
 
 
-def with_dyn_structs(text, structs):
-    """The text where each of these structs has `&'a dyn Trait` in the place of `&'a C`, and lost its `C`."""
+def with_dyn_structs(text, structs, printed):
+    """The text where each of these structs has `&'a dyn Trait` in the place of `&'a C`, and lost its `C`. It is not
+    `Debug` any more, unless the trait is one of `printed`: for a `dyn` of another one it was not either."""
     structs = {name: said for (name, file), said in structs.items() if file in (None, text) and name in text}
     if not structs:
         return text
@@ -415,6 +416,8 @@ def with_dyn_structs(text, structs):
         given.remove(gone)
         rest = fixed(gone.partition(":")[0].strip(), trait, rest)
         head = text[last:match.end() - 1].rstrip() + ("<%s>" % ",".join(given) if given else "")
+        if match[1] and trait.rpartition("::")[2] not in printed:
+            head = re.sub(r"(\bderive\s*\([^()]*?)\b(?:(?:::)?(?:std|core)::fmt::)?Debug\b\s*,?([^()]*\)[^;{}]*)\Z", r"\1\2", head)
         out += [head, rest]
         last = done
     text = "".join(out) + text[last:]
@@ -535,7 +538,7 @@ def with_files(folder, before, package):
     below them. before: the folder that the sources were in."""
     home, place = Path(package["manifest_path"]).parent, folder / "src"
     read = (r'(\binclude(?:_str|_bytes)?!\s*\(\s*)(?:concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*'
-            r'"([^"]+)"\s*,?\s*\)|"([^"]+)")(\s*,?\s*\))')
+            r'((?:"[^"]+"\s*,?\s*)+)\)|"([^"]+)")(\s*,?\s*\))')
     placed = r'(?m)^([^\n"]*#\s*\[\s*(?:cfg_attr\s*\([^"\]]*,\s*)?path\s*=\s*)"([^"]+)"'
     brought, taken = {}, 0
     # A file here, where it was, and the folder of its modules here and there, if it came from outside.
@@ -560,7 +563,7 @@ def with_files(folder, before, package):
             return Path(os.path.relpath(here, file.parent)).as_posix()
 
         def put_text(match):
-            named = home / match[2].lstrip("/") if match[2] else was.parent / match[3]
+            named = home / "".join(re.findall(r'"([^"]+)"', match[2])).lstrip("/") if match[2] else was.parent / match[3]
             path = seen_from(Path(os.path.normpath(named)), "%d_%s")
             return '%s"%s"%s' % (match[1], path, match[4]) if path else match[0]
 
@@ -697,6 +700,9 @@ def put_stand_in(to, name, folder, package, features, lock, links, names):
     front, behind = to / "crates" / name, name + "_rustc"
     shutil.copytree(folder / "src", front / "src")
     others = sorted((extern, names[one]) for extern, one in links if names[one] != extern)
+    called = package["name"].replace("-", "_") + "_rustc"
+    if called != behind:  # A second version of the crate has its version in its name.
+        others.append((called, behind))
     if others:
         with open(front / "src/lib.rs", "a", encoding="utf-8", newline="") as file:
             file.write("\n" + "".join("extern crate %s as %s;\n" % (b, a) for a, b in others))
@@ -1126,7 +1132,7 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
         if args.behind_dyn and not package["source"]:
             changed, kept = hidden(changed)
             changed = with_sizes_of_slices(without_slice_names(changed))
-            changed = shown(with_dyn(with_dyn_structs(changed, args.structs), args.behind_dyn), kept)
+            changed = shown(with_dyn(with_dyn_structs(changed, args.structs, args.printed), args.behind_dyn), kept)
         if changed != text:
             file.write_text(changed, encoding="utf-8", newline="")
     for file in (folder / "src").rglob("*.rs") if not package["source"] else ():
@@ -1237,6 +1243,7 @@ def main():
     texts = [with_sizes_of_slices(without_slice_names(hidden(of_an_edition(text, "2024"))[0])) for text in texts]
     args.behind_dyn = traits_behind_dyn(texts)
     args.structs = structs_behind_dyn(texts, args.behind_dyn)
+    args.printed = {name for text in texts for name in re.findall(r"\btrait\s+(\w+)\s*:[^{;]*\bDebug\b", text)}
     args.to = empty_folder(args.to)
     program = None
     running = {i for i in macros if packages[i]["name"] not in FOR_PAGES}

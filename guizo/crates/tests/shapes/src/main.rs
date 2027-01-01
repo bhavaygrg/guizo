@@ -53,6 +53,7 @@ fn sum(first: &(impl Shape + ?Sized), second: &dyn Shape) -> u64 {
     first.area() + twice(second)
 }
 
+#[derive(Debug)]
 struct Scaled<'a, S: ?Sized> {
     shape: &'a S,
     by: u64,

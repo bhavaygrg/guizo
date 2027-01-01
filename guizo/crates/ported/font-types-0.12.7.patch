@@ -38,3 +38,18 @@ Changed by the Guizo project so that its compiler takes the crate. The code is o
  
          impl $name {
              /// Create a new offset.
+--- a/src/tag.rs
++++ b/src/tag.rs
+@@ -179,12 +179,6 @@
+     }
+ }
+ 
+-impl PartialEq<str> for Tag {
+-    fn eq(&self, other: &str) -> bool {
+-        self.0 == other.as_bytes()
+-    }
+-}
+-
+ impl PartialEq<&str> for Tag {
+     fn eq(&self, other: &&str) -> bool {
+         self == *other

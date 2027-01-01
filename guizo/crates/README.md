@@ -125,8 +125,8 @@ A stand-in has the part of its crate that somebody needed. What it leaves out gi
 - `anyhow` keeps the memory of each error until the program ends.
 - `type_name::<T>()` of a function's own `T` needs `T: Any`. In the crates of your project `from-cargo` adds that bound, and nothing adds it to a generic function that calls the first one. The text can differ from Rust's, as it can between two versions of Rust.
 - A closure's parameter `Box<dyn Trait>` can't borrow. In the crates of your project `from-cargo` writes `Box<dyn Trait + 'static>` for it, since the compiler would refuse to give the box to a thread.
-- A procedural macro that stands in the text of a `macro_rules!`, as `paste!` often does, is not run: the compiler refuses the call.
-- `zerocopy-derive` is read, and does not build yet.
+- A procedural macro that stands in the text of a `macro_rules!`, as `paste!` often does, is not run: the compiler refuses the call. The same holds for a derive that stands there. The patches of `kira` and `font-types` write out what those gave.
+- `serde_json` has no `RawValue`, `const-oid` has no `ObjectIdentifierRef`, and `zerocopy` has no impls for the types of vector instructions. `bytemuck` casts no `Box`, `Rc` or `Arc` of a slice.
 - Only Linux on x86-64.
 
 ## Whose code this is
