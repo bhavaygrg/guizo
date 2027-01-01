@@ -45,6 +45,7 @@ mod sizes {
         pub fn [<get_ width>]() -> u32 { 40 }
         pub fn [<get_ height>]() -> u32 { 2 }
     }
+    pastey::paste!(pub fn [<get_ depth>]() -> u32 { 5 });
 }
 
 #[cfg(target_pointer_width = "64")]
@@ -58,5 +59,5 @@ fn main() {
     println!("{:?} {:?}", b, bytemuck::pod_read_unaligned::<Header>(b) == h);
     let s: Box<dyn Store> = Box::new(Fixed(21));
     println!("{:?} {}", block_on(s.load("a")), block_on(s.twice("a")) + block_on(s.twice("b")));
-    println!("{} {} {}", since(), sizes::get_width() + sizes::get_height(), r#sum(r#LARGE, 1));
+    println!("{} {} {}", since(), sizes::get_width() + sizes::get_height() * sizes::get_depth(), r#sum(r#LARGE, 1));
 }

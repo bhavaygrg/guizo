@@ -453,6 +453,19 @@ impl<'a> Finder<'a> {
         }
     }
 
+    /// A call that stands for items. A `;` after it goes with it, since none may follow an item.
+    fn items(&mut self, call: &syn::Macro, end: &Option<syn::Token![;]>) -> bool {
+        match (end, self.find("function", &call.path)) {
+            (Some(end), Some(known)) => {
+                let mut whole = call.to_token_stream();
+                end.to_tokens(&mut whole);
+                self.function(known, whole, call.tokens.clone(), false);
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn function(&mut self, known: &Known, whole: TokenStream, tokens: TokenStream, value: bool) {
         if let Run::One(run) = &known.entry.run {
             let made = run(tokens);
@@ -502,6 +515,9 @@ impl<'a> VisitMut for Finder<'a> {
                 return;
             }
         }
+        if matches!(item, Item::Macro(call) if self.items(&call.mac, &call.semi_token)) {
+            return;
+        }
         visit_mut::visit_item_mut(self, item);
         if self.edits.len() == before && matches!(item, Item::Struct(_) | Item::Enum(_) | Item::Union(_)) {
             if let Err(error) = self.derives(item) {
@@ -520,6 +536,9 @@ impl<'a> VisitMut for Finder<'a> {
                 }
             }
         }
+        if matches!(item, ImplItem::Macro(call) if self.items(&call.mac, &call.semi_token)) {
+            return;
+        }
         visit_mut::visit_impl_item_mut(self, item);
     }
 
@@ -532,6 +551,9 @@ impl<'a> VisitMut for Finder<'a> {
                     return;
                 }
             }
+        }
+        if matches!(item, TraitItem::Macro(call) if self.items(&call.mac, &call.semi_token)) {
+            return;
         }
         visit_mut::visit_trait_item_mut(self, item);
     }
