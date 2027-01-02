@@ -26,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tomllib
@@ -187,18 +188,58 @@ def cfgs_as_features(text, cfgs):
     return "".join(out) + text[last:]
 
 
-def with_includes(text, out):
+def rust_path(text):
+    """Decode the contents of a double-quoted Rust path literal."""
+    escapes = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "'": "'"}
+
+    def decode(match):
+        code = match[1]
+        if code in escapes:
+            return escapes[code]
+        if code.startswith("\n"):
+            return ""
+        if code.startswith("x") and len(code) == 3:
+            return chr(int(code[1:], 16))
+        if code.startswith("u{"):
+            digits = code[2:-1].replace("_", "")
+            if len(digits) <= 6:
+                point = int(digits, 16)
+                if point <= 0x10ffff and not 0xd800 <= point <= 0xdfff:
+                    return chr(point)
+        if code == "0":
+            return "\0"
+        raise ValueError("invalid Rust path escape %r" % match[0])
+
+    path = re.sub(r"\\(\n[ \t\r\n]*|x[0-7][0-9a-fA-F]|u\{[0-9a-fA-F][0-9a-fA-F_]*\}|[\s\S])", decode, text)
+    if "\0" in path:
+        raise ValueError("a Rust path cannot contain a null byte")
+    return path
+
+
+def with_includes(text, out, crate, file):
     """The text with the files that a build script wrote in it, because the compiler has no `include!`."""
-    written = r'include!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"OUT_DIR"\s*\)\s*,\s*"/?([^"]+)"\s*,?\s*\)\s*,?\s*\)(\s*;)?'
+    written = (LITERAL.pattern + r'|\binclude!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"OUT_DIR"\s*\)\s*,\s*'
+               r'"(?P<path>(?:[^"\\]|\\[\s\S])*)"\s*,?\s*\)\s*,?\s*\)(?P<semicolon>\s*;)?')
 
     def put(match):
+        if match["path"] is None:  # A comment or a literal that only mentions the macro.
+            return match[0]
         value = text[:match.start()].rstrip()[-1:] in ("=", "(", ",", "&", "[")
-        if not (out / match[1]).is_file():  # A `cfg` that is off asks for it.
-            return match[0] if value else "const _: () = ();"
-        inside = (out / match[1]).read_text(encoding="utf-8")
-        return "(%s)%s" % (inside, match[2] or "") if value else inside
+        missing = match[0] if value else "const _: () = ();"
+        try:
+            named = Path(str(out) + rust_path(match["path"]))
+            # Only a separator of the host makes the concatenation name a file in OUT_DIR.
+            if out not in named.parents or not stat.S_ISREG(named.stat().st_mode):
+                return missing
+            inside = named.read_text(encoding="utf-8")
+        except (FileNotFoundError, NotADirectoryError):
+            return missing  # A cfg that is off may ask for a file that wasn't generated.
+        except (OSError, ValueError) as error:
+            die("%s: %s:%d: cannot read generated include %r: %s" %
+                (crate, file, text.count("\n", 0, match.start()) + 1, match["path"], error))
+        return "(%s)%s" % (inside, match["semicolon"] or "") if value else inside
 
-    return re.sub(written, put, text)
+    return re.sub(written, put, text, flags=re.S)
 
 
 def with_files_of_its_own(text, file, folder, inner=()):
@@ -1123,7 +1164,8 @@ def make_crate(args, to, name, package, target, kind, links, names, said, featur
         shutil.copytree(said["out_dir"], folder / "out")
         for file in (folder / "src").rglob("*.rs"):
             text = file.read_text(encoding="utf-8")
-            file.write_text(with_includes(text, folder / "out"), encoding="utf-8", newline="")
+            text = with_includes(text, folder / "out", package["name"], file.relative_to(folder))
+            file.write_text(text, encoding="utf-8", newline="")
     with_files(folder, Path(target["src_path"]).parent, package)
     for file in (folder / "src").rglob("*.rs"):
         text = file.read_text(encoding="utf-8")

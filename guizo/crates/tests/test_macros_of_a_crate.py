@@ -83,7 +83,38 @@ class Files(unittest.TestCase):
     def test_a_file_of_the_build_script_that_was_not_written_is_left_out(self):
         with tempfile.TemporaryDirectory() as folder:
             text = '#[cfg(x)]\ninclude!(concat!(env!("OUT_DIR"), "/made.rs"));\nfn a() {}\n'
-            self.assertEqual(from_cargo.with_includes(text, Path(folder)), "#[cfg(x)]\nconst _: () = ();\nfn a() {}\n")
+            self.assertEqual(from_cargo.with_includes(text, Path(folder), "example", "src/lib.rs"), "#[cfg(x)]\nconst _: () = ();\nfn a() {}\n")
+
+
+    def test_a_generated_include_decodes_a_rust_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "version-é.expr").write_text("3", encoding="utf-8")
+            text = r'const VERSION: u8 = include!(concat!(env!("OUT_DIR"), "/version\x2d\u{e9}.expr"));'
+            self.assertEqual(from_cargo.with_includes(text, out, "example", "src/lib.rs"), "const VERSION: u8 = (3);")
+
+    def test_a_bad_generated_path_reports_the_crate_file_and_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            text = '\n' + r'const VERSION: u8 = include!(concat!(env!("OUT_DIR"), "/version\q.expr"));'
+            with self.assertRaisesRegex(SystemExit, r"from-cargo: rustversion: src/lib\.rs:2:.*invalid Rust path escape"):
+                from_cargo.with_includes(text, Path(folder), "rustversion", "src/lib.rs")
+
+    def test_a_generated_path_that_cannot_be_read_reports_the_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "made.rs").write_bytes(b"\xff")
+            text = 'include!(concat!(env!("OUT_DIR"), "/made.rs"));'
+            with self.assertRaisesRegex(SystemExit, r"from-cargo: example: src/main\.rs:1:.*made\.rs"):
+                from_cargo.with_includes(text, out, "example", "src/main.rs")
+
+    def test_an_inactive_foreign_path_is_not_used_on_unix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "version.expr").write_text("3", encoding="utf-8")
+            text = '#[cfg(windows)]\n' + r'const VERSION: u8 = include!(concat!(env!("OUT_DIR"), "\\version.expr"));'
+            if out.anchor != "/":
+                self.skipTest("the host must use POSIX path separators")
+            self.assertEqual(from_cargo.with_includes(text, out, "example", "src/lib.rs"), text)
 
 
 if __name__ == "__main__":
