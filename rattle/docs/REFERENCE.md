@@ -1,4 +1,4 @@
-<!-- Modified by the Guizo project: corrections own-nth and lossy-casts of guizo/registry/corrections.toml, and what runs on Windows. -->
+<!-- Modified by the Guizo project: corrections own-nth and lossy-casts of guizo/registry/corrections.toml, and what runs on Windows, including threads. -->
 
 # Rattle reference
 
@@ -516,7 +516,9 @@ Nothing unwinds and no destructor runs. A process ends in one of two ways that y
 
 Most of the library's panics print a message to standard error. `panic!` and `assert!` print one only in [an unconfined crate](#contracts), and only there do `expect` and `unwrap` show a value. `#[unconfined]` on `main` doesn't make a crate one. A bad index or an overflow in the Rust dialect prints its message and where it happened.
 
-A stack overflow, a full heap, a full table space and a refused `thread::spawn` print nothing, so a server that dies this way leaves no trace in its log. To stay alive when the system refuses a thread, start it with `thread::Builder::spawn` (or `spawn_scoped`): it gives `Err` instead of ending the process, always with error 11. For now a Windows executable has one thread: there `thread::spawn` always ends the process and `Builder::spawn` always gives `Err`.
+A stack overflow, a full heap, a full table space and a refused `thread::spawn` print nothing, so a server that dies this way leaves no trace in its log. To stay alive when the system refuses a thread, start it with `thread::Builder::spawn` (or `spawn_scoped`): it gives `Err` instead of ending the process, always with error 11.
+
+On x86-64 Windows, [run 53010959776](https://github.com/guizo-project/guizo/actions/runs/53010959776) passed tests that start threads with `thread::spawn` and join them, detach threads, start scoped threads and make timed waits. It also passed a test of `Builder::spawn` and `Builder::spawn_scoped` returning `Err` when the system refuses a thread. Windows builds require `--unproved`, and a panic in a thread ends the process. The Linux thread system calls `gettid` and `clock_nanosleep` return `ENOSYS` in the [Windows implementation](../library/std/src/os/windows/threads.rt).
 
 ### Generic code is compiled once
 
